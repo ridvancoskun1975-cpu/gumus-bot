@@ -528,6 +528,15 @@ G_ANKET = tr_ozet("## 4. Türkiye\nTCMB piyasa katılımcıları anketinde yıl 
 kontrol(all(dg(g, kur_yuzde=0.3, bugun=BOS_G)["durum"] == "yedek" for g in (G_TCMB, G_OZET, G_FED, G_ANKET)),
         "olaysız haftada metindeki 'politika faizi', 'PPK özeti', 'Fed'in faiz kararı', 'anket' zorunluluk doğurmaz")
 kontrol(dg(G_ANKET, kur_yuzde=0.3, bugun=TUIK_G)["durum"] == "zorunlu", "olay haftasında olayın konusunu anan kaynaklı satır yeter")
+d = dg(G_FED, kur_yuzde=0.3, bugun=PPK_G)
+kontrol(d["durum"] == "yedek" and d["kacirildi"] == ["TCMB faiz kararı"], "K11: PPK haftasında 'Fed'in faiz kararı' satırı TCMB olayını anmaz: yedek")
+G_MB = tr_ozet("## 4. Türkiye\nMerkez Bankası politika faizini sabit tuttu (22.10). (kaynak: aa.com.tr)")
+G_MB2 = tr_ozet("## 4. Türkiye\nMerkez bankası faizi sabit tuttu, kur yatay seyretti (22.10). (kaynak: aa.com.tr)")
+G_ABD = tr_ozet("## 4. Türkiye\nABD merkez bankasının faiz kararı sonrası kur yükseldi (22.10). (kaynak: aa.com.tr)")
+G_FAIZ = tr_ozet("## 4. Türkiye\nMevduat faizleri haftada geriledi (22.10). (kaynak: aa.com.tr)")
+kontrol(dg(G_MB, bugun=PPK_G)["durum"] == "zorunlu" and dg(G_MB2, bugun=PPK_G)["durum"] == "zorunlu"
+        and dg(G_ABD, bugun=PPK_G)["durum"] == "yedek" and dg(G_FAIZ, bugun=PPK_G)["durum"] == "yedek",
+        "K11: 'merkez bankası' yalnız Fed/ABD geçmeyen satırda sayılır; tek başına 'faiz' yetmez")
 d = dg(ORN, kur_yuzde=0.4, bugun=BOS_G)
 kontrol(d["durum"] == "yedek" and d["neden"] == "kayda değer gelişme yoktu; haftalık dolar/TL %+0,40",
         "sıradan kur cümlesi (eşiğin altında, olaysız hafta) yedek")
@@ -605,6 +614,10 @@ kontrol(yorum._madde_turu(TR_T["metin"], GT) == "takvim" and yorum._madde_turu(T
         and yorum._madde_turu("Dolar/TL önümüzdeki dönem beklentileriyle haftayı yükselişle kapattı.", GT) == "haber"
         and yorum._madde_turu(TR_T["metin"], ORN) == "haber",
         "K6: madde türü; 'önümüzdeki' takvim yapmaz, özette 'Takvim:' satırı yoksa gelecek zamanlı madde de haber sayılır")
+TR_IND = {"konu": "Türkiye", "metin": "TCMB faizi indirdi; bir sonraki toplantı ocakta yapılacak.", "kaynak": "tcmb.gov.tr"}
+kontrol(yorum._madde_turu(TR_IND["metin"], GT) == "haber" and yorum._madde_turu("Kasım enflasyon verisi önümüzdeki hafta açıklanacak.", GT) == "takvim"
+        and yorum.turkiye_eksikleri(HB[:3] + [TR_IND], GT, zorunlu=True) == [],
+        "K13: özette 'Takvim:' satırı olsa da ana fiili geçmiş zamanlı karar maddesi haberdir (zorunlu haftada uyarı yok)")
 # eksikler
 ek = yorum.turkiye_eksikleri
 kontrol(ek(HB[:3] + [TR_H], G_TUIK, bugun=TUIK_G) == [] and ek(HB, None) == [] and ek([], G_TUIK, bugun=TUIK_G) == [],
@@ -719,6 +732,24 @@ try:
     sonuc, out = _calistir(copy.deepcopy(HB[:3]) + [TR_K], zk2, G_K10, yz_yok)
     kontrol("::warning::Siyasi gelişme yorumda eksik" in out and "Türkiye'deki siyasi" not in out,
             "K10: siyasi gelişme vade metninde de yoksa yalnız vade eksiği uyarılır (haber maddesi istenmez)")
+    # K11: PPK haftasında yalnız "Fed'in faiz kararı" satırı varsa tarama olayı kaçırdı
+    sonuc, out = _calistir(copy.deepcopy(HB), {B_Y: True, "dolar_tl_haftalik_degisim_yuzde": 0.3, "bugun": "2026-10-25"}, G_FED)
+    kontrol("::warning::Türkiye: bu hafta TCMB faiz kararı vardı" in out and "tarama olayı kaçırdı" in out
+            and "::warning::Türkiye maddesi" not in out, "K11: PPK haftasında Fed satırı → yedek + 'tarama olayı kaçırdı'")
+    # K12: Türkiye siyasi gelişmesi + kur şoku aynı hafta; model kur maddesini seçerse siyasi haber maddesi istenmez
+    zk3 = {"siyasi_gelisme_var": True, **yorum.turkiye_bayraklari(dg(G_tr, kur_yuzde=1.4, bugun=BOS_G)),
+           "dolar_tl_haftalik_degisim_yuzde": 1.4, "bugun": "2026-11-29"}
+    kontrol(zk3.get("turkiye_kayda_deger") == ["kuru etkileyen Türkiye siyasi gelişmesi", "dolar/TL'de belirgin haftalık hareket"],
+            "K12: Türkiye siyasi gelişmesi ve kur şoku aynı hafta kayda değer")
+    sonuc, out = _calistir(copy.deepcopy(HB[:3]) + [TR_H], zk3, G_tr, yz_tr)
+    kontrol("::warning::Siyasi" not in out and "::warning::Türkiye" not in out and konular(sonuc["haberler"])[-1] == "Türkiye",
+            "K12: kur maddesi seçilirse siyasi haber maddesi istenmez (siyasi vade metninde), uyarı yok")
+    sonuc, out = _calistir(copy.deepcopy(HB[:3]) + [TR_H], zk3, G_tr, yz_yok)
+    kontrol("::warning::Siyasi gelişme yorumda eksik" in out and "Türkiye'deki siyasi" not in out,
+            "K12: siyasi gelişme vade metninde de yoksa yalnız vade eksiği uyarılır")
+    zk4 = {**zk3, "turkiye_kayda_deger": ["kuru etkileyen Türkiye siyasi gelişmesi"], "dolar_tl_haftalik_degisim_yuzde": 0.2}
+    sonuc, out = _calistir(copy.deepcopy(HB[:3]) + [TR_H], zk4, G_tr, yz_tr)
+    kontrol("Türkiye'deki siyasi gelişmeyi anlatan madde yok" in out, "kur şoku yoksa Türkiye siyasi maddesi yine istenir")
     # oy günü (Ö3)
     TR_SECIM = {"konu": "Türkiye", "metin": "Seçim öncesi kur dalgalandı.", "kaynak": "ornek-ajans.com"}
     TR_KUR = {"konu": "Türkiye", "metin": "TCMB faiz kararını ay ortasında açıklayacak.", "kaynak": "ornek-ajans.com"}
