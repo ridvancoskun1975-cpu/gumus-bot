@@ -438,6 +438,10 @@ k9c = S.split("9c.", 1)[1].split("\n9b.", 1)[0]
 k14a = S.split("14a.", 1)[1].split("\n14b.", 1)[0]
 kontrol("tek \"Türkiye\" maddesi" in k9c and "yalnız bir \"Türkiye\" maddesi" in k14a and "daha önemli olanı" in k14a
         and "\"durum\" ya da \"seyir\"" in k14a, "K10: tek Türkiye maddesi; öbür kayda değer gelişme vade metninde anılır")
+kontrol("TCMB ya da TÜİK gelişmesi özette geçiyor ama maddeye girmezse aynı biçimde vade metninde anılır" in k14a
+        and "özette geçmiyorsa vade metninde de anma" in k14a and "Siyasi gelişme maddeye girmezse 9c'nin vade yükümlülüğü yine geçerlidir" in k14a
+        and "Özette olmayan hiçbir şeyi yazma, gelişmeyi uydurma." in k14a,
+        "#58: 14a — TCMB/TÜİK gelişmesi vade metninde yalnız özette geçiyorsa anılır (uydurma yok); 9c'nin siyasi vade yükümlülüğü aynı")
 k14b = S.split("14b.", 1)[1].split("14c.", 1)[0]
 kontrol("hepsi belirginse Türkiye maddesi yazma" in k14b and "Belirgin:" in k14b and "Zayıf:" in k14b
         and "yalnız bir işlem gününe ait" in k14b and "yalnız 3 madde" in k14b and "rakam ve tarih yazmadan" in k14b
