@@ -160,26 +160,28 @@ gunler = {
     "arşiv Reels'i günü": ["reels", "kisa", "post"],
 }
 ogleler = {"rehber günü (çarşamba)": ("bilgi", 2), "aylık özet günü": ("ay", 2), "arşiv Reels'i günü": ("kisa", 1)}
-# #56: SABAH_HIKAYE_5E_IZIN (Rıdvan, 30 Kasım 2026 14:32 "3- b", açık): rehber günü ve ayın ilk iş günü yalnız sabah
-# hikâyesi 5. yeri alır (gün 5); kapalıyken (A) her gün ≤ 4. İki hâl de sınanır.
-asil_5e = sinir.SABAH_HIKAYE_5E_IZIN
-for bes in (False, True):
-    sinir.SABAH_HIKAYE_5E_IZIN = bes
+# #56b: FIYAT_HIKAYESI_MUAF (Rıdvan, 30 Kasım 2026 15:58, açık): rehber günü ve aylık özet günü sabah ve akşam fiyat
+# hikâyeleri sınıra sayılmaz, gün 6 (ikisi de gider). Kapalıyken 30 Kasım 15:10 main'deki 5'li düzen: o günler 5. Olağan
+# gün ve arşiv günü 4. İki hâl de sınanır; akşam özeti hiçbir hâlde durmaz.
+asil_muaf = sinir.FIYAT_HIKAYESI_MUAF
+for muaf in (False, True):
+    sinir.FIYAT_HIKAYESI_MUAF = muaf
     for ad, sira in gunler.items():
         sinir.ogle_plani = lambda gun, _o=ogleler.get(ad, (None, 0)): _o
         giden = []   # [(tür, sayı)] önceki dilimler, türüyle ve gerçek sayısıyla
         for tur in sira:
             sinir.say = lambda simdi=None, _g=list(giden), **kw: [(i, SIMDI, "paylaşıldı", t, n) for i, (t, n) in enumerate(_g)]
             kod, hk = _karar_say(True, False, tur)
-            esit(kod, 0, f"{ad} (5. yer {'açık' if bes else 'kapalı'}): {tur} onaysız gider")
+            esit(kod, 0, f"{ad} (muafiyet {'açık' if muaf else 'kapalı'}): {tur} onaysız gider")
             giden.append((tur, sinir.HIKAYESIZ[tur] if hk == "yok" else sinir.TAHMIN[tur]))
         gosterilen = sum(n for _, n in giden)
-        ust = 5 if bes and ad in ("rehber günü (çarşamba)", "aylık özet günü") else 4
-        esit(gosterilen, ust if "reels" in sira and "post" in sira and ad in ogleler and ad != "arşiv Reels'i günü"
-             else gosterilen, f"{ad}: tam sayı")
-        esit(gosterilen <= ust, True, f"{ad} (5. yer {'açık' if bes else 'kapalı'}): {gosterilen} ≤ {ust}")
+        ozel = ad in ("rehber günü (çarşamba)", "aylık özet günü")
+        ust = (6 if muaf else 5) if ozel else 4
+        if ozel or ad == "pazartesi":
+            esit(gosterilen, ust, f"{ad} (muafiyet {'açık' if muaf else 'kapalı'}): tam {ust}")
+        esit(gosterilen <= ust, True, f"{ad} (muafiyet {'açık' if muaf else 'kapalı'}): {gosterilen} ≤ {ust}")
         esit("post" in sira and gosterilen >= 1, "post" in sira, f"{ad}: akşam özeti (taahhüt) gidiyor")
-sinir.SABAH_HIKAYE_5E_IZIN = asil_5e
+sinir.FIYAT_HIKAYESI_MUAF = asil_muaf
 sinir.ogle_plani = lambda gun: (None, 0)
 # gün istisnası: Rıdvan o gün için 5'e izin verdiyse 5. geçer, 6. durur; ertesi gün yine 4
 sinir.GUN_SINIRI = {"2026-10-14": 5}

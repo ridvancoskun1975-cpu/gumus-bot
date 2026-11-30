@@ -159,52 +159,88 @@ def saatler(y, a, g):
     return [utc(y, a, g, 7, 0), utc(y, a, g, 11, 0), utc(y, a, g, 17, 0)]   # 10:00, 14:00, 20:00 TR
 
 
-# Rıdvan, 30 Kasım 2026 14:32 "3- b": SABAH_HIKAYE_5E_IZIN açık (B). Kapalı hâl (A) ayar yerelde kapatılarak sınanır.
-esit(sinir.SABAH_HIKAYE_5E_IZIN, True, "ayar açık (Rıdvan: 3- b)")
+# Rıdvan, 30 Kasım 2026 15:58 (#56b): rehber günü ve aylık özet günü iki fiyat hikâyesi sınıra sayılmaz
+# (FIYAT_HIKAYESI_MUAF açık). Kapalı hâl = 30 Kasım 15:10 main'deki 5'li düzen; ayar yerelde kapatılarak sınanır.
+esit(sinir.FIYAT_HIKAYESI_MUAF, True, "muafiyet açık (Rıdvan, 15:58)")
+CMT, PZR = utc(2026, 12, 5, 7, 0), utc(2026, 12, 6, 8, 0)   # 10:00 TR / 11:00 TR
 
 
-def a_hali():
-    """SABAH_HIKAYE_5E_IZIN kapalı (A; ayar yerelde kapatılır): 1–3 Aralık 2026 gerçek takvimi."""
-    esit(sinir.SABAH_HIKAYE_5E_IZIN, False, "A: 5. yer kapalı")
-    # Salı 1 Aralık: aylık özet günü → sabah R + aylık özet + aylık hikâyesi + akşam özeti (hikâyesiz) = 4
+def takvim_hali(ozel):
+    """1–3 ve 9 Aralık 2026 gerçek takvimi; ozel: rehber ve aylık özet günü (tam kararlar, toplam)."""
     esit(sinir.ogle_plani(datetime(2026, 12, 1).date()), ("ay", 2), "1 Aralık aylık özet günü")
-    esit(gun(saatler(2026, 12, 1), ["reels", "ay", "post"]), (["yok", "tam", "yok"], 4),
-         "A, 1 Aralık (aylık): sabah ve akşam hikâyesi düşer, aylık hikâyesi kalır, 4")
-    # Çarşamba 2 Aralık: rehber #9 → sabah R + rehber R + rehber hikâye videosu + akşam özeti (hikâyesiz) = 4
-    esit(sinir.ogle_plani(datetime(2026, 12, 2).date()), ("bilgi", 2), "2 Aralık çarşamba rehber günü")
-    esit(gun(saatler(2026, 12, 2), ["reels", "bilgi", "post"]), (["yok", "tam", "yok"], 4),
-         "A, 2 Aralık (rehber): sabah ve akşam hikâyesi düşer, rehber hikâyesi kalır, 4")
-    # Perşembe 3 Aralık: olağan gün, sabah R + H, akşam G + H = 4
+    esit(sinir.ogle_plani(datetime(2026, 12, 2).date()), ("bilgi", 2), "2 Aralık çarşamba rehber günü (#9)")
+    esit(sinir.ogle_plani(datetime(2026, 12, 3).date()), (None, 0), "3 Aralık olağan gün")
+    esit(sinir.ogle_plani(datetime(2026, 12, 9).date()), ("bilgi", 2), "9 Aralık çarşamba rehber günü (#10)")
+    for g, sira, ad in [(1, ["reels", "ay", "post"], "aylık"), (2, ["reels", "bilgi", "post"], "rehber"),
+                        (9, ["reels", "bilgi", "post"], "rehber")]:
+        esit(gun(saatler(2026, 12, g), sira), ozel, f"{g} Aralık ({ad})")
     esit(gun([utc(2026, 12, 3, 7, 0), utc(2026, 12, 3, 17, 0)], ["reels", "post"]), (["tam", "tam"], 4),
-         "A, 3 Aralık (olağan): 4, hiçbir hikâye düşmez")
+         "3 Aralık (olağan): 4, hiçbir hikâye düşmez")
+    esit(gun(saatler(2026, 11, 25), ["reels", "kisa", "post"]), (["tam", "tam", "yok"], 4),
+         "arşiv günü (25 Kasım düzeni): sabah hikâyesi kalır, akşam hikâyesi düşer, 4")
+    esit(gun([CMT], ["hafta"]), (["tam"], 2), "cumartesi: haftalık özet + hikâyesi 2")
+    esit(gun([PZR], ["yorum"]), (["tam"], 2), "pazar: kaydırmalı + Reels 2")
 
 
-sinir.SABAH_HIKAYE_5E_IZIN = False   # ---- A (kapalı) bölümü
-a_hali()
-# Önceden var olan durum (A, #56'dan önce de vardı): rehber 2 hikâye videosu → sabah R 1 + rehber 3 = 4; akşam özeti
-# hikâyesiz de 5. olur ve onaysız durur, onayla hikâyesiyle 6.
-esit(karar(utc(2026, 12, 2, 17, 0), "post", [("reels", 1), ("bilgi", 3)]), (1, "tam"), "A, rehber 2 video: onaysız durur")
-esit(karar(utc(2026, 12, 2, 17, 0), "post", [("reels", 1), ("bilgi", 3)], onay=True), (0, "tam"),
-     "A, rehber 2 video: onayla hikâyesiyle (6; değişmedi)")
-# Sabah hikâyesi rehber gününde kalsaydı akşam özeti hikâyesiz de 5. olur, onaysız DURURDU (yer ayırmanın nedeni)
-esit(karar(utc(2026, 12, 2, 17, 0), "post", [("reels", 2), ("bilgi", 2)]), (1, "tam"),
-     "rehber günü sabah hikâyesi gitseydi akşam özeti dururdu")
-# Arşiv Reels'i günü (25 Kasım 2026 düzeni): sabah hikâyesi kalır, akşam hikâyesi düşer
-esit(sinir.ogle_plani(datetime(2026, 11, 25).date()), ("kisa", 1), "25 Kasım arşiv günü")
-esit(gun(saatler(2026, 11, 25), ["reels", "kisa", "post"]), (["tam", "tam", "yok"], 4),
-     "arşiv günü: sabah hikâyesi kalır, akşam hikâyesi düşer, 4")
-# Sabah Reels'i geç gelirse (14:00 dilimi gitmiş) yeniden yer ayrılmaz
-esit(karar(utc(2026, 12, 2, 12, 0), "reels", [("bilgi", 2)]), (0, "yok"),
-     "geç sabah Reels'i: 2 + 2 + akşam 1 = 5 → hikâyesiz")
-esit(karar(utc(2026, 12, 3, 18, 0), "reels", [("post", 2)]), (0, "tam"), "akşam gitmişse akşama yer ayrılmaz")
-esit(karar(utc(2026, 12, 2, 7, 0), "reels", [("post", 2)], onay=True), (0, "yok"),
-     "onay sabah hikâyesine akşam özetinin yerini vermez")
-# Cumartesi/pazar sabah Reels'i yok; haftalık özet etkilenmez
-esit(karar(utc(2026, 12, 5, 7, 0), "hafta", []), (0, "tam"), "cumartesi haftalık özet + hikâyesi")
+# ---- açık (varsayılan): Çrş ve aylık gün 6 = sabah R + H, rehber/aylık + hikâyesi, akşam G + H
+takvim_hali((["tam", "tam", "tam"], 6))
+gunun_4u = [("reels", 2), ("bilgi", 2)]    # Çrş 14:00 sonrası (sabah hikâyesi dahil gerçek sayı)
+esit(karar(utc(2026, 12, 2, 17, 0), "post", gunun_4u), (0, "tam"), "Çrş 20:00: akşam özeti hikâyesiyle (6)")
+# Başka hiçbir içerik muafiyeti kullanamaz: fiyat hikâyelerini sayar
+for tur in ("kisa", "tanitim", "hikaye"):
+    esit(karar(utc(2026, 12, 2, 15, 0), tur, gunun_4u), (1, "tam"), f"Çrş: elle {tur} 5. olarak gidemez")
+esit(karar(utc(2026, 12, 2, 11, 0), "bilgi", [("reels", 2)]), (0, "tam"), "Çrş: rehber Reels + hikâye videosu (4)")
+esit(karar(utc(2026, 12, 2, 11, 0), "bilgi", [("reels", 2), ("hikaye", 1)]), (0, "yok"),
+     "Çrş: rehber sabah hikâyesini sayar (5. olacaksa rehber hikâyesi düşer)")
+esit(sinir.fiyat_muaf("bilgi", utc(2026, 12, 2, 11, 0)), False, "muafiyet yalnız akşam özetinin kararında")
+esit(sinir.fiyat_muaf("post", utc(2026, 12, 3, 17, 0)), False, "olağan günde muafiyet yok")
+# Önceden var olan taşma (rehber 2 hikâye videosu, rehber 3 sayılır): eskisi gibi akşam özeti onaysız durur, onayla gider
+iki_video = [("reels", 2), ("bilgi", 3)]
+esit(karar(utc(2026, 12, 2, 17, 0), "post", iki_video), (1, "tam"), "rehber 2 video: akşam özeti onaysız durur (eskisi gibi)")
+esit(karar(utc(2026, 12, 2, 17, 0), "post", iki_video, onay=True), (0, "tam"), "rehber 2 video: onayla gider")
+# Ö1: Çrş 00:44'te giden dünkü (salı) akşam özeti (2) bugünün fiyat hikâyesi değildir, tam sayılır
+gece_sali = ("post", 2, utc(2026, 12, 1, 21, 44))
+esit(sinir.toplam(sinir.fiyat_muaf_sayim([(1, gece_sali[2], "paylaşıldı", "post", 2),
+                                          (2, utc(2026, 12, 2, 7, 5), "paylaşıldı", "reels", 2)], utc(2026, 12, 2, 17, 0))),
+     3, "gece giden dünkü özet tam (2), bugünkü sabah Reels'i 1 sayılır")
 
-# Ö1 — gece yarısı kuralı: dünkü akşam özeti GitHub gecikmesiyle 00:44'te gitti (gönderi + hikâye = 2, bugüne sayılır).
-# Gündüz sabah çalıştırması onu "bugünün akşam özeti gitti" saymamalı; yoksa 20:00 için yer ayrılmaz, sabah hikâyesi
-# gider (2 + 2 = 4) ve 20:00 akşam özeti hikâyesiz de 5. olup onaysız DURURDU.
+
+# 20:00 akşam özeti bu değişiklik yüzünden hiçbir senaryoda durmamalı: muafiyet açıkken akşam özetinin kararı,
+# kapalıyken (5'li düzen) gittiği her durumda da gider; ve öbür bütün çalıştırmaların kararı iki hâlde aynıdır.
+def iki_hal(simdi, tur, onceki, onay=False):
+    sonuc = []
+    for m in (False, True):
+        sinir.FIYAT_HIKAYESI_MUAF = m
+        sonuc.append(karar(simdi, tur, onceki, onay))
+    sinir.FIYAT_HIKAYESI_MUAF = True
+    return sonuc
+
+
+import itertools  # noqa: E402
+for g, ogle in [(1, "ay"), (2, "bilgi"), (3, None), (9, "bilgi")]:
+    for r, o, e, onay in itertools.product((0, 1, 2), (0, 1, 2, 3), (0, 1, 2), (False, True)):
+        onceki = ([("reels", r)] if r else []) + ([(ogle or "kisa", o)] if o else []) + ([("hikaye", e)] if e else [])
+        bes, muaf = iki_hal(utc(2026, 12, g, 17, 0), "post", onceki, onay)
+        if bes[0] == 0:
+            esit(muaf[0], 0, f"{g} Ara akşam özeti: 5'li düzende giden muafiyette de gider ({onceki}, onay={onay})")
+        for tur, saat in (("reels", 7), (ogle or "kisa", 11), ("tanitim", 15), ("hikaye", 15)):
+            b2, m2 = iki_hal(utc(2026, 12, g, saat, 0), tur, onceki, onay)
+            esit(m2, b2, f"{g} Ara {tur}: iki hâlde aynı karar ({onceki}, onay={onay})")
+
+# ---- kapalı (5'li düzen, 30 Kasım 15:10 main): Çrş ve aylık gün 5, akşam özeti hikâyesiz
+sinir.FIYAT_HIKAYESI_MUAF = False
+try:
+    takvim_hali((["tam", "tam", "yok"], 5))
+    esit(karar(utc(2026, 12, 2, 17, 0), "post", gunun_4u, onay=True), (0, "yok"), "5'li: onayla da akşam hikâyesi yok")
+    esit(karar(utc(2026, 12, 2, 17, 0), "post", iki_video, onay=True), (0, "yok"), "5'li, rehber 2 video: onaylı hikâyesiz")
+    esit(sinir.sabah_5e_izin("post", utc(2026, 12, 2, 17, 0), [(1, utc(2026, 12, 1, 22, 0), "paylaşıldı", "reels", 2)]),
+         0, "5'li: gece giden Reels bugünün sabah hikâyesi sayılmaz")
+finally:
+    sinir.FIYAT_HIKAYESI_MUAF = True
+
+# Ö1 — gece yarısı kuralı (olağan gün, iki hâlde aynı): dünkü akşam özeti 00:44'te gitti (2, bugüne sayılır). Gündüz sabah
+# çalıştırması onu "bugünün akşam özeti gitti" saymamalı; yoksa sabah hikâyesi gider ve 20:00 akşam özeti hikâyesiz de
+# 5. olup onaysız DURURDU.
 gece = ("post", 2, utc(2026, 12, 2, 21, 44))   # 3 Aralık 00:44 TR
 esit(sinir._bugun_gitmis([(1, gece[2], "paylaşıldı", "post", 2)], gunduz=True), set(),
      "gündüz: gece giden akşam özeti bugün gitmiş sayılmaz")
@@ -215,6 +251,11 @@ esit(sinir.sabah_rezervi("reels", utc(2026, 12, 3, 7, 0), [(1, gece[2], "paylaş
 k, t = gun([utc(2026, 12, 3, 7, 0), utc(2026, 12, 3, 17, 0)], ["reels", "post"], onceki=[gece])
 esit((k, t), (["yok", "yok"], 4),
      "00:44'te 2 sayılmış gün: sabah hikâyesi düşer, 20:00 akşam özeti onaysız durmaz (hikâyesiz), 4")
+# Sabah Reels'i geç gelirse (14:00 dilimi gitmiş) yeniden yer ayrılmaz; akşam gitmişse akşama yer ayrılmaz
+esit(karar(utc(2026, 12, 3, 12, 0), "reels", [("hikaye", 2)]), (0, "yok"), "olağan gün: 2 + 2 + akşam 1 = 5 → hikâyesiz")
+esit(karar(utc(2026, 12, 3, 18, 0), "reels", [("post", 2)]), (0, "tam"), "akşam gitmişse akşama yer ayrılmaz")
+esit(karar(utc(2026, 12, 3, 7, 0), "reels", [("hikaye", 2)], onay=True), (0, "yok"),
+     "onay sabah hikâyesine akşam özetinin yerini vermez")
 
 # Takvim okunamazsa güvenli taraf
 import bilgi as _bilgi  # noqa: E402
@@ -228,56 +269,7 @@ def _bozuk(g):
 _bilgi.bugunun_bolumu = _bozuk
 with contextlib.redirect_stdout(io.StringIO()):
     esit(sinir.ogle_plani(datetime(2026, 12, 3).date()), ("?", 2), "takvim okunamazsa 14:00'e 2 ayrılır")
+    esit(sinir.muaf_gun_mu(utc(2026, 12, 3, 17, 0)), False, "takvim okunamazsa muafiyet yok (güvenli taraf)")
 _bilgi.bugunun_bolumu = _eski
-
-# ---------------------------------------------------------------- SABAH_HIKAYE_5E_IZIN açık (B; Rıdvan "3- b", kalıcı ayar)
-sinir.SABAH_HIKAYE_5E_IZIN = True
-try:
-    # Salı 1 Aralık (aylık): sabah R + H, aylık + hikâyesi, akşam özeti hikâyesiz = 5
-    esit(gun(saatler(2026, 12, 1), ["reels", "ay", "post"]), (["tam", "tam", "yok"], 5),
-         "B, 1 Aralık (aylık): sabah hikâyesi gider, akşam hikâyesi yine düşer, 5")
-    # Çarşamba 2 Aralık (rehber): sabah R + H, rehber R + hikâye videosu, akşam özeti hikâyesiz = 5
-    esit(gun(saatler(2026, 12, 2), ["reels", "bilgi", "post"]), (["tam", "tam", "yok"], 5),
-         "B, 2 Aralık (rehber): sabah hikâyesi gider, akşam hikâyesi yine düşer, 5")
-    # Perşembe 3 Aralık: olağan gün değişmez
-    esit(gun([utc(2026, 12, 3, 7, 0), utc(2026, 12, 3, 17, 0)], ["reels", "post"]), (["tam", "tam"], 4),
-         "B, 3 Aralık (olağan): 4, 5. yer yok")
-    gunun_4u = [("reels", 2), ("bilgi", 2)]
-    # Onay işaretiyle 6'ya çıkılmaz: akşam özeti onaylı da hikâyesiz gider
-    esit(karar(utc(2026, 12, 2, 17, 0), "post", gunun_4u, onay=True), (0, "yok"), "B: onayla da akşam hikâyesi yok (6 değil)")
-    # Başka hiçbir içerik 5. olarak gidemez
-    esit(karar(utc(2026, 12, 2, 15, 0), "kisa", gunun_4u), (1, "tam"), "B: elle başka içerik 5. olarak gidemez")
-    esit(karar(utc(2026, 12, 2, 15, 0), "tanitim", gunun_4u), (1, "tam"), "B: tanıtım Reels'i 5. olarak gidemez")
-    esit(karar(utc(2026, 12, 2, 11, 0), "bilgi", [("reels", 2)])[1], "tam", "B: rehber Reels + hikâye videosu 4'e kadar")
-    # Sabah hikâyesi gitmediyse (düştüyse) akşam 5. yeri kullanamaz: akşam özeti normal kuralla
-    esit(karar(utc(2026, 12, 2, 17, 0), "post", [("reels", 1), ("bilgi", 2)]), (0, "yok"),
-         "B: sabah hikâyesi gitmediyse akşam 4. olarak hikâyesiz")
-    esit(karar(utc(2026, 12, 2, 17, 0), "post", [("reels", 1), ("bilgi", 2), ("hikaye", 1)]), (1, "tam"),
-         "B: sabah hikâyesi gitmediyse 5. yer yok, akşam 5. olacaksa durur")
-    # Olağan günde 5. yer yok
-    esit(karar(utc(2026, 12, 3, 17, 0), "post", [("reels", 2), ("hikaye", 1)]), (0, "yok"),
-         "B: olağan günde akşam 4. olarak hikâyesiz")
-    esit(karar(utc(2026, 12, 3, 17, 0), "post", [("reels", 2), ("hikaye", 2)]), (1, "tam"),
-         "B: olağan günde 5. yer yok, akşam 5. olacaksa durur")
-    # Arşiv günü 5. yer günü değil
-    esit(gun(saatler(2026, 11, 25), ["reels", "kisa", "post"]), (["tam", "tam", "yok"], 4), "B: arşiv günü değişmez")
-    # K-a: rehber bölümü 2 hikâye videosu (rehber 3 sayılır; önceden var olan durum). Sabah R + H 2 + rehber 3 = 5:
-    # akşam özeti onaysız durur; onayla HİKÂYESİZ 6. olarak gider (7 olmaz).
-    iki_video = [("reels", 2), ("bilgi", 3)]
-    esit(karar(utc(2026, 12, 2, 17, 0), "post", iki_video), (1, "tam"), "B, rehber 2 video: akşam özeti onaysız durur")
-    esit(karar(utc(2026, 12, 2, 17, 0), "post", iki_video, onay=True), (0, "yok"),
-         "B, rehber 2 video: onaylı akşam özeti hikâyesiz (gün 6, 7 değil)")
-    esit(karar(utc(2026, 12, 1, 17, 0), "post", [("reels", 2), ("ay", 2), ("hikaye", 1)], onay=True), (0, "yok"),
-         "B, aylık günü 5 doluyken onaylı akşam özeti hikâyesiz")
-    # Sabah hikâyesi gitmediyse onay her zamanki gibi (hikâyesiyle) — 5. yer kullanılmadı
-    esit(karar(utc(2026, 12, 2, 17, 0), "post", [("reels", 1), ("bilgi", 3), ("hikaye", 1)], onay=True), (0, "tam"),
-         "B, sabah hikâyesi gitmediyse onay her zamanki gibi")
-    # Ö1 açık hâlde de: gece giden dünkü özet sabah hikâyesi sayılmaz (tür post)
-    esit(sinir.sabah_5e_izin("post", utc(2026, 12, 2, 17, 0), [(1, utc(2026, 12, 1, 22, 0), "paylaşıldı", "reels", 2)]),
-         0, "B: gece giden Reels bugünün sabah hikâyesi sayılmaz")
-finally:
-    sinir.SABAH_HIKAYE_5E_IZIN = False
-a_hali()   # kapatılınca davranış yine A
-sinir.SABAH_HIKAYE_5E_IZIN = True
 
 print(f"Tamam: {gecen} sınama geçti.")

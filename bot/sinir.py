@@ -75,17 +75,22 @@ GUN_SINIRI = {
 # Sabah hikâyesi (#56; Rıdvan, 27 Kasım 2026: hikâyede gün boyu dünkü akşamın fiyatı kalıyordu): hafta içi sabah
 # Reels'i hikâyeye de gider ve 1 sayılır. bot/main.py → SABAH_HIKAYE ile aynı olmalı (test_sabah_hikaye.py denetler).
 SABAH_HIKAYE = True
-# Rehber günü ve ayın ilk iş günü sabah hikâyesine 5. yer (#56, 3. soru; Rıdvan, 30 Kasım 2026 14:32: "3- b" → AÇIK).
-# Kapalı (A): o günler sabah hikâyesi düşer, gün 4. Açık: yalnız bu iki gün türünde, yalnız sabah hikâyesi için gün 5'e
-# çıkar; akşam özetinin hikâyesi yine düşer (akşam özeti 5. olarak hikâyesiz gider). Başka hiçbir içerik 5. olarak
-# gidemez (sabah_5e_izin, kontrol). O gün sabah hikâyesi gittiyse 20:00 akşam özeti onay işaretiyle de HİKÂYESİZ gider:
-# onay yalnız akşam özetinin kendisini (taahhüt) geçirir, hikâyesini değil; onaylı yolda akşam özeti güne en çok 1 ekler.
-# Önceden var olan durum (#56'dan önce de vardı, bu ayarla gelmedi): rehber bölümü 60 sn'yi aşıp 2 hikâye videosu olursa
-# rehber 3 sayılır (kontrol 2 tahmin eder). Kapalıyken: sabah R 1 + rehber 3 = 4, akşam özeti hikâyesiz de 5. olur,
-# onaysız durur, onayla hikâyesiyle 6. Açıkken: sabah R + H 2 + rehber 3 = 5, akşam özeti onaysız durur, onayla
-# hikâyesiz 6. (7 olmaz.) Kapatmak (A'ya dönmek) yalnız Rıdvan'ın kararıyla: bu satırı False yapmaktır (site takvimi
-# de kendiliğinden uyar: bot/program.py). CLAUDE.md → "Günlük sınır" istisnası.
-SABAH_HIKAYE_5E_IZIN = True
+# Fiyat hikâyeleri muaf (#56b; Rıdvan, 30 Kasım 2026 15:52: "akşam özetinin hikayesiz gitmesi kullanıcının eski fiyatı
+# görme riski taşımıyor mu?"; 15:58: "a yı uygulamak istiyorum ama … aylık özet gününde aylık özetin hikayesi de gitsin
+# bence"). Rehber günü (çarşamba) ve aylık özet günü (ayın rehbersiz ilk iş günü) iki FİYAT hikâyesi — sabah Reels'inin
+# hikâyesi ve akşam özetinin hikâyesi — günlük sınıra sayılmaz; o günlerde ikisi de gider (hikâyede eski fiyat kalmaz).
+# Çarşamba: sabah R + H, rehber R + rehber hikâye videosu, akşam G + H = 6; aylık gün: sabah R + H, aylık özet + hikâyesi,
+# akşam G + H = 6. Muafiyet yalnız sabah Reels'i (sabah_5e_izin) ve akşam özeti (fiyat_muaf, fiyat_muaf_sayim)
+# çalıştırmasının KENDİ kararında uygulanır: başka hiçbir içerik (rehber, aylık özet, elle tanıtım, arşiv …) bu yerleri
+# kullanamaz, onlar fiyat hikâyelerini sayar. Kapalı hâlden (5'li) tek fark akşam özetinin hikâyesinin de gitmesidir;
+# 20:00'den sonra karar yok, bu yüzden muafiyet hiçbir paylaşımı (akşam özeti dahil) 5'li düzende gitmeyecekken durdurmaz.
+# Olağan gün (4), arşiv günü, cumartesi ve pazar değişmez. Önceden var olan taşma durumları eskisi gibi: rehber bölümü
+# 2 hikâye videosu olursa rehber 3 sayılır; sabah R 1 (hikâyesi muaf) + rehber 3 = 4, akşam özeti 5. olur ve onaysız
+# durur (bu değişiklikten önce de duruyordu), onayla hikâyesiyle gider. Onay işaretinin davranışı değişmedi.
+# False: #56'nın 30 Kasım 15:10'da main'e alınan "5'li" düzeni (SABAH_HIKAYE_5E_IZIN'in açık hâli): o günler yalnız sabah
+# hikâyesi 5. yeri alır, akşam özeti hikâyesiz gider (sabah_5e_izin). A düzenine (gün 4, iki hikâye de düşer) dönüş
+# ayarı yok; gerekirse Rıdvan'ın kararıyla ayrıca eklenir. CLAUDE.md → "Günlük sınır" istisnası.
+FIYAT_HIKAYESI_MUAF = True
 # Bir çalıştırmanın takipçiye gösterdiği içerik sayısı (gerçek sayı eserde yoksa ve bu çalıştırma için):
 # reels sabah Reels'i + sabah hikâyesi (SABAH_HIKAYE, #56; önce hikâyesiz 1); post akşam özeti + hikâyesi;
 # hafta / ay özet + hikâyesi; yorum kaydırmalı +
@@ -127,7 +132,8 @@ class SayilamadiHatasi(RuntimeError):
 # Gece yarısı kuralı burada da geçerli (bugun_paylasildi ile aynı): 00:00–05:00 arasında giden dünkü gecikmiş akşam
 # özeti günlük sayıya girer ama "bugünün akşam özeti gitti" sayılmaz; 20:00 için yine yer ayrılır.
 OGLE_TURLERI = ("bilgi", "ay", "kisa")
-BES_GUNLERI = ("bilgi", "ay")   # SABAH_HIKAYE_5E_IZIN yalnız rehber günü ve ayın ilk iş günü
+MUAF_GUNLERI = ("bilgi", "ay")   # FIYAT_HIKAYESI_MUAF (ve kapalıyken 5'li düzen) yalnız rehber günü ve aylık özet günü
+FIYAT_TURLERI = ("reels", "post")   # fiyat hikâyesi taşıyan çalıştırmalar: sabah Reels'i, akşam özeti
 TAAHHUT_GUNLERI = range(0, 5)   # pazartesi–cuma: 20:00 akşam özeti
 
 
@@ -181,17 +187,44 @@ def _bugun_gitmis(sayilan, gunduz):
             if x[2] in ("paylaşıldı", "yarım", "sürüyor") and not (gunduz and gece_mi(x[1]))}
 
 
-def sabah_5e_izin(tur, simdi, sayilan):
-    """SABAH_HIKAYE_5E_IZIN açıksa ve bugün rehber günü ya da ayın ilk iş günüyse 1, değilse 0.
-    reels: sabah hikâyesi 5. yer hesabıyla gidebilir. post: bugün sabah hikâyesi gerçekten gittiyse (sabah Reels'i
-    çalıştırması 2 saydı) akşam özeti 5. olarak YALNIZ hikâyesiz gidebilir. Başka tür bu yeri hiç kullanamaz."""
-    if not (SABAH_HIKAYE and SABAH_HIKAYE_5E_IZIN) or tur not in ("reels", "post"):
-        return 0
+def muaf_gun_mu(simdi):
+    """Bugün (TR) rehber günü ya da aylık özet günü mü (hafta içi, 14:00 diliminin takvimi)."""
     gun = simdi.astimezone(TR).date()
-    if gun.weekday() not in TAAHHUT_GUNLERI or ogle_plani(gun)[0] not in BES_GUNLERI:
+    return gun.weekday() in TAAHHUT_GUNLERI and ogle_plani(gun)[0] in MUAF_GUNLERI
+
+
+def fiyat_muaf(tur, simdi):
+    """FIYAT_HIKAYESI_MUAF: bu akşam özeti çalıştırması bugün fiyat hikâyesi muafiyetiyle mi karar verir (yalnız post,
+    yalnız rehber günü ve aylık özet günü). Sabah Reels'i muaf günde sabah_5e_izin ile karar verir: sabah hikâyesi
+    sayılmadan Reels + 14:00 dilimi + 20:00 akşam özeti 4'e sığıyorsa gider (5'li düzenle aynı karar, aynı sonuç);
+    rehber, aylık özet ve başka içerik sabah hikâyesini sayar (5'li düzenle aynı). Böylece muafiyetin 5'li düzenden tek
+    farkı akşam özetinin hikâyesinin de gitmesidir; o 20:00'den sonra hiçbir kararı etkilemez."""
+    return bool(SABAH_HIKAYE and FIYAT_HIKAYESI_MUAF and tur == "post" and muaf_gun_mu(simdi))
+
+
+def fiyat_muaf_sayim(sayilan, simdi):
+    """Muaf günde fiyat hikâyeleri düşülmüş sayım: bugünkü sabah Reels'i ve akşam özeti çalıştırmaları en çok 1 sayılır
+    (Reels / gönderi; hikâyeleri sayılmaz). Gündüz çalışan için 00:00–05:00 arasında giden dünkü gecikmiş paylaşım
+    bugünün fiyat hikâyesi değildir, tam sayılır (gece yarısı kuralı)."""
+    gunduz = not gece_mi(simdi)
+    return [x[:4] + (min(x[4], 1),) if x[3] in FIYAT_TURLERI and not (gunduz and gece_mi(x[1])) else x
+            for x in sayilan]
+
+
+def sabah_5e_izin(tur, simdi, sayilan):
+    """Rehber günü ve aylık özet günü sabah hikâyesinin yeri (#56, Rıdvan 30 Kasım 14:32 "3- b"): 1 ya da 0.
+    reels: sabah hikâyesi 5. yer hesabıyla gidebilir (FIYAT_HIKAYESI_MUAF açık da kapalı da). post: yalnız muafiyet
+    KAPALIYKEN (30 Kasım 15:10 main'deki 5'li düzen): bugün sabah hikâyesi gerçekten gittiyse (sabah Reels'i
+    çalıştırması 2 saydı) akşam özeti 5. olarak YALNIZ hikâyesiz gidebilir (onayla da); muafiyet açıkken akşam özeti
+    fiyat_muaf ile karar verir. Başka tür bu yeri hiç kullanamaz."""
+    if not SABAH_HIKAYE or tur not in FIYAT_TURLERI:
+        return 0
+    if not muaf_gun_mu(simdi):
         return 0
     if tur == "reels":
         return 1
+    if FIYAT_HIKAYESI_MUAF:
+        return 0
     gunduz = not gece_mi(simdi)
     sabah_hikayeli = any(x[3] == "reels" and x[2] in ("paylaşıldı", "yarım") and x[4] >= 2
                          and not (gunduz and gece_mi(x[1])) for x in sayilan)
@@ -472,19 +505,26 @@ def kontrol(yayin, onay, tur, konu, simdi=None, cron=""):
         _cikti("tam")
         return 0
     rezerv, rezerv_ne = sabah_rezervi(tur, simdi, sayilan)
-    ek = sabah_5e_izin(tur, simdi, sayilan)   # 0, ya da açık ayarda rehber/aylık günü sabah hikâyesinin 5. yeri
+    ek = sabah_5e_izin(tur, simdi, sayilan)   # 0, ya da muafiyet kapalıyken rehber/aylık günü sabah hikâyesinin 5. yeri
+    if fiyat_muaf(tur, simdi):
+        # Rehber günü / aylık özet günü akşam özeti (#56b): sabah ve akşam fiyat hikâyeleri sınıra sayılmaz. Gönderi 1
+        # sayılır, hikâyesi her zaman onunla gider (onaylı yolda da; onayın davranışı değişmedi).
+        n = toplam(fiyat_muaf_sayim(sayilan, simdi))
+        plan, rezerv, rezerv_ne, ek = HIKAYESIZ[tur], 0, "", 0
+        print(f"Fiyat hikâyesi muafiyeti (FIYAT_HIKAYESI_MUAF; rehber / aylık özet günü): sabah ve akşam fiyat "
+              f"hikâyeleri sayılmadan bugün {n}; akşam özeti {plan} sayılır, hikâyesi onunla gider.")
     if n + plan <= sinir and n + plan + rezerv <= sinir + (ek if tur == "reels" else 0):
         print(f"Sınır tamam: bu çalıştırma {plan} içerik gösterecek, gün {n + plan} olacak"
               + (f" (sonrası için ayrılan: {rezerv_ne})" if rezerv else "")
-              + (f"; sabah hikâyesine 5. yer (SABAH_HIKAYE_5E_IZIN), gün en çok {sinir + 1}" if ek and rezerv
-                 and n + plan + rezerv > sinir else "") + ".")
+              + (f"; sabah hikâyesi rehber / aylık özet gününün 5. yerinde (sınıra sayılmaz), gün en çok {sinir + 1}"
+                 if ek and rezerv and n + plan + rezerv > sinir else "") + ".")
         _cikti("tam")
         return 0
     if tur == "post" and ek and n + HIKAYESIZ["post"] <= sinir + 1:
         # Bugün sabah hikâyesi 5. yerle gitti (rehber günü / ayın ilk iş günü): akşam özeti 5. olarak yalnız hikâyesiz
         # gider. Onay da hikâyeyi geri getirmez (aşağıda onay kolu).
-        print(f"::notice::Günlük sınır: bugün sabah hikâyesine 5. yer verildi (SABAH_HIKAYE_5E_IZIN). Akşam özeti "
-              f"{n + HIKAYESIZ['post']}. içerik olarak gidiyor, hikâye BİLEREK gitmiyor (önce hikâye kopyası düşer). "
+        print("::notice::Günlük sınır: bugün sabah hikâyesine 5. yer verildi (5'li düzen, FIYAT_HIKAYESI_MUAF kapalı). "
+              f"Akşam özeti {n + HIKAYESIZ['post']}. içerik olarak gidiyor, hikâye BİLEREK gitmiyor (önce hikâye kopyası düşer). "
               "Bu bir hata değil.")
         _ozet(f"Günlük sınır: **akşam özeti** hikâyesiz gidiyor (sabah hikâyesine 5. yer; bugün {n}).")
         _cikti("yok")
@@ -500,10 +540,10 @@ def kontrol(yayin, onay, tur, konu, simdi=None, cron=""):
         _cikti("yok")
         return 0
     if onay and tur == "post" and ek:
-        # SABAH_HIKAYE_5E_IZIN: bugün sabah hikâyesi 5. yeri kullandı. Onay akşam özetini geçirir ama hikâyesiyle değil
-        # (onaylı yolda gün en çok 1 artar; ör. rehber 2 video gününde 6, 7 değil).
+        # 5'li düzen (FIYAT_HIKAYESI_MUAF kapalı): bugün sabah hikâyesi 5. yeri kullandı. Onay akşam özetini geçirir ama
+        # hikâyesiyle değil (onaylı yolda gün en çok 1 artar; ör. rehber 2 video gününde 6, 7 değil).
         print(f"::notice::Bu çalıştırmayla gün {n + HIKAYESIZ['post']} olacak; Rıdvan onayladı, akşam özeti gidiyor. "
-              "Bugün sabah hikâyesine 5. yer verildiği için (SABAH_HIKAYE_5E_IZIN) hikâye BİLEREK gitmiyor; "
+              "Bugün sabah hikâyesine 5. yer verildiği için (5'li düzen) hikâye BİLEREK gitmiyor; "
               "onay hikâyeyi geri getirmez. Bu bir hata değil.")
         _ozet(f"Bugün {n + HIKAYESIZ['post']}. içeriğe kadar (**{ne}**, hikâyesiz), Rıdvan'ın onayıyla.")
         _cikti("yok")
