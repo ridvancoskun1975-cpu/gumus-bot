@@ -249,9 +249,9 @@
   nedenle bir kere daha gözden geçir · Önerim İ+ uygun"; 19:04 son hâle "onaylıyorum"; README → "Haftanın gelişmeleri",
   `yorum.turkiye_degerlendir`): "Haftanın gelişmeleri" sayfasında Türkiye maddesi yalnız kayda değer gelişmede
   **zorunludur** (istem kuralı 14a; kırpmada korunur): (1) haftanın penceresinde (pazar ve önceki 6 gün) TCMB PPK,
-  TCMB Enflasyon Raporu ya da TÜİK TÜFE günü var ve özetin "Türkiye" bölümünde olayı anan kaynaklı satır var;
-  (2) dolar/TL'de haftalık mutlak `yorum.TURKIYE_KUR_ESIGI` (%1, Claude önerisi) ve üstü değişim, özette kaynaklı kur
-  satırıyla; (3) kuru etkileyen Türkiye siyasi gelişmesi (oy gününde bu dal zorunluluk doğurmaz). Kayda değer gelişme
+  TCMB Enflasyon Raporu ya da TÜİK TÜFE günü var ve özetin "Türkiye" bölümünde kaynaklı Türkiye satırı var (olayı
+  anıp anmadığına bakılmaz); (2) dolar/TL'de haftalık mutlak `yorum.TURKIYE_KUR_ESIGI` (%1, Claude önerisi) ve üstü
+  değişim, özette kaynaklı kur satırıyla; (3) kuru etkileyen Türkiye siyasi gelişmesi (oy gününde bu dal zorunluluk doğurmaz). Kayda değer gelişme
   yoksa sıradan Türkiye haberi ve takvim satırları **yedektir** (kural 14b): 4 yer haftanın belirgin gelişmeleriyle
   dolarsa Türkiye maddesi girmez; günlüğe yalnız bilgi satırı düşer. Her hafta en çok **bir** Türkiye maddesi;
   birden çok kayda değer gelişme varsa öbürü vade metninde anılır. Zorunlu madde çıkmazsa (ya da tarama olayı
