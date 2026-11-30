@@ -60,7 +60,7 @@ for ham, beklenen in (("Dolar/TL 50,00 ₺", "dolar kuru elli lira"), ("19,3 g/c
                       ("%50+", "yüzde 50'den fazla"), ("±%10", "artı eksi yüzde 10"), ("#1", "1 numara"),
                       ("1.000 ons (±%10)", "1.000 ons (artı eksi yüzde 10)"),
                       ("Au ÷ Ag", "altın bölü gümüş"), ("~147 kat", "yaklaşık 147 kat"), ("1–4 hafta", "1 ile 4 hafta"),
-                      ("Ons gümüş 50,00 $", "Ons gümüş 50,00 dolar"), ("1 kg", "1 kilogram"), ("147×", "147 kat"),
+                      ("Ons gümüş 50,00 $", "Ons gümüş elli dolar"), ("1 kg", "1 kilogram"), ("147×", "147 kat"),
                       ("Parite 80 → 1 ons altın = 80 ons gümüş", "Parite 80, 1 ons altın eşittir 80 ons gümüş")):
     dogrula(ses.okunur(ham) == beklenen, f"okunur({ham!r}) = {ses.okunur(ham)!r}")
 import rehber_hikaye as rh_  # noqa: E402
