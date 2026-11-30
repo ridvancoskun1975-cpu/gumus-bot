@@ -502,6 +502,30 @@ kontrol(yorum._bolum_satirlari({"metin": "## 4. Türkiye\n**Takvim**\nA (kaynak:
                                          "**Daha uzun dönem**\nC (kaynak: a.com)"})
         == [("turkiye", "Takvim: A (kaynak: a.com)"), ("siyaset", "B (kaynak: a.com)")],
         "bir sonraki bölüm başlığı (numaralı ya da bilinen ad) bölümü yine değiştirir")
+# K17 (main'e göre gerileme): main her başlıkta bölümü kapatıyordu; "6)" biçimli, önekle bilinen adlı ya da aynı düzeydeki
+# "#" başlık bölümü yine kapatır (main'deki gibi), alt başlıklar (K5) kapatmaz
+bs = yorum._bolum_satirlari
+UZUN = "Hükümetin seçim takvimi ve kur politikası uzun dönemde belirleyici (kaynak: a.com)"
+for kapat in ("## 6) Daha uzun dönem", "## Daha uzun dönem (son 3 ay ve 1 yıl)", "### Uzun dönem bağlam",
+              "**6) Daha uzun dönem**", "## Önümüzdeki hafta", "## Piyasa notları"):
+    kontrol(bs({"metin": f"## 5. Siyaset\nB (kaynak: a.com)\n{kapat}\n{UZUN}"}) == [("siyaset", "B (kaynak: a.com)")]
+            and bs({"metin": f"## 4. Türkiye\nA (kaynak: a.com)\n{kapat}\n{UZUN}"}) == [("turkiye", "A (kaynak: a.com)")],
+            f"K17: '{kapat}' Siyaset ve Türkiye bölümünü kapatır (main'deki gibi; uzun dönem satırı sayılmaz)")
+G_K17 = {**ORN, "metin": ORN["metin"] + "\n## 7. Siyaset\n- Bu hafta emtiayla ilişkilendirilen siyasi haber bulunamadı.\n"
+         "## 8) Daha uzun dönem\n" + UZUN}
+kontrol(yorum.siyasi_maddeler(G_K17) == [] and "siyasi_gelisme_var" not in _mg(G_K17),
+        "K17: '## 8) Daha uzun dönem' altındaki siyasi sözlü satır siyasi madde sayılmaz, bayrak gitmez (main'deki gibi)")
+G_K17b = {"metin": "## 4) Türkiye\nDolar/TL yatay seyretti (06.11). (kaynak: a.com)\n## 5) Siyaset\n"
+                   "ABD Kongresi geçici bütçeyi onayladı, hükümet kapanması önlendi (05.11). (kaynak: a.com)\n"
+                   "## 6) Daha uzun dönem\n" + UZUN}
+kontrol(bs(G_K17b) == [("turkiye", "Dolar/TL yatay seyretti (06.11). (kaynak: a.com)"),
+                       ("siyaset", "ABD Kongresi geçici bütçeyi onayladı, hükümet kapanması önlendi (05.11). (kaynak: a.com)")]
+        and [b for b, _ in yorum.siyasi_maddeler(G_K17b)] == ["siyaset"] and len(yorum.turkiye_maddeleri(G_K17b)) == 1,
+        "K17: '## 4) Türkiye' ve '## 5) Siyaset' biçimi tanınır; ABD satırı Türkiye satırı sayılmaz")
+kontrol(bs({"metin": "## 4. Türkiye\n**Gümüş ithalatı**\nA (kaynak: a.com)\n**Önümüzdeki hafta**\nB (kaynak: a.com)\n"
+                     "## Takvim\nC (kaynak: a.com)\n## Gümüş\nD (kaynak: a.com)"})
+        == [("turkiye", "A (kaynak: a.com)"), ("turkiye", "Takvim: B (kaynak: a.com)"), ("turkiye", "Takvim: C (kaynak: a.com)")],
+        "K17/K5: kısa 'gümüş' yalnız tam ad; kalın 'Önümüzdeki hafta' ve '## Takvim' Türkiye'de takvim alt başlığı kalır")
 # kayda değer tespiti: TCMB/TÜİK tarih listesinden (metinden değil)
 dg = yorum.turkiye_degerlendir
 TUIK_G, PPK_G, ER_G, BOS_G = date(2026, 11, 8), date(2026, 10, 25), date(2026, 11, 15), date(2026, 11, 29)
@@ -527,7 +551,23 @@ G_FED = tr_ozet("## 4. Türkiye\nFed'in faiz kararı sonrası dolar/TL yükseldi
 G_ANKET = tr_ozet("## 4. Türkiye\nTCMB piyasa katılımcıları anketinde yıl sonu enflasyon beklentisi yükseldi (20.11). (kaynak: aa.com.tr)")
 kontrol(all(dg(g, kur_yuzde=0.3, bugun=BOS_G)["durum"] == "yedek" for g in (G_TCMB, G_OZET, G_FED, G_ANKET)),
         "olaysız haftada metindeki 'politika faizi', 'PPK özeti', 'Fed'in faiz kararı', 'anket' zorunluluk doğurmaz")
-kontrol(dg(G_ANKET, kur_yuzde=0.3, bugun=TUIK_G)["durum"] == "zorunlu", "olay haftasında olayın konusunu anan kaynaklı satır yeter")
+# K14: önceden G_ANKET (TCMB anketinde enflasyon beklentisi) TÜİK haftasında olayı anmış sayılıyordu; anket TÜİK'in TÜFE
+# açıklaması değil, artık sayılmaz (yedek + tarama kaçırdı). Kurum adı geçmeyen ama TÜFE'nin konusunu anan satır yine yeter.
+G_ENF = tr_ozet("## 4. Türkiye\nEkimde yıllık enflasyon geriledi (03.11). (kaynak: aa.com.tr)")
+kontrol(dg(G_ENF, kur_yuzde=0.3, bugun=TUIK_G)["durum"] == "zorunlu", "olay haftasında olayın konusunu anan kaynaklı satır yeter")
+d = dg(G_ANKET, kur_yuzde=0.3, bugun=TUIK_G)
+kontrol(d["durum"] == "yedek" and d["kacirildi"] == ["TÜİK enflasyon verisi"],
+        "K14: TÜİK haftasında anketteki 'enflasyon beklentisi' satırı TÜFE açıklamasını anmaz: yedek, tarama kaçırdı")
+tuik_ = lambda satir: dg(tr_ozet(f"## 4. Türkiye\n{satir} (03.11). (kaynak: aa.com.tr)"), kur_yuzde=0.3, bugun=TUIK_G)["durum"]
+for satir in ("ABD enflasyon verisi sonrası dolar/TL yükseldi", "Fed sonrası ABD'de yıllık enflasyon beklentisi geriledi",
+              "Euro Bölgesi'nde yıllık enflasyon geriledi, dolar/TL yatay kaldı",
+              "TCMB Enflasyon Raporu'nda yıl sonu enflasyon tahmini yükseltildi", "Akaryakıt zammı enflasyonu artırabilir",
+              "Piyasa katılımcıları anketinde aylık enflasyon beklentisi düştü"):
+    kontrol(tuik_(satir) == "yedek", f"K14: TÜİK haftasında olayı anmaz: {satir}")
+for satir in ("TÜİK'e göre yıllık enflasyon beklentilerin altında kaldı", "Yıllık enflasyon beklentilerin altında geldi",
+              "Kasımda TÜFE aylık bazda yükseldi", "Tüketici fiyatları ekimde aylık yükseldi",
+              "Ekim enflasyon verisi sonrası dolar/TL yatay kaldı", "TÜİK verisi ve ABD enflasyonu sonrası kur yükseldi"):
+    kontrol(tuik_(satir) == "zorunlu", f"K14: TÜİK haftasında olayı anar: {satir}")
 d = dg(G_FED, kur_yuzde=0.3, bugun=PPK_G)
 kontrol(d["durum"] == "yedek" and d["kacirildi"] == ["TCMB faiz kararı"], "K11: PPK haftasında 'Fed'in faiz kararı' satırı TCMB olayını anmaz: yedek")
 G_MB = tr_ozet("## 4. Türkiye\nMerkez Bankası politika faizini sabit tuttu (22.10). (kaynak: aa.com.tr)")
@@ -543,6 +583,9 @@ kontrol(d["durum"] == "yedek" and d["neden"] == "kayda değer gelişme yoktu; ha
 kontrol(dg(ORN, kur_yuzde=0.99, bugun=BOS_G)["durum"] == "yedek" and dg(ORN, kur_yuzde=0.994, bugun=BOS_G)["durum"] == "yedek",
         "kur %0,99: eşiğin altında, yedek")
 kontrol(dg(ORN, kur_yuzde=1.0, bugun=BOS_G)["kayda_deger"] == ["dolar/TL'de belirgin haftalık hareket"], "kur %1,00: eşikte, zorunlu")
+kontrol(dg(ORN, kur_yuzde=1.0, bugun=BOS_G)["kayda_deger"] == [yorum.KUR_KAYDA_DEGER] and yorum.KUR_KAYDA_DEGER in yorum.SISTEM
+        and Path(yorum.__file__).read_text(encoding="utf-8").count(yorum.KUR_KAYDA_DEGER) == 2,
+        "K15: kur gelişmesinin adı tek sabitte (KUR_KAYDA_DEGER; kodda yalnız sabit ve istemin 14a listesi)")
 kontrol(dg(ORN, kur_yuzde=-1.2, bugun=BOS_G)["durum"] == "zorunlu" and "%-1,20" in dg(ORN, kur_yuzde=-1.2)["neden"],
         "kur −%1,2: mutlak değer, zorunlu")
 G_REZERV = tr_ozet("## 4. Türkiye\nTCMB'nin döviz rezervleri arttı (27.11). (kaynak: tcmb.gov.tr)\n"
@@ -618,6 +661,19 @@ TR_IND = {"konu": "Türkiye", "metin": "TCMB faizi indirdi; bir sonraki toplant�
 kontrol(yorum._madde_turu(TR_IND["metin"], GT) == "haber" and yorum._madde_turu("Kasım enflasyon verisi önümüzdeki hafta açıklanacak.", GT) == "takvim"
         and yorum.turkiye_eksikleri(HB[:3] + [TR_IND], GT, zorunlu=True) == [],
         "K13: özette 'Takvim:' satırı olsa da ana fiili geçmiş zamanlı karar maddesi haberdir (zorunlu haftada uyarı yok)")
+for m_ in ("TCMB faizi indirdi, bir sonraki toplantı ocakta yapılacak.", "TCMB faizi indirdi ve ocakta yeniden toplanacak.",
+           "TCMB faizi indirdi. Bir sonraki toplantı ocakta yapılacak.", "Bir sonraki toplantı ocakta yapılacak; TCMB faizi indirdi.",
+           "TCMB faizi indirmiştir; bir sonraki toplantı ocakta yapılacak.", "TCMB faizi sabit tuttu, karar ocakta yeniden verilecek."):
+    kontrol(yorum._madde_turu(m_, GT) == "haber" and yorum.turkiye_eksikleri(HB[:3] + [{**TR_IND, "metin": m_}], GT, zorunlu=True) == [],
+            f"K16: geçmiş zamanlı yan cümlesi olan madde haberdir: {m_}")
+for m_ in (TR_T["metin"], "Kasım enflasyon verisi, dış ticareti ve kredi rakamları açıklanacak.",
+           "TCMB faiz kararını ay ortasında açıklayacak, gündemde konut kredi.", "Altın fiyatı ve enflasyon verisi önümüzdeki hafta açıklanacak."):
+    kontrol(yorum._madde_turu(m_, GT) == "takvim", f"K16: '-tı/-di' ile biten ad (ticareti, kredi, fiyatı) takvimi haber yapmaz: {m_}")
+kontrol(all(yorum._ana_fiil_gecmis(w) for w in ("yükseldi", "geriledi", "tuttu", "düştü", "kapattı", "açıkladılar", "indirmiş",
+                                                 "indirmiştir", "artmışlardır", "yüksekti"))
+        and not any(yorum._ana_fiil_gecmis(w) for w in ("kredi", "fiyatı", "hükümeti", "ihracatı", "kredi notu", "kesinti",
+                                                         "açıklanacaktır", "beklenmektedir", "")),
+        "K16: geçmiş zaman eki ses uyumuyla (-dı ünlü/yumuşak ünsüzden, -tı sert ünsüzden sonra); -mıştır da geçmiş")
 # eksikler
 ek = yorum.turkiye_eksikleri
 kontrol(ek(HB[:3] + [TR_H], G_TUIK, bugun=TUIK_G) == [] and ek(HB, None) == [] and ek([], G_TUIK, bugun=TUIK_G) == [],
@@ -744,6 +800,11 @@ try:
     sonuc, out = _calistir(copy.deepcopy(HB[:3]) + [TR_H], zk3, G_tr, yz_tr)
     kontrol("::warning::Siyasi" not in out and "::warning::Türkiye" not in out and konular(sonuc["haberler"])[-1] == "Türkiye",
             "K12: kur maddesi seçilirse siyasi haber maddesi istenmez (siyasi vade metninde), uyarı yok")
+    kontrol("Siyasi gelişme yorumda yer aldı (vade metni; haber maddesi tek Türkiye maddesine bırakıldı)." in out
+            and "(haber maddesi ve vade metni)" not in out, "K15: K12 atlamasında günlük satırı doğru (yalnız vade metni)")
+    sonuc, out = _calistir(copy.deepcopy(HB[:3]) + [TR_S], zk3, G_tr, yz_tr)
+    kontrol("Siyasi gelişme yorumda yer aldı (haber maddesi ve vade metni)." in out and "bırakıldı" not in out,
+            "K15: Türkiye maddesi siyasi gelişmeyi anlatırsa günlükte 'haber maddesi ve vade metni'")
     sonuc, out = _calistir(copy.deepcopy(HB[:3]) + [TR_H], zk3, G_tr, yz_yok)
     kontrol("::warning::Siyasi gelişme yorumda eksik" in out and "Türkiye'deki siyasi" not in out,
             "K12: siyasi gelişme vade metninde de yoksa yalnız vade eksiği uyarılır")
