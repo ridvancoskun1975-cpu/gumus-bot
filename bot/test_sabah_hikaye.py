@@ -176,6 +176,11 @@ def a_hali():
 
 
 a_hali()
+# Önceden var olan durum (A, #56'dan önce de vardı): rehber 2 hikâye videosu → sabah R 1 + rehber 3 = 4; akşam özeti
+# hikâyesiz de 5. olur ve onaysız durur, onayla hikâyesiyle 6.
+esit(karar(utc(2026, 12, 2, 17, 0), "post", [("reels", 1), ("bilgi", 3)]), (1, "tam"), "A, rehber 2 video: onaysız durur")
+esit(karar(utc(2026, 12, 2, 17, 0), "post", [("reels", 1), ("bilgi", 3)], onay=True), (0, "tam"),
+     "A, rehber 2 video: onayla hikâyesiyle (6; değişmedi)")
 # Sabah hikâyesi rehber gününde kalsaydı akşam özeti hikâyesiz de 5. olur, onaysız DURURDU (yer ayırmanın nedeni)
 esit(karar(utc(2026, 12, 2, 17, 0), "post", [("reels", 2), ("bilgi", 2)]), (1, "tam"),
      "rehber günü sabah hikâyesi gitseydi akşam özeti dururdu")
@@ -251,6 +256,17 @@ try:
          "B: olağan günde 5. yer yok, akşam 5. olacaksa durur")
     # Arşiv günü 5. yer günü değil
     esit(gun(saatler(2026, 11, 25), ["reels", "kisa", "post"]), (["tam", "tam", "yok"], 4), "B: arşiv günü değişmez")
+    # K-a: rehber bölümü 2 hikâye videosu (rehber 3 sayılır; önceden var olan durum). Sabah R + H 2 + rehber 3 = 5:
+    # akşam özeti onaysız durur; onayla HİKÂYESİZ 6. olarak gider (7 olmaz).
+    iki_video = [("reels", 2), ("bilgi", 3)]
+    esit(karar(utc(2026, 12, 2, 17, 0), "post", iki_video), (1, "tam"), "B, rehber 2 video: akşam özeti onaysız durur")
+    esit(karar(utc(2026, 12, 2, 17, 0), "post", iki_video, onay=True), (0, "yok"),
+         "B, rehber 2 video: onaylı akşam özeti hikâyesiz (gün 6, 7 değil)")
+    esit(karar(utc(2026, 12, 1, 17, 0), "post", [("reels", 2), ("ay", 2), ("hikaye", 1)], onay=True), (0, "yok"),
+         "B, aylık günü 5 doluyken onaylı akşam özeti hikâyesiz")
+    # Sabah hikâyesi gitmediyse onay her zamanki gibi (hikâyesiyle) — 5. yer kullanılmadı
+    esit(karar(utc(2026, 12, 2, 17, 0), "post", [("reels", 1), ("bilgi", 3), ("hikaye", 1)], onay=True), (0, "tam"),
+         "B, sabah hikâyesi gitmediyse onay her zamanki gibi")
     # Ö1 açık hâlde de: gece giden dünkü özet sabah hikâyesi sayılmaz (tür post)
     esit(sinir.sabah_5e_izin("post", utc(2026, 12, 2, 17, 0), [(1, utc(2026, 12, 1, 22, 0), "paylaşıldı", "reels", 2)]),
          0, "B: gece giden Reels bugünün sabah hikâyesi sayılmaz")

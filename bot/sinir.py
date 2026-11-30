@@ -78,7 +78,13 @@ SABAH_HIKAYE = True
 # Rehber günü ve ayın ilk iş günü sabah hikâyesine 5. yer (#56, 3. soru; Rıdvan henüz karar vermedi, varsayılan KAPALI).
 # Kapalı (A): o günler sabah hikâyesi düşer, gün 4. Açık: yalnız bu iki gün türünde, yalnız sabah hikâyesi için gün 5'e
 # çıkar; akşam özetinin hikâyesi yine düşer (akşam özeti 5. olarak hikâyesiz gider). Başka hiçbir içerik 5. olarak
-# gidemez, onay işaretiyle de 6'ya çıkılmaz (sabah_5e_izin, kontrol). Rıdvan sohbette açıkça seçmeden açma.
+# gidemez (sabah_5e_izin, kontrol). O gün sabah hikâyesi gittiyse 20:00 akşam özeti onay işaretiyle de HİKÂYESİZ gider:
+# onay yalnız akşam özetinin kendisini (taahhüt) geçirir, hikâyesini değil; onaylı yolda akşam özeti güne en çok 1 ekler.
+# Önceden var olan durum (#56'dan önce de vardı, bu ayarla gelmedi): rehber bölümü 60 sn'yi aşıp 2 hikâye videosu olursa
+# rehber 3 sayılır (kontrol 2 tahmin eder). Kapalıyken: sabah R 1 + rehber 3 = 4, akşam özeti hikâyesiz de 5. olur,
+# onaysız durur, onayla hikâyesiyle 6. Açıkken: sabah R + H 2 + rehber 3 = 5, akşam özeti onaysız durur, onayla
+# hikâyesiz 6. (7 olmaz.) Rıdvan sohbette açıkça seçmeden açma; açmak bu satırı True yapmaktır (site takvimi de
+# kendiliğinden uyar: bot/program.py).
 SABAH_HIKAYE_5E_IZIN = False
 # Bir çalıştırmanın takipçiye gösterdiği içerik sayısı (gerçek sayı eserde yoksa ve bu çalıştırma için):
 # reels sabah Reels'i + sabah hikâyesi (SABAH_HIKAYE, #56; önce hikâyesiz 1); post akşam özeti + hikâyesi;
@@ -476,7 +482,7 @@ def kontrol(yayin, onay, tur, konu, simdi=None, cron=""):
         return 0
     if tur == "post" and ek and n + HIKAYESIZ["post"] <= sinir + 1:
         # Bugün sabah hikâyesi 5. yerle gitti (rehber günü / ayın ilk iş günü): akşam özeti 5. olarak yalnız hikâyesiz
-        # gider. Onay da hikâyeyi geri getirmez (6'ya çıkılmaz).
+        # gider. Onay da hikâyeyi geri getirmez (aşağıda onay kolu).
         print(f"::notice::Günlük sınır: bugün sabah hikâyesine 5. yer verildi (SABAH_HIKAYE_5E_IZIN). Akşam özeti "
               f"{n + HIKAYESIZ['post']}. içerik olarak gidiyor, hikâye BİLEREK gitmiyor (önce hikâye kopyası düşer). "
               "Bu bir hata değil.")
@@ -491,6 +497,15 @@ def kontrol(yayin, onay, tur, konu, simdi=None, cron=""):
               f"Reels gidiyor, hikâye BİLEREK gitmiyor (Rıdvan, 19 Ekim 2026: önce hikâye kopyası düşer). "
               "Bu bir hata değil.")
         _ozet(f"Günlük sınır: **sabah hikâyesi** gitmiyor; yer ayrıldı: {rezerv_ne} (bugün {n}, sınır {sinir}).")
+        _cikti("yok")
+        return 0
+    if onay and tur == "post" and ek:
+        # SABAH_HIKAYE_5E_IZIN: bugün sabah hikâyesi 5. yeri kullandı. Onay akşam özetini geçirir ama hikâyesiyle değil
+        # (onaylı yolda gün en çok 1 artar; ör. rehber 2 video gününde 6, 7 değil).
+        print(f"::notice::Bu çalıştırmayla gün {n + HIKAYESIZ['post']} olacak; Rıdvan onayladı, akşam özeti gidiyor. "
+              "Bugün sabah hikâyesine 5. yer verildiği için (SABAH_HIKAYE_5E_IZIN) hikâye BİLEREK gitmiyor; "
+              "onay hikâyeyi geri getirmez. Bu bir hata değil.")
+        _ozet(f"Bugün {n + HIKAYESIZ['post']}. içeriğe kadar (**{ne}**, hikâyesiz), Rıdvan'ın onayıyla.")
         _cikti("yok")
         return 0
     if onay:
