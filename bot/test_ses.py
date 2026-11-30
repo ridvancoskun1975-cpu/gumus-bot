@@ -56,7 +56,7 @@ for no in range(1, len(bilgi.BOLUMLER) + 1):
                 f"#{no}: {'Reels' if _reels else 'kaydırmalı'} açıklaması uzun ({len(_a)} + {_pay} > 2200 karakter)")
 
 # Tam okuma: ekrandaki simge ve birimler okunur
-for ham, beklenen in (("Dolar/TL 50,00 ₺", "dolar kuru 50,00 lira"), ("19,3 g/cm³", "santimetreküpte 19,3 gram"),
+for ham, beklenen in (("Dolar/TL 50,00 ₺", "dolar kuru elli lira"), ("19,3 g/cm³", "santimetreküpte 19,3 gram"),
                       ("%50+", "yüzde 50'den fazla"), ("±%10", "artı eksi yüzde 10"), ("#1", "1 numara"),
                       ("1.000 ons (±%10)", "1.000 ons (artı eksi yüzde 10)"),
                       ("Au ÷ Ag", "altın bölü gümüş"), ("~147 kat", "yaklaşık 147 kat"), ("1–4 hafta", "1 ile 4 hafta"),

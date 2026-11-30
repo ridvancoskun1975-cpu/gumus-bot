@@ -185,8 +185,97 @@ class SesHatasi(Exception):
 
 # ---------------------------------------------------------------- metin
 
+# ---------------------------------------------------------------- para tutarı okunuşu
+# Rıdvan, 29 Kasım 2026 11:30: para tutarı "yetmiş bir lira kırk dört kuruş" biçiminde okunsun. O günün pazar
+# Reels'inde Gemini (Orus) "Gram gümüş 71,44 lira" cümlesini "yetmiş bir lira kırk dört lira" diye okudu: rakamı
+# kendisi "yetmiş bir lira kırk dört" diye açıp metindeki "lira"yı da okudu. Bu yüzden lira tutarları Gemini'ye
+# rakamla gitmez, burada yazıya çevrilir. Yalnız en çok iki ondalıklı tutarlar para sayılır; "50,7870" gibi kur ya
+# da "31,1035" gibi sayılar, yüzdeler ve birimsiz sayılar Gemini'ye eskisi gibi rakamla kalır.
+
+# Dolar tutarı da yazıyla okunsun mu ("43,75 $" → "kırk üç dolar yetmiş beş sent"). Varsayılan KAPALI: kapalıyken
+# dolar okunuşu bugünküyle aynıdır ("43,75 dolar", rakam Gemini'ye). Açmak Rıdvan'ın onayına bağlı (önizlemede seçenek).
+DOLAR_YAZIYLA = False
+
+_BIRLER = ("", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz")
+_ONLAR = ("", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan")
+_BUYUK = ("", "bin", "milyon", "milyar", "trilyon")
+
+
+def _yuzler(n):
+    """0–999 → kelimeler listesi ("yüz", "bir yüz" değil)."""
+    y, o, b = n // 100, n // 10 % 10, n % 10
+    k = []
+    if y:
+        k += ([] if y == 1 else [_BIRLER[y]]) + ["yüz"]
+    if o:
+        k.append(_ONLAR[o])
+    if b:
+        k.append(_BIRLER[b])
+    return k
+
+
+def sayi_yazi(n):
+    """Tam sayıyı Türkçe yazıya çevirir: 71 → "yetmiş bir", 100 → "yüz", 1000 → "bin", 1234 → "bin iki yüz otuz
+    dört", 1000000 → "bir milyon"."""
+    n = int(n)
+    if n == 0:
+        return "sıfır"
+    if n < 0:
+        return "eksi " + sayi_yazi(-n)
+    k, i = [], 0
+    while n:
+        grup = n % 1000
+        if grup:
+            if i >= len(_BUYUK):
+                raise ValueError("sayı çok büyük")
+            # "bin" tek başına ("bir bin" değil); "bir milyon", "bir milyar" ise "bir"li
+            parca = ([] if (i == 1 and grup == 1) else _yuzler(grup)) + ([_BUYUK[i]] if i else [])
+            k = parca + k
+        n //= 1000
+        i += 1
+    return " ".join(k)
+
+
+# Tutar: binlik noktalı (1.234 / 1.000.000) ya da düz tam sayı, isteğe bağlı en çok iki ondalık. Önünde rakam,
+# nokta ya da virgül olmamalı; ardından rakam ya da üçüncü ondalık gelmemeli (50,7870 dışarıda kalır).
+_TUTAR = r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?(?![\d])(?!,\d)"
+# Birim tek başına durmalı: "liraya", "lirayı", "₺'ydi", "TL'den" gibi ekli biçimler dokunulmadan kalır (ek
+# "kuruş"a uyumla taşınmalı, ör. "kuruştan"; şimdilik Gemini'ye eskisi gibi kalır).
+_EKSIZ = r"(?![\w'’])"
+
+
+def _tutar_yazi(tam, ondalik, birim, alt_birim):
+    lira = int(tam.replace(".", ""))
+    kurus = int((ondalik or "0").ljust(2, "0"))
+    if lira and kurus:
+        return f"{sayi_yazi(lira)} {birim} {sayi_yazi(kurus)} {alt_birim}"
+    if kurus:
+        return f"{sayi_yazi(kurus)} {alt_birim}"
+    return f"{sayi_yazi(lira)} {birim}"
+
+
+def para_oku(metin, dolar=None):
+    """Metindeki lira (ve dolar ayarı açıksa dolar) tutarlarını yazıya çevirir.
+    "71,44 lira" / "71,44 ₺" / "71,44 TL" → "yetmiş bir lira kırk dört kuruş"; "71,00 ₺" → "yetmiş bir lira";
+    "1.234,56 ₺" → "bin iki yüz otuz dört lira elli altı kuruş"; "0,05 ₺" → "beş kuruş"; aralık "62,92 ile 85,10 lira"
+    ya da "62,92–85,10 ₺" → iki tutar da yazıyla, araya "ile". dolar=None: DOLAR_YAZIYLA."""
+    import re
+    dolar = DOLAR_YAZIYLA if dolar is None else dolar
+    birimler = [(r"(?:₺|TL" + _EKSIZ + r"|lira" + _EKSIZ + r")", "lira", "kuruş")]
+    if dolar:
+        birimler.append((r"(?:\$|dolar" + _EKSIZ + r")", "dolar", "sent"))
+    for birim_re, birim, alt in birimler:
+        # önce aralık (ilk tutarın birimi yok): "62,92 ile 85,10 lira", "62,92–85,10 ₺"
+        metin = re.sub(_TUTAR + r"\s*(?:–|-|\s+ile\s+)\s*" + _TUTAR + r"\s*" + birim_re,
+                       lambda m: (f"{_tutar_yazi(m[1], m[2], birim, alt)} ile "
+                                  f"{_tutar_yazi(m[3], m[4], birim, alt)}"), metin)
+        metin = re.sub(_TUTAR + r"\s*" + birim_re, lambda m: _tutar_yazi(m[1], m[2], birim, alt), metin)
+    return metin
+
+
 def _sozlu(metin):
-    """Elle yazılmamış bölüm için kaba sözlü biçim: simgeleri kelimeye çevirir (rakamlar Gemini'ye kalır)."""
+    """Elle yazılmamış bölüm için kaba sözlü biçim: simgeleri kelimeye çevirir. Lira tutarları yazıya çevrilir
+    (para_oku; Rıdvan 29 Kasım 2026 11:30); öbür rakamlar Gemini'ye kalır."""
     import re
     m = metin.strip()
     m = re.sub(r"%\s*(\d[\d.,]*)\+", r"yüzde \1'den fazla", m)
@@ -197,7 +286,7 @@ def _sozlu(metin):
     for a, b in (("~", "yaklaşık "), ("÷", " bölü "), ("×", " çarpı "), ("=", " eşittir "), ("→", ", "),
                  ("₺", " lira"), ("/", " "), ("·", ","), ("#", "")):
         m = m.replace(a, b)
-    return re.sub(r"\s+", " ", m).strip()
+    return para_oku(re.sub(r"\s+", " ", m).strip())
 
 
 def okuma_metni(konu, bolum):
@@ -479,8 +568,14 @@ REHBER_EN_UZUN = 240                   # sn: bundan uzun seslendirme olmaz (yede
 
 
 def okunur(metin):
-    """Ekrandaki yazıyı okunacak hâle getirir: simgeler kelimeye, birimler açık yazıya. Rakamlar Gemini'ye kalır
-    (Türkçe okuyor: "31,1035" → "otuz bir virgül bin otuz beş")."""
+    """Ekrandaki yazıyı okunacak hâle getirir: simgeler kelimeye, birimler açık yazıya.
+
+    Para tutarları yazıya çevrilir (para_oku): "71,44 lira" / "71,44 ₺" → "yetmiş bir lira kırk dört kuruş",
+    aralık "62,92–85,10 ₺" → "altmış iki lira doksan iki kuruş ile seksen beş lira on kuruş". Neden: 29 Kasım 2026
+    pazar Reels'inde Gemini "71,44 lira"yı "yetmiş bir lira kırk dört lira" diye okudu; Rıdvan 29 Kasım 2026 11:30:
+    tutar "yetmiş bir lira kırk dört kuruş" biçiminde okunsun. Dolar tutarı yalnız DOLAR_YAZIYLA açıkken yazıya döner.
+    Öbür rakamlar (yüzdeler, kur gibi ikiden çok ondalıklı sayılar, birimsiz sayılar) Gemini'ye kalır (Türkçe
+    okuyor: "31,1035" → "otuz bir virgül bin otuz beş")."""
     import re
     m = " " + metin.strip() + " "
     m = re.sub(r"dolar\s*/\s*TL", "dolar kuru", m, flags=re.I)
@@ -502,7 +597,8 @@ def okunur(metin):
         m = m.replace(a_, b_)
     m = re.sub(r"\s+([,.;:!?)])", r"\1", m)
     m = re.sub(r"\(\s+", "(", m)
-    return re.sub(r"\s+", " ", m).strip()
+    # en sonda: "₺" ve "TL" artık "lira", aralıklar "ile"; tutarlar yazıya (Rıdvan, 29 Kasım 2026 11:30)
+    return para_oku(re.sub(r"\s+", " ", m).strip())
 
 
 # Kimyasal simgeyi konu edinen bölümde simgeler harf harf okunur (#15 "Gümüşün simgesi neden Ag?": "simgesi gümüş"

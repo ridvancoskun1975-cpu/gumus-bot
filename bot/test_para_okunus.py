@@ -1,0 +1,114 @@
+# © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE
+"""Para tutarının sesli okunuşu (bot/ses.py → para_oku, okunur, _sozlu). Gemini'ye istek atmaz.
+
+Rıdvan, 29 Kasım 2026 11:30: tutar "yetmiş bir lira kırk dört kuruş" biçiminde okunsun (o günün pazar Reels'inde
+Gemini "71,44 lira"yı "yetmiş bir lira kırk dört lira" diye okudu).
+
+  python bot/test_para_okunus.py
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ses  # noqa: E402
+import yorum  # noqa: E402
+
+sayac = 0
+
+
+def esit(gercek, beklenen, mesaj=""):
+    global sayac
+    if gercek != beklenen:
+        raise AssertionError(f"{mesaj}\n  beklenen: {beklenen!r}\n  gerçek:   {gercek!r}")
+    sayac += 1
+
+
+assert ses.DOLAR_YAZIYLA is False, "dolar ayarı varsayılan KAPALI olmalı"
+
+# 1) Sayılar Türkçe yazıyla ("bir yüz", "bir bin" değil; "bir milyon" ise birli)
+for n, y in ((0, "sıfır"), (5, "beş"), (10, "on"), (44, "kırk dört"), (71, "yetmiş bir"), (100, "yüz"),
+             (101, "yüz bir"), (110, "yüz on"), (200, "iki yüz"), (999, "dokuz yüz doksan dokuz"), (1000, "bin"),
+             (1001, "bin bir"), (1100, "bin yüz"), (1234, "bin iki yüz otuz dört"), (2000, "iki bin"),
+             (11000, "on bir bin"), (100000, "yüz bin"), (101000, "yüz bir bin"), (1000000, "bir milyon"),
+             (1001000, "bir milyon bin"), (2500000, "iki milyon beş yüz bin"), (1000000000, "bir milyar")):
+    esit(ses.sayi_yazi(n), y, f"sayi_yazi({n})")
+
+# 2) Görevdeki örnekler (okunur: pazar ve rehber Reels'inin yolu)
+for ham, beklenen in (
+        ("71,44 lira", "yetmiş bir lira kırk dört kuruş"),
+        ("71,44 ₺", "yetmiş bir lira kırk dört kuruş"),
+        ("71,44 TL", "yetmiş bir lira kırk dört kuruş"),
+        ("71,00 ₺", "yetmiş bir lira"),
+        ("71,4 ₺", "yetmiş bir lira kırk kuruş"),
+        ("1.234,56 ₺", "bin iki yüz otuz dört lira elli altı kuruş"),
+        ("100 ₺", "yüz lira"),
+        ("62,92–85,10 ₺", "altmış iki lira doksan iki kuruş ile seksen beş lira on kuruş"),
+        ("Gram fiyatın en düşük–en yüksek aralığı 62,92–85,10 ₺.",
+         "Gram fiyatın en düşük–en yüksek aralığı altmış iki lira doksan iki kuruş ile seksen beş lira on kuruş."),
+        # uç durumlar
+        ("0,05 ₺", "beş kuruş"),
+        ("0,50 ₺", "elli kuruş"),
+        ("1.000.000 ₺", "bir milyon lira"),
+        ("1,01 ₺", "bir lira bir kuruş"),
+        ("2.500,00 ₺", "iki bin beş yüz lira"),
+        ("Gram 71,44 ₺, dün 70,10 ₺ idi.", "Gram yetmiş bir lira kırk dört kuruş, dün yetmiş lira on kuruş idi."),
+        ("71,44 ₺.", "yetmiş bir lira kırk dört kuruş."),
+        ("(71,44 ₺)", "(yetmiş bir lira kırk dört kuruş)"),
+        ("71,44₺", "yetmiş bir lira kırk dört kuruş"),
+        ("Dolar/TL 50,00 ₺", "dolar kuru elli lira"),
+):
+    esit(ses.okunur(ham), beklenen, f"okunur({ham!r})")
+
+# 3) Para sayılmayanlar olduğu gibi kalır
+for ham, beklenen in (
+        ("kur 50,7870 lira", "kur 50,7870 lira"),          # ikiden çok ondalık: kur
+        ("Dolar/TL 50,7870", "dolar kuru 50,7870"),
+        ("31,1035 gram", "31,1035 gram"),
+        ("bir haftada %6,50 yükseldi", "bir haftada yüzde 6,50 yükseldi"),  # yüzde
+        ("1.000 ons (±%10)", "1.000 ons (artı eksi yüzde 10)"),            # birimsiz sayı
+        ("1–4 hafta", "1 ile 4 hafta"),
+        ("71,44 liradan 75 liraya", "71,44 liradan 75 liraya"),          # ekli birim: dokunulmaz
+        ("7,24 ₺'ydi", "7,24 lira'ydi"),
+):
+    esit(ses.okunur(ham), beklenen, f"para değil: okunur({ham!r})")
+
+# 4) Dolar ayarı: KAPALIYKEN bugünkü okunuş (rakam Gemini'ye), açıkken yazıyla
+for ham, kapali, acik in (
+        ("Ons 43,75 $", "Ons 43,75 dolar", "Ons kırk üç dolar yetmiş beş sent"),
+        ("Ons gümüş 50,00 $", "Ons gümüş 50,00 dolar", "Ons gümüş elli dolar"),
+        ("Ons 40,10–43,75 $", "Ons 40,10 ile 43,75 dolar", "Ons kırk dolar on sent ile kırk üç dolar yetmiş beş sent"),
+        ("ons 60 dolar, kur 40 lira", "ons 60 dolar, kur kırk lira", "ons altmış dolar, kur kırk lira"),
+        ("0,08 $", "0,08 dolar", "sekiz sent"),
+):
+    esit(ses.okunur(ham), kapali, f"dolar kapalı: {ham!r}")
+    esit(ses.para_oku(ses.okunur(ham), dolar=True), acik, f"dolar açık: {ham!r}")
+    eski = ses.DOLAR_YAZIYLA
+    try:
+        ses.DOLAR_YAZIYLA = True
+        esit(ses.okunur(ham), acik, f"DOLAR_YAZIYLA=True: {ham!r}")
+    finally:
+        ses.DOLAR_YAZIYLA = eski
+# kapalıyken para_oku liradan başka hiçbir şeye dokunmaz
+for ham in ("Ons 43,75 dolar", "43,75 $", "Ons 1.234,56 $ oldu.", "50 dolar ve 8 sent"):
+    esit(ses.para_oku(ham), ham, f"dolar kapalı, bayt bayt aynı: {ham!r}")
+
+# 5) _sozlu (elle yazılmamış bölümün kısa okuması) da tutarı yazıyla okur
+esit(ses._sozlu("1 gram ~77,16 ₺"), "1 gram yaklaşık yetmiş yedi lira on altı kuruş", "_sozlu")
+esit(ses._sozlu("500 TL"), "beş yüz lira", "_sozlu TL")
+esit(ses._sozlu("%50+"), "yüzde 50'den fazla", "_sozlu yüzde değişmedi")
+
+# 6) Pazar Reels'inin kapak cümlesi: yorum.seslendirme_parcalari + ses.okunur + ses._cumle (main.yorum_seslendirmesi)
+vadeler = [{**v, "not": "", "yorum": yorum.ORNEK_YORUM[v["anahtar"]], "onceki": None,
+            "hucreler": [{"ad": "Gram gümüş", "deg": None}]} for v in yorum.VADELER]
+v = {"tarih": "29 Kasım 2026", "gram": "71,44", "gram_deg": {"isaret": "▲", "metin": "%6,50", "yon": "artis"},
+     "veri_ani": "29 Kasım Pazar kapanışı", "vadeler": vadeler}
+sahneler = yorum.seslendirme_parcalari(v)
+fiyat = dict(sahneler[0])["fiyat"]
+esit(fiyat, "Gram gümüş 71,44 lira; bir haftada %6,50 yükseldi.", "kapak cümlesi (ham)")
+esit(ses._cumle(ses.okunur(fiyat)),
+     "Gram gümüş yetmiş bir lira kırk dört kuruş; bir haftada yüzde 6,50 yükseldi.", "kapak cümlesi (okunan)")
+kapak = ses._cumle(ses.okunur(" ".join(m for _, m in sahneler[0])))
+esit("yetmiş bir lira kırk dört kuruş; bir haftada yüzde 6,50 yükseldi." in kapak, True, f"kapak sahnesi: {kapak}")
+esit("lira kırk dört lira" in kapak or "71,44" in kapak, False, "kapakta rakam ya da çift 'lira' kalmadı")
+
+print(f"Tamam: {sayac} sınama geçti.")
