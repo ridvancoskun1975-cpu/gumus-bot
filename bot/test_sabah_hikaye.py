@@ -159,8 +159,12 @@ def saatler(y, a, g):
     return [utc(y, a, g, 7, 0), utc(y, a, g, 11, 0), utc(y, a, g, 17, 0)]   # 10:00, 14:00, 20:00 TR
 
 
+# Rıdvan, 30 Kasım 2026 14:32 "3- b": SABAH_HIKAYE_5E_IZIN açık (B). Kapalı hâl (A) ayar yerelde kapatılarak sınanır.
+esit(sinir.SABAH_HIKAYE_5E_IZIN, True, "ayar açık (Rıdvan: 3- b)")
+
+
 def a_hali():
-    """SABAH_HIKAYE_5E_IZIN kapalı (A, varsayılan): 1–3 Aralık 2026 gerçek takvimi."""
+    """SABAH_HIKAYE_5E_IZIN kapalı (A; ayar yerelde kapatılır): 1–3 Aralık 2026 gerçek takvimi."""
     esit(sinir.SABAH_HIKAYE_5E_IZIN, False, "A: 5. yer kapalı")
     # Salı 1 Aralık: aylık özet günü → sabah R + aylık özet + aylık hikâyesi + akşam özeti (hikâyesiz) = 4
     esit(sinir.ogle_plani(datetime(2026, 12, 1).date()), ("ay", 2), "1 Aralık aylık özet günü")
@@ -175,6 +179,7 @@ def a_hali():
          "A, 3 Aralık (olağan): 4, hiçbir hikâye düşmez")
 
 
+sinir.SABAH_HIKAYE_5E_IZIN = False   # ---- A (kapalı) bölümü
 a_hali()
 # Önceden var olan durum (A, #56'dan önce de vardı): rehber 2 hikâye videosu → sabah R 1 + rehber 3 = 4; akşam özeti
 # hikâyesiz de 5. olur ve onaysız durur, onayla hikâyesiyle 6.
@@ -225,7 +230,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     esit(sinir.ogle_plani(datetime(2026, 12, 3).date()), ("?", 2), "takvim okunamazsa 14:00'e 2 ayrılır")
 _bilgi.bugunun_bolumu = _eski
 
-# ---------------------------------------------------------------- 3. soru hazırlığı: SABAH_HIKAYE_5E_IZIN (B)
+# ---------------------------------------------------------------- SABAH_HIKAYE_5E_IZIN açık (B; Rıdvan "3- b", kalıcı ayar)
 sinir.SABAH_HIKAYE_5E_IZIN = True
 try:
     # Salı 1 Aralık (aylık): sabah R + H, aylık + hikâyesi, akşam özeti hikâyesiz = 5
@@ -272,6 +277,7 @@ try:
          0, "B: gece giden Reels bugünün sabah hikâyesi sayılmaz")
 finally:
     sinir.SABAH_HIKAYE_5E_IZIN = False
-a_hali()   # kapalıya dönünce davranış yine A
+a_hali()   # kapatılınca davranış yine A
+sinir.SABAH_HIKAYE_5E_IZIN = True
 
 print(f"Tamam: {gecen} sınama geçti.")

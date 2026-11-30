@@ -160,18 +160,26 @@ gunler = {
     "arşiv Reels'i günü": ["reels", "kisa", "post"],
 }
 ogleler = {"rehber günü (çarşamba)": ("bilgi", 2), "aylık özet günü": ("ay", 2), "arşiv Reels'i günü": ("kisa", 1)}
-for ad, sira in gunler.items():
-    gosterilen = 0
-    sinir.ogle_plani = lambda gun, _o=ogleler.get(ad, (None, 0)): _o
-    for tur in sira:
-        # Ayrılan yer için önceki dilimler sayımda türüyle görünür (sahte() "hikaye" yazar)
-        sinir.say = lambda simdi=None, _g=gosterilen, _s=sira[:sira.index(tur)], **kw: (
-            [(i, SIMDI, "paylaşıldı", t, 0) for i, t in enumerate(_s)] + [(99, SIMDI, "paylaşıldı", "hikaye", _g)])
-        kod, hk = _karar_say(True, False, tur)
-        esit(kod, 0, f"{ad}: {tur} onaysız gider")
-        gosterilen += sinir.HIKAYESIZ[tur] if hk == "yok" else sinir.TAHMIN[tur]
-    esit(gosterilen <= 4, True, f"{ad}: {gosterilen} ≤ 4")
-    esit("post" in sira and gosterilen >= 1, "post" in sira, f"{ad}: akşam özeti (taahhüt) gidiyor")
+# #56: SABAH_HIKAYE_5E_IZIN (Rıdvan, 30 Kasım 2026 14:32 "3- b", açık): rehber günü ve ayın ilk iş günü yalnız sabah
+# hikâyesi 5. yeri alır (gün 5); kapalıyken (A) her gün ≤ 4. İki hâl de sınanır.
+asil_5e = sinir.SABAH_HIKAYE_5E_IZIN
+for bes in (False, True):
+    sinir.SABAH_HIKAYE_5E_IZIN = bes
+    for ad, sira in gunler.items():
+        sinir.ogle_plani = lambda gun, _o=ogleler.get(ad, (None, 0)): _o
+        giden = []   # [(tür, sayı)] önceki dilimler, türüyle ve gerçek sayısıyla
+        for tur in sira:
+            sinir.say = lambda simdi=None, _g=list(giden), **kw: [(i, SIMDI, "paylaşıldı", t, n) for i, (t, n) in enumerate(_g)]
+            kod, hk = _karar_say(True, False, tur)
+            esit(kod, 0, f"{ad} (5. yer {'açık' if bes else 'kapalı'}): {tur} onaysız gider")
+            giden.append((tur, sinir.HIKAYESIZ[tur] if hk == "yok" else sinir.TAHMIN[tur]))
+        gosterilen = sum(n for _, n in giden)
+        ust = 5 if bes and ad in ("rehber günü (çarşamba)", "aylık özet günü") else 4
+        esit(gosterilen, ust if "reels" in sira and "post" in sira and ad in ogleler and ad != "arşiv Reels'i günü"
+             else gosterilen, f"{ad}: tam sayı")
+        esit(gosterilen <= ust, True, f"{ad} (5. yer {'açık' if bes else 'kapalı'}): {gosterilen} ≤ {ust}")
+        esit("post" in sira and gosterilen >= 1, "post" in sira, f"{ad}: akşam özeti (taahhüt) gidiyor")
+sinir.SABAH_HIKAYE_5E_IZIN = asil_5e
 sinir.ogle_plani = lambda gun: (None, 0)
 # gün istisnası: Rıdvan o gün için 5'e izin verdiyse 5. geçer, 6. durur; ertesi gün yine 4
 sinir.GUN_SINIRI = {"2026-10-14": 5}

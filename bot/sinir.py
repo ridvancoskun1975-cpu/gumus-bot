@@ -75,7 +75,7 @@ GUN_SINIRI = {
 # Sabah hikâyesi (#56; Rıdvan, 27 Kasım 2026: hikâyede gün boyu dünkü akşamın fiyatı kalıyordu): hafta içi sabah
 # Reels'i hikâyeye de gider ve 1 sayılır. bot/main.py → SABAH_HIKAYE ile aynı olmalı (test_sabah_hikaye.py denetler).
 SABAH_HIKAYE = True
-# Rehber günü ve ayın ilk iş günü sabah hikâyesine 5. yer (#56, 3. soru; Rıdvan henüz karar vermedi, varsayılan KAPALI).
+# Rehber günü ve ayın ilk iş günü sabah hikâyesine 5. yer (#56, 3. soru; Rıdvan, 30 Kasım 2026 14:32: "3- b" → AÇIK).
 # Kapalı (A): o günler sabah hikâyesi düşer, gün 4. Açık: yalnız bu iki gün türünde, yalnız sabah hikâyesi için gün 5'e
 # çıkar; akşam özetinin hikâyesi yine düşer (akşam özeti 5. olarak hikâyesiz gider). Başka hiçbir içerik 5. olarak
 # gidemez (sabah_5e_izin, kontrol). O gün sabah hikâyesi gittiyse 20:00 akşam özeti onay işaretiyle de HİKÂYESİZ gider:
@@ -83,9 +83,9 @@ SABAH_HIKAYE = True
 # Önceden var olan durum (#56'dan önce de vardı, bu ayarla gelmedi): rehber bölümü 60 sn'yi aşıp 2 hikâye videosu olursa
 # rehber 3 sayılır (kontrol 2 tahmin eder). Kapalıyken: sabah R 1 + rehber 3 = 4, akşam özeti hikâyesiz de 5. olur,
 # onaysız durur, onayla hikâyesiyle 6. Açıkken: sabah R + H 2 + rehber 3 = 5, akşam özeti onaysız durur, onayla
-# hikâyesiz 6. (7 olmaz.) Rıdvan sohbette açıkça seçmeden açma; açmak bu satırı True yapmaktır (site takvimi de
-# kendiliğinden uyar: bot/program.py).
-SABAH_HIKAYE_5E_IZIN = False
+# hikâyesiz 6. (7 olmaz.) Kapatmak (A'ya dönmek) yalnız Rıdvan'ın kararıyla: bu satırı False yapmaktır (site takvimi
+# de kendiliğinden uyar: bot/program.py). CLAUDE.md → "Günlük sınır" istisnası.
+SABAH_HIKAYE_5E_IZIN = True
 # Bir çalıştırmanın takipçiye gösterdiği içerik sayısı (gerçek sayı eserde yoksa ve bu çalıştırma için):
 # reels sabah Reels'i + sabah hikâyesi (SABAH_HIKAYE, #56; önce hikâyesiz 1); post akşam özeti + hikâyesi;
 # hafta / ay özet + hikâyesi; yorum kaydırmalı +
