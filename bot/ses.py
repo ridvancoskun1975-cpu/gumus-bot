@@ -192,9 +192,10 @@ class SesHatasi(Exception):
 # rakamla gitmez, burada yazıya çevrilir. Yalnız en çok iki ondalıklı tutarlar para sayılır; "50,7870" gibi kur ya
 # da "31,1035" gibi sayılar, yüzdeler ve birimsiz sayılar Gemini'ye eskisi gibi rakamla kalır.
 
-# Dolar tutarı da yazıyla okunsun mu ("43,75 $" → "kırk üç dolar yetmiş beş sent"). Varsayılan KAPALI: kapalıyken
-# dolar okunuşu bugünküyle aynıdır ("43,75 dolar", rakam Gemini'ye). Açmak Rıdvan'ın onayına bağlı (önizlemede seçenek).
-DOLAR_YAZIYLA = False
+# Dolar tutarı da yazıyla okunur ("43,75 $" → "kırk üç dolar yetmiş beş sent"; "50,00 $" → "elli dolar"). Rıdvan
+# 30 Kasım 2026 19:28 "A" (dolar da yazıyla), 23:07 ses örneği B'ye "b uygun". False: dolar eskisi gibi rakamla
+# Gemini'ye gider ("43,75 dolar"); "Ses örneği" iş akışında dolar_yaziyla: false yalnız o çalıştırmada kapatır.
+DOLAR_YAZIYLA = True
 
 _BIRLER = ("", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz")
 _ONLAR = ("", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan")
@@ -258,7 +259,8 @@ def para_oku(metin, dolar=None):
     """Metindeki lira (ve dolar ayarı açıksa dolar) tutarlarını yazıya çevirir.
     "71,44 lira" / "71,44 ₺" / "71,44 TL" → "yetmiş bir lira kırk dört kuruş"; "71,00 ₺" → "yetmiş bir lira";
     "1.234,56 ₺" → "bin iki yüz otuz dört lira elli altı kuruş"; "0,05 ₺" → "beş kuruş"; aralık "62,92 ile 85,10 lira"
-    ya da "62,92–85,10 ₺" → iki tutar da yazıyla, araya "ile". dolar=None: DOLAR_YAZIYLA."""
+    ya da "62,92–85,10 ₺" → iki tutar da yazıyla, araya "ile". "53,20 $" / "53,20 dolar" → "elli üç dolar yirmi sent".
+    dolar=None: DOLAR_YAZIYLA (varsayılan açık)."""
     import re
     dolar = DOLAR_YAZIYLA if dolar is None else dolar
     birimler = [(r"(?:₺|TL" + _EKSIZ + r"|lira" + _EKSIZ + r")", "lira", "kuruş")]
@@ -573,7 +575,8 @@ def okunur(metin):
     Para tutarları yazıya çevrilir (para_oku): "71,44 lira" / "71,44 ₺" → "yetmiş bir lira kırk dört kuruş",
     aralık "62,92–85,10 ₺" → "altmış iki lira doksan iki kuruş ile seksen beş lira on kuruş". Neden: 29 Kasım 2026
     pazar Reels'inde Gemini "71,44 lira"yı "yetmiş bir lira kırk dört lira" diye okudu; Rıdvan 29 Kasım 2026 11:30:
-    tutar "yetmiş bir lira kırk dört kuruş" biçiminde okunsun. Dolar tutarı yalnız DOLAR_YAZIYLA açıkken yazıya döner.
+    tutar "yetmiş bir lira kırk dört kuruş" biçiminde okunsun. Dolar tutarı da yazıya döner ("53,20 $" → "elli üç
+    dolar yirmi sent"; DOLAR_YAZIYLA, Rıdvan 30 Kasım 2026 19:28 "A").
     Öbür rakamlar (yüzdeler, kur gibi ikiden çok ondalıklı sayılar, birimsiz sayılar) Gemini'ye kalır (Türkçe
     okuyor: "31,1035" → "otuz bir virgül bin otuz beş")."""
     import re
@@ -766,8 +769,9 @@ def main():
     ap.add_argument("--uslup", default="", help="ornek: boşsa erkek anlatıcı üslubu (USLUP_ERKEK)")
     ap.add_argument("--metin", default="", help="ornek: okunacak metin; boşsa ORNEK_METIN. Pazar Reels'indeki yoldan "
                     "geçer (okunur → para_oku); --sesler boşsa YORUM_SES")
-    ap.add_argument("--dolar-yaziyla", action="store_true",
-                    help="ornek: yalnız bu çalıştırmada DOLAR_YAZIYLA açık (\"53,20 $\" → \"elli üç dolar yirmi sent\")")
+    ap.add_argument("--dolar-yaziyla", nargs="?", const="true", default="", choices=["", "true", "false"],
+                    help="ornek: boşsa ses.DOLAR_YAZIYLA (açık: \"53,20 $\" → \"elli üç dolar yirmi sent\"); "
+                    "false: yalnız bu çalıştırmada dolar rakamla")
     ap.add_argument("--konu", type=int, default=3)
     ap.add_argument("--ses", default=SES)
     ap.add_argument("--dil", default="tr-TR")
@@ -781,7 +785,7 @@ def main():
         return
     if a.komut == "ornek":
         if a.dolar_yaziyla:
-            DOLAR_YAZIYLA = True
+            DOLAR_YAZIYLA = a.dolar_yaziyla == "true"
         metin = a.metin.strip()
         sesler = [x.strip() for x in a.sesler.split(",") if x.strip()] or ([YORUM_SES] if metin else [])
         if not sesler:

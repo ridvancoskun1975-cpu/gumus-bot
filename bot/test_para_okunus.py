@@ -23,7 +23,8 @@ def esit(gercek, beklenen, mesaj=""):
     sayac += 1
 
 
-assert ses.DOLAR_YAZIYLA is False, "dolar ayarı varsayılan KAPALI olmalı"
+# Rıdvan 30 Kasım 2026 19:28 "A" (dolar da yazıyla), 23:07 ses örneği B'ye "b uygun"
+assert ses.DOLAR_YAZIYLA is True, "dolar ayarı varsayılan AÇIK olmalı"
 
 # 1) Sayılar Türkçe yazıyla ("bir yüz", "bir bin" değil; "bir milyon" ise birli)
 for n, y in ((0, "sıfır"), (5, "beş"), (10, "on"), (44, "kırk dört"), (71, "yetmiş bir"), (100, "yüz"),
@@ -72,25 +73,53 @@ for ham, beklenen in (
 ):
     esit(ses.okunur(ham), beklenen, f"para değil: okunur({ham!r})")
 
-# 4) Dolar ayarı: KAPALIYKEN bugünkü okunuş (rakam Gemini'ye), açıkken yazıyla
-for ham, kapali, acik in (
-        ("Ons 43,75 $", "Ons 43,75 dolar", "Ons kırk üç dolar yetmiş beş sent"),
-        ("Ons gümüş 50,00 $", "Ons gümüş 50,00 dolar", "Ons gümüş elli dolar"),
-        ("Ons 40,10–43,75 $", "Ons 40,10 ile 43,75 dolar", "Ons kırk dolar on sent ile kırk üç dolar yetmiş beş sent"),
-        ("ons 60 dolar, kur 40 lira", "ons 60 dolar, kur kırk lira", "ons altmış dolar, kur kırk lira"),
-        ("0,08 $", "0,08 dolar", "sekiz sent"),
+# 4) Dolar: varsayılan (DOLAR_YAZIYLA açık) yazıyla, "… dolar … sent"; sent 00 ise yalnız "… dolar".
+# Kapatılırsa (ses örneğinde dolar_yaziyla: false) eski okunuş: rakam Gemini'ye.
+for ham, acik, kapali in (
+        ("Ons 53,20 $", "Ons elli üç dolar yirmi sent", "Ons 53,20 dolar"),
+        ("Ons 53,20 dolar", "Ons elli üç dolar yirmi sent", "Ons 53,20 dolar"),
+        ("Ons 53,20$", "Ons elli üç dolar yirmi sent", "Ons 53,20 dolar"),
+        ("Ons 43,75 $", "Ons kırk üç dolar yetmiş beş sent", "Ons 43,75 dolar"),
+        ("Ons gümüş 50,00 $", "Ons gümüş elli dolar", "Ons gümüş 50,00 dolar"),
+        ("53 dolar", "elli üç dolar", "53 dolar"),
+        ("Ons 40,10–43,75 $", "Ons kırk dolar on sent ile kırk üç dolar yetmiş beş sent", "Ons 40,10 ile 43,75 dolar"),
+        ("Ons 40,10 ile 43,75 dolar", "Ons kırk dolar on sent ile kırk üç dolar yetmiş beş sent",
+         "Ons 40,10 ile 43,75 dolar"),
+        ("ons 60 dolar, kur 40 lira", "ons altmış dolar, kur kırk lira", "ons 60 dolar, kur kırk lira"),
+        ("0,08 $", "sekiz sent", "0,08 dolar"),
+        ("Ons 1.234,56 $ oldu.", "Ons bin iki yüz otuz dört dolar elli altı sent oldu.", "Ons 1.234,56 dolar oldu."),
+        ("Gram 71,44 ₺, ons 53,20 $", "Gram yetmiş bir lira kırk dört kuruş, ons elli üç dolar yirmi sent",
+         "Gram yetmiş bir lira kırk dört kuruş, ons 53,20 dolar"),
 ):
-    esit(ses.okunur(ham), kapali, f"dolar kapalı: {ham!r}")
-    esit(ses.para_oku(ses.okunur(ham), dolar=True), acik, f"dolar açık: {ham!r}")
+    esit(ses.okunur(ham), acik, f"dolar varsayılan (yazıyla): {ham!r}")
+    esit(ses._sozlu(ham), acik, f"_sozlu dolar varsayılan: {ham!r}")
+    esit(ses.para_oku(ses.okunur(ham), dolar=True), acik, f"dolar=True: {ham!r}")
     eski = ses.DOLAR_YAZIYLA
     try:
-        ses.DOLAR_YAZIYLA = True
-        esit(ses.okunur(ham), acik, f"DOLAR_YAZIYLA=True: {ham!r}")
+        ses.DOLAR_YAZIYLA = False
+        esit(ses.okunur(ham), kapali, f"DOLAR_YAZIYLA=False: {ham!r}")
     finally:
         ses.DOLAR_YAZIYLA = eski
-# kapalıyken para_oku liradan başka hiçbir şeye dokunmaz
+    esit(ses.DOLAR_YAZIYLA, True, "ayar geri açıldı")
+# dolar açıkken de para sayılmayanlar değişmez: kur (ikiden çok ondalık), yüzde, birimsiz, ekli birim, önde $
+for ham, beklenen in (
+        ("kur 50,7870 dolar", "kur 50,7870 dolar"),
+        ("Dolar/TL 50,7870", "dolar kuru 50,7870"),
+        ("bir haftada %6,50 yükseldi", "bir haftada yüzde 6,50 yükseldi"),
+        ("ons 53,20 seviyesinde", "ons 53,20 seviyesinde"),
+        ("53,20 dolardan 55 dolara", "53,20 dolardan 55 dolara"),
+        ("53,20 dolar'dı", "53,20 dolar'dı"),
+        ("$53,20", "$53,20"),             # önde simge: kod tanımaz, eskisi gibi Gemini'ye kalır
+        ("53,20 USD", "53,20 USD"),
+):
+    esit(ses.okunur(ham), beklenen, f"dolar açık, para değil: okunur({ham!r})")
+# dolar kapalıyken para_oku liradan başka hiçbir şeye dokunmaz
 for ham in ("Ons 43,75 dolar", "43,75 $", "Ons 1.234,56 $ oldu.", "50 dolar ve 8 sent"):
-    esit(ses.para_oku(ham), ham, f"dolar kapalı, bayt bayt aynı: {ham!r}")
+    esit(ses.para_oku(ham, dolar=False), ham, f"dolar kapalı, bayt bayt aynı: {ham!r}")
+# lira davranışı ayardan bağımsız
+for d in (True, False):
+    esit(ses.para_oku("71,44 lira, 53,20 dolar", dolar=d),
+         "yetmiş bir lira kırk dört kuruş, " + ("elli üç dolar yirmi sent" if d else "53,20 dolar"), f"lira, dolar={d}")
 
 # 5) _sozlu (elle yazılmamış bölümün kısa okuması) da tutarı yazıyla okur
 esit(ses._sozlu("1 gram ~77,16 ₺"), "1 gram yaklaşık yetmiş yedi lira on altı kuruş", "_sozlu")
@@ -129,26 +158,33 @@ ses.seslendir = sahte_seslendir
 try:
     with tempfile.TemporaryDirectory() as d:
         ses.ornek_sesler(["Orus"], d, metin="Gram 71,44 ₺, ons 53,20 $", anahtar_="x", metin_verildi=True)
-        esit(giden[-1], ("Gram yetmiş bir lira kırk dört kuruş, ons 53,20 dolar.", "Orus", ses.USLUP_ERKEK,
-                         ses.YEDEK_MODEL), "örnek metni pazar yolundan")
+        esit(giden[-1], ("Gram yetmiş bir lira kırk dört kuruş, ons elli üç dolar yirmi sent.", "Orus",
+                         ses.USLUP_ERKEK, ses.YEDEK_MODEL), "örnek metni pazar yolundan")
         esit((Path(d) / "metin.txt").read_text(encoding="utf-8"),
-             "Gram yetmiş bir lira kırk dört kuruş, ons 53,20 dolar.\n", "metin.txt")
+             "Gram yetmiş bir lira kırk dört kuruş, ons elli üç dolar yirmi sent.\n", "metin.txt")
     with tempfile.TemporaryDirectory() as d:
         ses.ornek_sesler(["Charon"], d, anahtar_="x")
         esit(giden[-1][0], ses.okunur(ses.ORNEK_METIN), "metin yokken eski örnek metni")
         esit(list(Path(d).iterdir()), [], "metin yokken metin.txt yazılmaz")
-    # komut satırı: --metin verilip --sesler boşsa YORUM_SES; --dolar-yaziyla yalnız o çalıştırmada açar
+    # komut satırı: --metin verilip --sesler boşsa YORUM_SES; --dolar-yaziyla boşsa (ya da true) varsayılan açık,
+    # "false" yalnız o çalıştırmada kapatır (iş akışı dolar_yaziyla: false)
     import os  # noqa: E402
     eski_argv, eski_dolar, eski_anahtar = sys.argv, ses.DOLAR_YAZIYLA, os.environ.get("GEMINI_API_KEY")
     os.environ["GEMINI_API_KEY"] = "x"
     try:
-        with tempfile.TemporaryDirectory() as d:
-            sys.argv = ["ses.py", "ornek", "--metin", "Ons 53,20 $", "--dolar-yaziyla", "--cikti", d]
-            try:
-                ses.main()
-            except SystemExit:
-                pass   # sahte seslendirme hiçbir ses üretmez
-            esit(giden[-1][:2], ("Ons elli üç dolar yirmi sent.", ses.YORUM_SES), "--metin --dolar-yaziyla")
+        for ek, beklenen, ayar in (([], "Ons elli üç dolar yirmi sent.", True),
+                                   (["--dolar-yaziyla"], "Ons elli üç dolar yirmi sent.", True),
+                                   (["--dolar-yaziyla", "true"], "Ons elli üç dolar yirmi sent.", True),
+                                   (["--dolar-yaziyla", "false"], "Ons 53,20 dolar.", False)):
+            ses.DOLAR_YAZIYLA = True
+            with tempfile.TemporaryDirectory() as d:
+                sys.argv = ["ses.py", "ornek", "--metin", "Ons 53,20 $", *ek, "--cikti", d]
+                try:
+                    ses.main()
+                except SystemExit:
+                    pass   # sahte seslendirme hiçbir ses üretmez
+                esit(giden[-1][:2], (beklenen, ses.YORUM_SES), f"--metin {ek}")
+                esit(ses.DOLAR_YAZIYLA, ayar, f"ayar {ek}")
     finally:
         sys.argv, ses.DOLAR_YAZIYLA = eski_argv, eski_dolar
         if eski_anahtar is None:

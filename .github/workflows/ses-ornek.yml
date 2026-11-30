@@ -5,7 +5,8 @@ name: Ses örneği
 # okur: ses başına 1 okuma, yalnızca yedek model (ana modelin günlük kotası paylaşımlara kalır; bot/ses.py →
 # ornek_sesler). Sonuç "ses-ornek" eserinde: ses-1.mp4, ses-2.mp4 … (siyah ekran + ses, telefonda açılır).
 # metin girdisi (#57): verilen metin pazar Reels'indeki yoldan geçer (okunur → para_oku), ses boşsa Orus;
-# Gemini'ye giden son metin günlükte ve eserde (metin.txt). dolar_yaziyla yalnız o çalıştırmada açıktır.
+# Gemini'ye giden son metin günlükte ve eserde (metin.txt). Dolar tutarı varsayılan olarak yazıyla okunur
+# (ses.DOLAR_YAZIYLA); dolar_yaziyla: false yalnız o çalıştırmada dolar rakamla gider.
 # Kendi eşzamanlılık grubu var: paylaşım kuyruğunu (gumus-paylasim) bekletmez, iptal etmez.
 on:
   workflow_dispatch:
@@ -33,9 +34,9 @@ on:
         type: string
         default: ""
       dolar_yaziyla:
-        description: "ornek: yalnız bu çalıştırmada dolar tutarı da yazıyla (ses.DOLAR_YAZIYLA)"
+        description: "ornek: dolar tutarı yazıyla (varsayılan, ses.DOLAR_YAZIYLA); kapatılırsa yalnız bu çalıştırmada rakamla"
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -93,7 +94,8 @@ jobs:
           else
             ek=()
             if [ -n "$METIN" ]; then ek+=(--metin "$METIN"); fi
-            if [ "$DOLAR_YAZIYLA" = "true" ]; then ek+=(--dolar-yaziyla); fi
+            # yalnız açıkça "false" kapatır; boş ya da başka değer: ses.DOLAR_YAZIYLA (açık)
+            if [ "$DOLAR_YAZIYLA" = "false" ]; then ek+=(--dolar-yaziyla false); fi
             python bot/ses.py ornek --sesler "$SESLER" --uslup "$USLUP" --cikti ses-ornek "${ek[@]}"
           fi
 
