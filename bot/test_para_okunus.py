@@ -111,4 +111,51 @@ kapak = ses._cumle(ses.okunur(" ".join(m for _, m in sahneler[0])))
 esit("yetmiş bir lira kırk dört kuruş; bir haftada yüzde 6,50 yükseldi." in kapak, True, f"kapak sahnesi: {kapak}")
 esit("lira kırk dört lira" in kapak or "71,44" in kapak, False, "kapakta rakam ya da çift 'lira' kalmadı")
 
+# 7) "Ses örneği" iş akışının metin girdisi (ses.py ornek --metin / --dolar-yaziyla): verilen metin pazar Reels'indeki
+# yoldan (_cumle(okunur(…))) geçip yedek modelle, erkek üslubuyla okunur; metin yokken eski davranış (ORNEK_METIN).
+import tempfile  # noqa: E402
+
+giden = []
+
+
+def sahte_seslendir(metin, ses=None, uslup=None, anahtar_=None, model=None, **k):
+    giden.append((metin, ses, uslup, model))
+    raise ses_hatasi("sınama: istek atılmaz")
+
+
+ses_hatasi = ses.SesHatasi
+gercek_seslendir = ses.seslendir
+ses.seslendir = sahte_seslendir
+try:
+    with tempfile.TemporaryDirectory() as d:
+        ses.ornek_sesler(["Orus"], d, metin="Gram 71,44 ₺, ons 53,20 $", anahtar_="x", metin_verildi=True)
+        esit(giden[-1], ("Gram yetmiş bir lira kırk dört kuruş, ons 53,20 dolar.", "Orus", ses.USLUP_ERKEK,
+                         ses.YEDEK_MODEL), "örnek metni pazar yolundan")
+        esit((Path(d) / "metin.txt").read_text(encoding="utf-8"),
+             "Gram yetmiş bir lira kırk dört kuruş, ons 53,20 dolar.\n", "metin.txt")
+    with tempfile.TemporaryDirectory() as d:
+        ses.ornek_sesler(["Charon"], d, anahtar_="x")
+        esit(giden[-1][0], ses.okunur(ses.ORNEK_METIN), "metin yokken eski örnek metni")
+        esit(list(Path(d).iterdir()), [], "metin yokken metin.txt yazılmaz")
+    # komut satırı: --metin verilip --sesler boşsa YORUM_SES; --dolar-yaziyla yalnız o çalıştırmada açar
+    import os  # noqa: E402
+    eski_argv, eski_dolar, eski_anahtar = sys.argv, ses.DOLAR_YAZIYLA, os.environ.get("GEMINI_API_KEY")
+    os.environ["GEMINI_API_KEY"] = "x"
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            sys.argv = ["ses.py", "ornek", "--metin", "Ons 53,20 $", "--dolar-yaziyla", "--cikti", d]
+            try:
+                ses.main()
+            except SystemExit:
+                pass   # sahte seslendirme hiçbir ses üretmez
+            esit(giden[-1][:2], ("Ons elli üç dolar yirmi sent.", ses.YORUM_SES), "--metin --dolar-yaziyla")
+    finally:
+        sys.argv, ses.DOLAR_YAZIYLA = eski_argv, eski_dolar
+        if eski_anahtar is None:
+            os.environ.pop("GEMINI_API_KEY", None)
+        else:
+            os.environ["GEMINI_API_KEY"] = eski_anahtar
+finally:
+    ses.seslendir = gercek_seslendir
+
 print(f"Tamam: {sayac} sınama geçti.")
