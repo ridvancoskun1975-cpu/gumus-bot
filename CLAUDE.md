@@ -35,6 +35,11 @@
     sohbette açıkça "onayla" / "gitsin" demeden **kullanma**. Bir paylaşımın onayı yalnızca o paylaşım içindir.
   - Paylaşım yapan bir çalıştırmayı elle başlatmadan önce bugünkü sayıyı söyle; o paylaşım akşamki zamanlı
     paylaşımları 5.'ye itecekse bunu da söyle.
+  - İstisna (#56; Rıdvan 30 Kasım 2026 14:32: "3- b"): rehber günü (çarşamba) ve ayın ilk iş günü gün 5 olabilir; bu
+    5. yer yalnız sabah hikâyesi içindir (`bot/sinir.py` → `SABAH_HIKAYE_5E_IZIN`). Akşam özeti o günlerde hikâyesiz
+    gider; başka hiçbir içerik bu yeri onaysız kullanamaz. Hafta içi sabah Reels'i hikâyeye de kopyalanır (#56; Rıdvan 30 Kasım 2026
+    14:32 "1- ön izleme uygun"); dünkü akşam hikâyesini silmek bizim Instagram girişimizle (Instagram Login) mümkün
+    değil, silme yapılmayacak (Rıdvan 14:32 "2- 2 a").
 - **Ortak çalışma: bu depoda aynı anda birden çok sohbet çalışır** (Rıdvan, 17 Ekim 2026 "Ekle"; o gün bir sohbet
   pazar Reels'ini sesli yaparken diğeri eski kopya üstünde aynı şablona önizleme hazırladı):
   1. İşe başlarken, Rıdvan'a önizleme göstermeden önce ve main'e almadan önce `git fetch origin main` ile son hâli çek;
