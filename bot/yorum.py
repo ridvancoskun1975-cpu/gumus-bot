@@ -214,15 +214,21 @@ TAKVIM_BAKIM_GUN = 14
 # Tek başına "enflasyon" da yetmez (denetim K14): TÜİK olayı için satır TÜİK'i anar ya da TÜFE açıklamasının konusunu
 # (TÜFE, tüketici fiyatları, yıllık/aylık enflasyon, enflasyon verisi/rakamı/oranı) anar; konu sözü yalnız yabancı ülke
 # ya da kurum (YABANCI_ENFLASYON) geçmeyen ve beklenti/anket/tahmin/Enflasyon Raporu satırı olmayan (TUIK_DISI) satırda sayılır.
+# Yaygın TÜFE cümleleri de konu sözüdür (denetim Ö1; K14 daraltmasında düşmüştü): manşet/çekirdek enflasyon, ay adıyla
+# enflasyon ("Kasım ayı enflasyonu", "Ekim enflasyonu", "Enflasyon ekimde").
+AYLAR = r"(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)"
 OLAY_SOZLERI = {"TCMB faiz kararı": r"\btcmb\b|\bppk\b|para politikası|politika faiz|enflasyon rapor",
                 "TCMB Enflasyon Raporu": r"\btcmb\b|\bppk\b|para politikası|politika faiz|enflasyon rapor",
                 "TÜİK enflasyon verisi": (r"\btüik\b|\btüfe\b|tüketici fiyat|yıllık enflasyon|aylık enflasyon"
-                                          r"|enflasyon (veri|rakam|oran)")}
+                                          r"|enflasyon (veri|rakam|oran)|(manşet|çekirdek) enflasyon"
+                                          rf"|\b{AYLAR}\w*( ayı)? enflasyon|enflasyon\w* {AYLAR}")}
 TUIK_KURUM = r"\btüik\b"                   # kurum adı geçiyorsa süzgeçler uygulanmaz ("TÜİK'e göre … beklentilerin altında")
 YABANCI_MERKEZ_BANKASI = r"\bfed\b|federal|\babd\b|amerika|\becb\b|avrupa merkez"
 YABANCI_ENFLASYON = YABANCI_MERKEZ_BANKASI + r"|avrupa|euro bölgesi|avro bölgesi|\bab\b|ingiltere|japonya|\bçin\b|almanya"
-# "enflasyon beklentisi/tahmini/hedefi" (anket, Enflasyon Raporu) olay değil; "beklentilerin altında" (sonuç) sayılır
-TUIK_DISI = r"\banket|enflasyon rapor|enflasyon (beklenti|tahmin|hedef)(si|i|leri)(?!n\s)"
+# "enflasyon beklentisi/tahmini/hedefi" (anket, Enflasyon Raporu) olay değil; "beklentilerin altında", "beklentisinin
+# altında", "beklentilerini aştı" (sonuç) sayılır (denetim Ö1)
+TUIK_DISI = (r"\banket|enflasyon rapor|enflasyon (beklenti|tahmin|hedef)(si|i|leri)"
+             r"(?!n\s|(nin|ni|ne)\s+(alt|üst|üzer|aş|karşıla|paralel))")
 # Kur ölçütünün kayda değer gelişme adı (turkiye_degerlendir ve yz_yorum; istemin 14a listesinde de aynı söz geçer)
 KUR_KAYDA_DEGER = "dolar/TL'de belirgin haftalık hareket"
 # Haftalık kur ölçütü için kaynaklı kur satırı: dolar/TL ya da kur hareketi sözü ("kurul", "rezerv" yakalanmaz)
@@ -767,13 +773,18 @@ TAKVIM_ALT_BASLIK = r"takvim|yaklaşan|önümüzdeki"
 def _bolum_satirlari(gelismeler):
     """Haber özetinin "Siyaset" ve "Türkiye" bölümlerindeki "bulunamadı" demeyen satırlar: [(bölüm, satır)].
 
-    Bölüm başlığı ("## 4. Türkiye", "## 5) Siyaset", "**Siyaset**") bölümü değiştirir. Numaralı başlık ("6) …"), başka
-    ana bölümün adıyla başlayan başlık (DIGER_BOLUMLER) ve bölümü açan "#" başlığıyla aynı ya da üst düzeydeki "#" başlık
-    bölümü kapatır (denetim K17; main'de her başlık kapatıyordu). Bölümün içindeki alt başlık ("**Dolar/TL**",
-    "**Takvim**", "### Bu hafta") bölümü sıfırlamaz (denetim K5); "Türkiye" bölümünde takvim alt başlığının altındaki
-    satırlar "Takvim:" önekiyle döner (takvim satırı sayılır)."""
+    Bölüm başlığı ("## 4. Türkiye", "## 5) Siyaset", "**Siyaset**") bölümü değiştirir. Kalın başlıkla açılan bölümde
+    düzey bilgisi yoktur: onu bir sonraki her başlık (kalın ya da "#") kapatır, main'deki gibi (denetim K-a).
+    Alt başlık koruması (denetim K5) yalnız "#" başlıkla açılmış "Türkiye" bölümündedir: içindeki bilinmeyen alt başlık
+    ("**Dolar/TL**", "### Bu hafta") bölümü sıfırlamaz, takvim alt başlığının ("**Takvim**") altındaki satırlar "Takvim:"
+    önekiyle döner (takvim satırı sayılır); onu numaralı başlık ("6) …"), başka ana bölümün adıyla başlayan "#" başlık
+    (DIGER_BOLUMLER; kalın olanı da) ve aynı ya da üst düzeydeki "#" başlık kapatır (denetim K17). "#" ile açılmış
+    "Siyaset" bölümünü her başlık kapatır (main'deki gibi).
+    Başka bir ana bölümün ("## 7. Önümüzdeki hafta", "## Dolar ve faiz") içindeki numarasız kalın "**Türkiye**" ya da
+    "**Siyaset**" o bölümün alt başlığıdır, bölüm açmaz (denetim K-a/B): oradaki satırlar bu haftanın Türkiye ya da
+    siyaset gelişmesi değildir (ör. 7. bölümün yaklaşan takvimi); asıl bölüm "## 4. Türkiye" ve "## 5. Siyaset"."""
     metin = (gelismeler or {}).get("metin") or ""
-    bolum, alt, duzey, sonuc = None, None, None, []
+    bolum, alt, duzey, dis, sonuc = None, None, None, None, []
     for satir in metin.splitlines():
         s = satir.strip()
         if not s:
@@ -782,20 +793,34 @@ def _bolum_satirlari(gelismeler):
         if s.startswith("#") or re.match(r"^\*\*[^*]{1,40}\*\*:?$", s):          # başlık ya da alt başlık
             baslik = k.strip("#*: ")
             bu_duzey = len(s) - len(s.lstrip("#")) or None                   # "#" sayısı; kalın başlıkta None
+            numarali = bool(re.match(NUMARALI_BASLIK, baslik))
             diger = bool(re.match(DIGER_BOLUMLER, baslik))
+            yeni = ("siyaset" if re.match(SIYASET_BOLUMU, baslik)
+                    else "turkiye" if re.match(TURKIYE_BOLUMU, baslik) else None)
+            if bu_duzey is not None and dis is not None and bu_duzey <= dis and not (numarali or diger):
+                dis = None                                                   # başka ana bölüm bitti
+            if yeni and bu_duzey is None and not numarali and dis is not None:
+                continue                                                     # başka ana bölümün alt başlığı (B)
+            if yeni:
+                bolum, duzey, dis = yeni, bu_duzey, None
+                alt = "takvim" if yeni == "turkiye" and re.search(TAKVIM_ALT_BASLIK, baslik) else None
+                continue
             ust = bu_duzey is not None and duzey is not None and bu_duzey <= duzey
-            if re.match(SIYASET_BOLUMU, baslik):
-                bolum, alt, duzey = "siyaset", None, bu_duzey
-            elif re.match(TURKIYE_BOLUMU, baslik):
-                bolum, alt, duzey = "turkiye", ("takvim" if re.search(TAKVIM_ALT_BASLIK, baslik) else None), bu_duzey
-            elif re.match(NUMARALI_BASLIK, baslik) or (diger and ust):
-                bolum, alt, duzey = None, None, None
-            elif bolum == "turkiye" and re.search(TAKVIM_ALT_BASLIK, baslik):
-                alt = "takvim"
-            elif diger or ust:
-                bolum, alt, duzey = None, None, None
-            elif bolum is not None:
-                alt = None                                                   # bilinmeyen alt başlık: bölüm sürer
+            if bolum == "turkiye" and duzey is not None:                     # "#" ile açılmış Türkiye: K5 ve K17
+                if numarali or (diger and ust):
+                    bolum = None
+                elif re.search(TAKVIM_ALT_BASLIK, baslik):
+                    alt = "takvim"
+                elif diger or ust:
+                    bolum = None
+                else:
+                    alt = None                                               # bilinmeyen alt başlık: bölüm sürer
+            else:
+                bolum = None                                                 # kalın bölüm ya da "#" Siyaset: kapanır
+            if bolum is None:
+                alt, duzey = None, None
+                if bu_duzey is not None and (numarali or diger):
+                    dis = bu_duzey                                           # başka bir ana bölüm açıldı
             continue
         if bolum is None or re.search(BULUNAMADI, k):
             continue
