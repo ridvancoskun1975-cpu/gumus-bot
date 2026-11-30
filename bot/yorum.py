@@ -44,13 +44,18 @@ Türkiye maddesi (Rıdvan, 29 Kasım 2026 11:39, seçenek "A"; 29 Kasım yorumun
 sınırı kalır, "Haftanın gelişmeleri" sayfasında her hafta bir "Türkiye" konulu madde zorunludur. O hafta Türkiye'de
 haber yoksa madde yaklaşan Türkiye takvimini anlatır (enflasyon açıklaması, TCMB toplantısı gibi; rakam ve tarih yok).
 Haber taraması "Türkiye" bölümünde önümüzdeki ~2 haftanın takvimini "Takvim:" satırlarıyla verir (turkiye_maddeleri).
-İnce ayar (Rıdvan, 30 Kasım 2026 14:35: "talep ve arz konusu çok önemli olursa ne olacak. buradaki kaybımız ne?"; 14:37
-"ince ayar örneği görelim"; Claude önerisi, önizlemede): Türkiye'de bu haftaya ait kaynaklı haber varsa (turkiye_durumu
-"haber") madde zorunludur: modele "turkiye_maddesi_zorunlu": true (kural 14a), kırpmada (zorunlu siyasi maddeyle
-birlikte) korunur, çıkmazsa yalnız uyarı (turkiye_eksikleri; paylaşım durmaz, yeniden istek yok). Yalnız takvim varsa
-("takvim") takvim yedektir: modele "turkiye_takvimi_yedek": true (kural 14b); model 4 yeri bu haftanın belirgin
-gelişmeleriyle doldurursa takvim girmez, bir madde zayıfsa ya da 3 maddede kaldıysa girer. Yedekte kırpmada korunmaz,
-uyarı yok; yalnız bilgi satırı ("Türkiye takvimi bu hafta yer buldu / yer bulmadı (yedek)") düşer, kaç hafta düştüğü sayılır.
+İnce ayar İ+ (Rıdvan, 30 Kasım 2026 14:35: "talep ve arz konusu çok önemli olursa ne olacak. buradaki kaybımız ne?";
+15:09: "önemli bir karar bu nedenle bir kere daha gözden geçir · Önerim İ+ uygun"; Claude önerisi): Türkiye maddesi
+yalnız KAYDA DEĞER bir Türkiye gelişmesi varsa zorunludur (turkiye_degerlendir, kodla): bu hafta TCMB faiz kararı / PPK /
+enflasyon raporu, TÜİK'in açıkladığı enflasyon verisi (beklenti anketi sayılmaz), dolar/TL'de haftalık mutlak
+TURKIYE_KUR_ESIGI (%1) ve üstü değişim (botun ECB kurundan, metinden değil; özette kaynaklı kur satırı da olmalı) ya da
+kuru etkileyen Türkiye siyasi gelişmesi. O zaman modele "turkiye_maddesi_zorunlu": true ve "turkiye_kayda_deger" gider
+(kural 14a), madde kırpmada (zorunlu siyasi maddeyle birlikte) korunur, çıkmazsa yalnız uyarı (turkiye_eksikleri;
+paylaşım durmaz, yeniden istek yok). Değilse sıradan Türkiye haberi ve "Takvim:" satırları yedektir: "turkiye_maddesi_yedek":
+true (kural 14b); model 4 yeri bu haftanın belirgin gelişmeleriyle doldurursa Türkiye maddesi girmez, bir madde zayıfsa ya
+da 3 maddede kaldıysa girer. Yedekte kırpmada korunmaz, uyarı yok; yalnız bilgi satırı ("Türkiye maddesi bu hafta yer
+buldu / yer bulmadı (yedek; neden; haftalık dolar/TL)") düşer, kaç hafta düştüğü sayılır. Tespit kuşkuluysa (anket,
+gelecek zaman, kaynaklı kur satırı yok) yedek tarafa düşer, nedeni bilgi satırına yazılır.
 
 Yapay zekâ: Anthropic Claude API (ANTHROPIC_API_KEY), Claude Opus 5.5, "ekstra yüksek" (xhigh) çaba
 (14 Ekim 2026, Rıdvan'ın isteği). Haftada 2 çağrı + birkaç web araması. Yanıtlar akışla (streaming)
@@ -168,6 +173,18 @@ BULUNAMADI = r"bulunamadı|bulunamadi|gelişme yok|haber yok|bilgi yok|yer almad
 TAKVIM_SATIRI = r"^(yaklaşan\s+)?(türkiye\s+)?takvim[\s*]*:"
 # Oy gününde Türkiye maddesi seçimle ilgili olamaz (9b); bu sözler geçen satır o gün Türkiye maddesine dayanak sayılmaz.
 OY_GUNU_SOZLERI = r"seçim|sandık|\boy\b|aday|referandum|halk oylama"
+# İ+ (Rıdvan, 30 Kasım 2026 15:09 "Önerim İ+ uygun"): kayda değer Türkiye gelişmesi kodla tespit edilir (turkiye_degerlendir).
+# Haftalık dolar/TL değişimi (botun ECB kuru, cuma–cuma) mutlak bu eşik ya da üstüyse kurda belirgin hareket sayılır.
+# Claude önerisi: %1 (ECB'ye göre 16 Ağustos–29 Kasım 2026 pazarlarında haftalık değişim %0,30–0,72 arasındaydı; eşik
+# sıradan haftalarda tetiklenmez, ani kur oynaklığında tetiklenir; bkz. önizleme 58p). Tek yerde değiştirilir.
+TURKIYE_KUR_ESIGI = 1.0
+TCMB_KARAR = [r"politika faiz", r"\bppk\b", r"para politikası kurulu", r"enflasyon rapor", r"faiz karar",
+              r"\btcmb\b.*\bfaiz", r"merkez bankası.*\bfaiz"]
+TUIK_ENFLASYON = [r"\btüik\b", r"\btüfe\b", r"\büfe\b", r"(yıllık|aylık) enflasyon", r"enflasyon (veri|rakam|oran)"]
+# Kuşku: beklenti anketi ya da henüz olmamış (takvim) — kayda değer sayılmaz, yedeğe düşer
+KAYDA_DEGER_KUSKU = (r"anket|katılımcı|enflasyon beklenti|açıklayacak|açıklanacak|toplanacak|yapılacak|verecek|"
+                     r"bekl(en)?iyor")
+KUR_SOZU = r"dolar|\bkur|lira|\btl\b"
 TURKIYE_SIYASI = [r"siyas", r"hükümet", r"seçim", r"cumhurbaşkan", r"meclis", r"\btbmm\b", r"parti", r"kabine",
                   r"referandum", r"muhalefet", r"anayasa", r"koalisyon"]
 # Yorumun vade alanlarında siyasi gelişmenin izi: bunlardan biri geçmeli (kurum adları ve olay sözleri)
@@ -210,11 +227,11 @@ Her vade için alanlar:
 - degisim: yalnız yön önceki yorumdakinden farklıysa değişikliğin nedeni, en fazla 14 kelime; değilse boş metin.
 
 Ayrıca "haberler" listesi (kaydırmalı gönderinin son sayfası "Haftanın gelişmeleri"):
-14. "haftanin_gelismeleri" özetinden bu haftanın gümüş için en önemli 3 ya da 4 gelişmesini seç; "turkiye_maddesi_zorunlu": true ise biri mutlaka "Türkiye" konulu maddedir (kural 14a), "turkiye_takvimi_yedek": true ise kural 14b'ye bak; "siyasi_gelisme_var": true ise biri mutlaka siyasi gelişmedir (kural 9c). Her madde yalnızca olanı anlatır: yorum, tahmin, fiyata etki ya da değerlendirme yazma (onlar vade sayfalarında). Özette geçmeyen hiçbir şeyi yazma. Kurallar 3–7 burada da geçerli: kendi cümlelerin, alıntı yok, rakam ve tarih yok (gerekirse "beklentinin üzerinde", "geriledi" gibi yön bildir), emir ve abartı yok. Aynı konuyu iki kez yazma.
-14a. Girdide "turkiye_maddesi_zorunlu": true ise özetin "Türkiye" bölümünde bu haftaya ait kaynaklı bir gelişme var (dolar/TL, TCMB kararı ya da açıklaması, enflasyon verisi, kurla ilişkilendirilen siyasi gelişme). "haberler" listesinde bu gelişmeyi anlatan bir (yalnız bir) "Türkiye" konulu madde ZORUNLUDUR. Toplam yine 3 ya da 4 madde: gerekirse daha az önemli bir haber maddesini çıkar. "siyasi_gelisme_var": true ise siyasi madde de zorunludur, ikisi birlikte yer alır; Türkiye'deki siyasi gelişmeyi anlatan "Türkiye" maddesi ikisini birden karşılar.
-14b. Girdide "turkiye_takvimi_yedek": true ise Türkiye'de bu hafta gelişme yok, yalnız yaklaşan takvim var ("Türkiye" bölümündeki "Takvim:" satırları). Takvim yedektir. Önce haftanın gümüş için en önemli gelişmelerini seç (zorunlu siyasi madde dahil):
-- Seçtiğin 4 maddenin hepsi belirginse takvimi yazma. Belirgin: bu hafta ons gümüşü, doları ya da gümüş talebini açıkça hareket ettiren gelişme; ör. gümüşün haftalık sert düşüşü ya da yükselişi ve nedeni, faiz beklentisini değiştiren Fed kararı ya da ABD verisi, hafta boyunca süren güçlü fon girişi ya da çıkışı, büyük bir arz kesintisi, zorunlu siyasi madde.
-- Seçtiklerinden biri zayıfsa ya da özetten yalnız 3 madde çıkarabildiysen takvimi "Türkiye" konusuyla yaz (zayıf maddenin yerine ya da 4. madde olarak). Zayıf: etkisi küçük, tek günlük ya da yan konu; ör. yalnız bir işlem gününe ait hareket, başka bir maddeyi tekrar eden bilgi, beklentiye yakın gelip fiyatı oynatmayan veri, gümüşle bağı dolaylı açıklama, genel takvim hatırlatması.
+14. "haftanin_gelismeleri" özetinden bu haftanın gümüş için en önemli 3 ya da 4 gelişmesini seç; "turkiye_maddesi_zorunlu": true ise biri mutlaka "Türkiye" konulu maddedir (kural 14a), "turkiye_maddesi_yedek": true ise kural 14b'ye bak; "siyasi_gelisme_var": true ise biri mutlaka siyasi gelişmedir (kural 9c). Her madde yalnızca olanı anlatır: yorum, tahmin, fiyata etki ya da değerlendirme yazma (onlar vade sayfalarında). Özette geçmeyen hiçbir şeyi yazma. Kurallar 3–7 burada da geçerli: kendi cümlelerin, alıntı yok, rakam ve tarih yok (gerekirse "beklentinin üzerinde", "geriledi" gibi yön bildir), emir ve abartı yok. Aynı konuyu iki kez yazma.
+14a. Girdide "turkiye_maddesi_zorunlu": true ise bu hafta Türkiye'de kayda değer bir gelişme var; hangisi olduğu "turkiye_kayda_deger" listesinde (TCMB kararı, TÜİK enflasyon verisi, dolar/TL'de belirgin haftalık hareket, kuru etkileyen Türkiye siyasi gelişmesi). "haberler" listesinde bu gelişmeyi özetin "Türkiye" bölümündeki kaynaklı satırdan anlatan bir (yalnız bir) "Türkiye" konulu madde ZORUNLUDUR; listede birden fazla gelişme varsa gümüş için en önemlisini seç. Toplam yine 3 ya da 4 madde: gerekirse daha az önemli bir haber maddesini çıkar. "siyasi_gelisme_var": true ise siyasi madde de zorunludur, ikisi birlikte yer alır; Türkiye'deki siyasi gelişmeyi anlatan "Türkiye" maddesi ikisini birden karşılar.
+14b. Girdide "turkiye_maddesi_yedek": true ise bu hafta Türkiye'de kayda değer gelişme yok; özetin "Türkiye" bölümündeki sıradan satırlar (ör. kurda hafif hareket, beklenti anketi) ve "Takvim:" satırları yedektir. Önce haftanın gümüş için en önemli gelişmelerini seç (zorunlu siyasi madde dahil):
+- Seçtiğin 4 maddenin hepsi belirginse Türkiye maddesi yazma. Belirgin: bu hafta ons gümüşü, doları ya da gümüş talebini açıkça hareket ettiren gelişme; ör. gümüşün haftalık sert düşüşü ya da yükselişi ve nedeni, faiz beklentisini değiştiren Fed kararı ya da ABD verisi, hafta boyunca süren güçlü fon girişi ya da çıkışı, büyük bir arz kesintisi, zorunlu siyasi madde.
+- Seçtiklerinden biri zayıfsa ya da özetten yalnız 3 madde çıkarabildiysen bir "Türkiye" maddesi yaz (zayıf maddenin yerine ya da 4. madde olarak): o bölümdeki sıradan Türkiye haberi ya da yaklaşan takvim, okur için hangisi daha bilgilendiriciyse. Zayıf: etkisi küçük, tek günlük ya da yan konu; ör. yalnız bir işlem gününe ait hareket, başka bir maddeyi tekrar eden bilgi, beklentiye yakın gelip fiyatı oynatmayan veri, gümüşle bağı dolaylı açıklama, genel takvim hatırlatması.
 - Takvim maddesi neyin açıklanacağını ya da toplanacağını söyler, zamanını rakam ve tarih yazmadan ("önümüzdeki hafta", "ay ortasında" gibi), ör. "Aylık enflasyon verisi önümüzdeki hafta açıklanacak." ya da "TCMB faiz kararını ay ortasında açıklayacak."; beklenti, tahmin ya da olası etki yazmaz. Konusu "Önümüzdeki hafta" değil "Türkiye"dir.
 14c. Türkiye maddesinde (14a ve 14b) kurallar 1, 3–7, 9a ve 15 de geçerlidir. "turkiye_oy_gunu": true ise Türkiye maddesi seçimle ilgili olamaz (kural 9b); kur, TCMB ya da enflasyon olabilir.
 15. Her madde: konu ("Gümüş", "Dolar ve faiz", "Talep ve arz", "Türkiye", "Siyaset", "Önümüzdeki hafta"; "Siyaset" ABD ve uluslararası siyasi gelişmeler içindir, Türkiye'deki gelişmeler ve yaklaşan Türkiye takvimi "Türkiye" konusuna), metin (tek cümle, en fazla 14 kelime) ve kaynak (özette o bilginin yanında "(kaynak: …)" içinde yazan alan adlarından biri, ör. "kitco.com"; yalnızca alan adı).
@@ -468,6 +485,19 @@ def _yuzde(simdi, once):
     return (simdi / once - 1) * 100
 
 
+def haftalik_kur_degisimi(seri, ecb):
+    """Haftalık dolar/TL değişimi (%), yorumun kullandığı ECB kurundan: son günün (pazar kapanışı) ECB kuru ile 7 gün
+    önceki (en çok 7 gün geriye) ECB kuru; vade_istatistikleri ile aynı yol, pencere bir hafta. Veri yoksa None."""
+    if not seri or not ecb:
+        return None
+    son_gun = max(seri)
+    gunler = [d for d in ecb if d <= son_gun]
+    if not gunler:
+        return None
+    _, once = _deger_once(ecb, son_gun - timedelta(days=7))
+    return _yuzde(ecb[max(gunler)], once)
+
+
 def vade_istatistikleri(seri, ecb, vadeler=None):
     """Her vade için gram (₺), ons ($), parite ve dolar/TL değişimi; veri yetmiyorsa None."""
     if len(seri) < 2:
@@ -528,6 +558,7 @@ def model_girdisi(seri, ecb, ist, bugun, kaynak_notu, gelismeler=None, kapanis=F
         aylik_dolar[g.strftime("%Y-%m")] = ecb[g]
     gunluk = list(seri.values())[-21:]
     oynaklik = [abs(b["gram"] / a["gram"] - 1) * 100 for a, b in zip(gunluk, gunluk[1:])]
+    kur_hafta = haftalik_kur_degisimi(seri, ecb)
     son_10_gun = [{"tarih": g.isoformat(), "saat": x.get("saat"), "gram_tl": yuv(x["gram"]),
                    "ons_usd": yuv(x["gumus"]), "altin_gumus_paritesi": parite(x), "dolar_tl": yuv(x["dolar"], 3)}
                   for g, x in seri.items() if g > son_gun - timedelta(days=10)]
@@ -555,10 +586,9 @@ def model_girdisi(seri, ecb, ist, bugun, kaynak_notu, gelismeler=None, kapanis=F
         **({"turkiye_oy_gunu": True} if oy_gunu_mu(bugun, gelismeler) else {}),
         # Rıdvan, 8–9 Kasım 2026: özette gerçek siyasi madde varsa model bunu yazmak zorunda (kural 9c); oy gününde değil
         **({"siyasi_gelisme_var": True} if siyasi_maddeler(gelismeler) and not oy_gunu_mu(bugun, gelismeler) else {}),
-        # Rıdvan, 29 Kasım 2026 "A" + 30 Kasım ince ayar: Türkiye haberi varsa madde zorunlu (14a), yalnız takvim
-        # varsa takvim yedek (14b)
-        **{"haber": {"turkiye_maddesi_zorunlu": True}, "takvim": {"turkiye_takvimi_yedek": True}}.get(
-            turkiye_durumu(gelismeler, oy_gunu_mu(bugun, gelismeler)), {}),
+        # İ+ (Rıdvan, 30 Kasım 2026 15:09): kayda değer Türkiye gelişmesi varsa madde zorunlu (14a), yoksa yedek (14b)
+        **({"dolar_tl_haftalik_degisim_yuzde": yuv(kur_hafta)} if kur_hafta is not None else {}),
+        **turkiye_bayraklari(turkiye_degerlendir(gelismeler, oy_gunu_mu(bugun, gelismeler), kur_hafta)),
     }
 
 
@@ -757,30 +787,77 @@ def siyaset_eksikleri(yorum, haberler, gelismeler=None, oy_gunu=False, vadeler=N
     return eksik
 
 
-def turkiye_durumu(gelismeler, oy_gunu=False):
-    """"haber": özette bu haftaya ait kaynaklı Türkiye haberi var (madde zorunlu, 14a); "takvim": yalnız yaklaşan takvim
-    var (takvim yedek, 14b); None: Türkiye dayanağı yok."""
-    turler = {t for t, _ in turkiye_maddeleri(gelismeler, oy_gunu)}
-    return "haber" if "haber" in turler else "takvim" if "takvim" in turler else None
+def _kur_metni(kur_yuzde):
+    return ("haftalık dolar/TL bilinmiyor" if kur_yuzde is None
+            else f"haftalık dolar/TL %{kur_yuzde:+.2f}".replace(".", ","))
 
 
-def turkiye_eksikleri(haberler, gelismeler=None, oy_gunu=False):
-    """Türkiye maddesinin eksikleri (Rıdvan, 29 Kasım 2026 "A"; 30 Kasım ince ayar). Boşsa tamam, bu hafta haber
-    sayfası yok ya da yalnız takvim var (yedek: eksik sayılmaz, bilgi satırı _turkiye_uyar'da). Yalnız uyarı içindir;
-    paylaşımı durdurmaz, yeniden istek açmaz (kredi; siyaset_eksikleri ile aynı yol)."""
+def turkiye_degerlendir(gelismeler, oy_gunu=False, kur_yuzde=None):
+    """İ+ (Rıdvan, 30 Kasım 2026 15:09): Türkiye maddesi bu hafta zorunlu mu, yedek mi — kodla.
+
+    {"durum": "zorunlu" | "yedek" | None, "kayda_deger": [tür], "neden": bilgi satırı için kısa metin, "dayanak": bool}.
+    Kayda değer (yalnız özetin "Türkiye" bölümünün kaynaklı, bu haftaya ait satırları; takvim satırları sayılmaz):
+    TCMB faiz kararı / PPK / enflasyon raporu, TÜİK enflasyon verisi, kuru etkileyen Türkiye siyasi gelişmesi
+    (siyasi_maddeler "turkiye"; oy gününde seçim satırı sayılmaz) ve haftalık dolar/TL mutlak TURKIYE_KUR_ESIGI ya da
+    üstü (kur_yuzde, botun ECB kurundan; özette kaynaklı bir kur satırı da olmalı). Kuşkulu satır (anket, gelecek
+    zaman) kayda değer sayılmaz, yedeğe düşer; nedeni "neden"e yazılır. Haber özeti yoksa durum None."""
+    if not gelismeler:
+        return {"durum": None, "kayda_deger": [], "neden": "haber özeti yok", "dayanak": False}
+    satirlar = turkiye_maddeleri(gelismeler, oy_gunu)
+    haber = [s for t, s in satirlar if t == "haber"]
+    kayda, kusku = [], []
+    for satir in haber:
+        k = _kucuk(satir)
+        tur = ("TCMB kararı" if any(re.search(d, k) for d in TCMB_KARAR)
+               else "TÜİK enflasyon verisi" if any(re.search(d, k) for d in TUIK_ENFLASYON)
+               else "TCMB/enflasyon" if re.search(r"\btcmb\b|merkez bankası|enflasyon", k) else None)
+        if not tur:
+            continue
+        if re.search(KAYDA_DEGER_KUSKU, k):
+            kusku.append(f"{tur} satırı kuşkulu (anket ya da henüz olmamış)")
+        elif tur != "TCMB/enflasyon":           # karar ya da veri sözü olmayan TCMB/enflasyon satırı sıradan haberdir
+            kayda.append(tur)
+    if any(b == "turkiye" and "(kaynak:" in _kucuk(s) and not (oy_gunu and re.search(OY_GUNU_SOZLERI, _kucuk(s)))
+           for b, s in siyasi_maddeler(gelismeler)):
+        kayda.append("kuru etkileyen Türkiye siyasi gelişmesi")
+    if kur_yuzde is not None and round(abs(kur_yuzde), 2) >= TURKIYE_KUR_ESIGI:
+        if any(re.search(KUR_SOZU, _kucuk(s)) for s in haber):
+            kayda.append("dolar/TL'de belirgin haftalık hareket")
+        else:
+            kusku.append("kur eşiği aşıldı ama özette kaynaklı kur satırı yok")
+    kayda = list(dict.fromkeys(kayda))
+    kur = _kur_metni(kur_yuzde)
+    if kayda:
+        return {"durum": "zorunlu", "kayda_deger": kayda, "neden": f"{', '.join(kayda)}; {kur}", "dayanak": True}
+    neden = "kayda değer gelişme yoktu" + (f" ({'; '.join(dict.fromkeys(kusku))})" if kusku else "")
+    if not satirlar:
+        neden += "; özette Türkiye satırı yok"
+    return {"durum": "yedek", "kayda_deger": [], "neden": f"{neden}; {kur}", "dayanak": bool(satirlar)}
+
+
+def turkiye_bayraklari(deger):
+    """Model girdisine giden Türkiye bayrakları: zorunluysa 14a, yedekse (kullanılacak satır varsa) 14b."""
+    if deger["durum"] == "zorunlu":
+        return {"turkiye_maddesi_zorunlu": True, "turkiye_kayda_deger": deger["kayda_deger"]}
+    if deger["durum"] == "yedek" and deger["dayanak"]:
+        return {"turkiye_maddesi_yedek": True}
+    return {}
+
+
+def turkiye_eksikleri(haberler, gelismeler=None, oy_gunu=False, zorunlu=None, kur_yuzde=None):
+    """Türkiye maddesinin eksikleri (A, 29 Kasım 2026; İ+, 30 Kasım 2026 15:09). Boşsa tamam, bu hafta haber sayfası
+    yok ya da madde yedek (eksik sayılmaz; bilgi satırı _turkiye_uyar'da). zorunlu: modele giden bayrak (None ise
+    turkiye_degerlendir ile hesaplanır). Yalnız uyarı içindir; paylaşımı durdurmaz, yeniden istek açmaz (kredi)."""
     if not gelismeler or not haberler:
         return []
     sayi = sum(1 for h in haberler if h.get("konu") == "Türkiye")
-    if sayi == 1:
-        return []
     if sayi > 1:
         return [f"haberler: {sayi} Türkiye konulu madde (bir tane olmalı)"]
-    durum = turkiye_durumu(gelismeler, oy_gunu)
-    if durum == "takvim":
+    if zorunlu is None:
+        zorunlu = turkiye_degerlendir(gelismeler, oy_gunu, kur_yuzde)["durum"] == "zorunlu"
+    if sayi == 1 or not zorunlu:
         return []
-    if durum is None:
-        return ["haberler: Türkiye konulu madde yok (haber özetinde kaynaklı Türkiye haberi ya da takvimi bulunamadı)"]
-    return ["haberler: Türkiye konulu madde yok (özette bu haftaya ait Türkiye haberi vardı)"]
+    return ["haberler: Türkiye konulu madde yok (bu hafta kayda değer Türkiye gelişmesi vardı)"]
 
 
 def haber_kirp(haberler, oncelikli=None):
@@ -863,20 +940,23 @@ def _cagir(anahtar, mesajlar, vadeler=None):
     return metin, cevap
 
 
-def _turkiye_uyar(haberler, gelismeler, oy_gunu):
+def _turkiye_uyar(haberler, gelismeler, oy_gunu, girdi=None):
     """Türkiye maddesi zorunluyken eksikse yalnız uyarı (paylaşım durmaz, yeniden istek yok; gece kontrolü görür);
-    takvim yedekse yalnız bilgi satırı."""
-    eksik = turkiye_eksikleri(haberler, gelismeler, oy_gunu)
+    yedekse yalnız bilgi satırı, nedeni ve haftalık kurla (kaç hafta düştüğü sayılabilsin). Zorunluluk modele giden
+    bayraktan (girdi) okunur."""
+    girdi = girdi or {}
+    deger = turkiye_degerlendir(gelismeler, oy_gunu, girdi.get("dolar_tl_haftalik_degisim_yuzde"))
+    zorunlu = bool(girdi.get("turkiye_maddesi_zorunlu"))
+    eksik = turkiye_eksikleri(haberler, gelismeler, oy_gunu, zorunlu=zorunlu)
     if eksik:
-        print(f"::warning::Türkiye maddesi haftanın gelişmelerinde eksik ({'; '.join(eksik)}); özetteki Türkiye satırları: "
-              f"{[s for _, s in turkiye_maddeleri(gelismeler, oy_gunu)][:3]}")
-    elif haberler:
+        print(f"::warning::Türkiye maddesi haftanın gelişmelerinde eksik ({'; '.join(eksik)}; {deger['neden']}); "
+              f"özetteki Türkiye satırları: {[s for _, s in turkiye_maddeleri(gelismeler, oy_gunu)][:3]}")
+    elif haberler and gelismeler:
         var = any(h.get("konu") == "Türkiye" for h in haberler)
-        if turkiye_durumu(gelismeler, oy_gunu) == "takvim":
-            # Yedek (14b): uyarı değil, bilgi; gece kontrolü ve haftalık rapor kaç hafta düştüğünü sayabilsin
-            print(f"Türkiye takvimi bu hafta yer {'buldu' if var else 'bulmadı'} (yedek).")
-        elif var:
-            print("Türkiye maddesi haftanın gelişmelerinde yer aldı (zorunlu; özette Türkiye haberi).")
+        if zorunlu:
+            print(f"Türkiye maddesi haftanın gelişmelerinde yer aldı (zorunlu; {deger['neden']}).")
+        else:
+            print(f"Türkiye maddesi bu hafta yer {'buldu' if var else 'bulmadı'} (yedek; {deger['neden']}).")
 
 
 def yz_yorum(girdi, gelismeler=None, vadeler=None, onceki=None):
@@ -903,10 +983,10 @@ def yz_yorum(girdi, gelismeler=None, vadeler=None, onceki=None):
             haber_tamam = not gelismeler or len(haberler) >= HABER_EN_AZ
             if not hatalar:
                 siyaset_var = not oy_gunu and bool(siyasi_maddeler(gelismeler))
-                # Kırpmada zorunlu maddeler korunur: Siyaset (varsa) ve Türkiye haberi (Rıdvan, 29 Kasım 2026 "A");
-                # yalnız takvim varsa Türkiye korunmaz (yedek; 30 Kasım ince ayar)
+                # Kırpmada zorunlu maddeler korunur: Siyaset (varsa) ve kayda değer Türkiye gelişmesi (İ+, Rıdvan,
+                # 30 Kasım 2026 15:09; modele giden bayrak); yedek Türkiye maddesi korunmaz
                 korunan = ((["Siyaset"] if siyaset_var else [])
-                           + (["Türkiye"] if turkiye_durumu(gelismeler, oy_gunu) == "haber" else []))
+                           + (["Türkiye"] if girdi.get("turkiye_maddesi_zorunlu") else []))
                 yorum["haberler"] = haber_kirp(haberler, korunan) if len(haberler) >= HABER_EN_AZ else []
                 son_saglam = yorum
                 if haber_tamam:
@@ -923,7 +1003,7 @@ def yz_yorum(girdi, gelismeler=None, vadeler=None, onceki=None):
                               f"{[m for _, m in siyasi_maddeler(gelismeler)][:3]}")
                     elif siyaset_var:
                         print("Siyasi gelişme yorumda yer aldı (haber maddesi ve vade metni).")
-                    _turkiye_uyar(yorum["haberler"], gelismeler, oy_gunu)
+                    _turkiye_uyar(yorum["haberler"], gelismeler, oy_gunu, girdi)
                     return degisim_temizle(yorum, onceki, vadeler)
             hatalar += haber_hatalari
         print(f"Uyarı: yorum kurallara uymadı ({tur + 1}. deneme): {hatalar}", file=sys.stderr)
@@ -937,7 +1017,7 @@ def yz_yorum(girdi, gelismeler=None, vadeler=None, onceki=None):
             son_saglam["haberler"] = []
         print(f"::warning::Haftanın gelişmeleri maddeleri kurallara uymadı ({hatalar}); "
               + ("geçerli maddelerle devam" if son_saglam["haberler"] else "sayfa bu hafta çıkmayacak"))
-        _turkiye_uyar(son_saglam["haberler"], gelismeler, oy_gunu)
+        _turkiye_uyar(son_saglam["haberler"], gelismeler, oy_gunu, girdi)
         return degisim_temizle(son_saglam, onceki, vadeler)
     raise RuntimeError(f"Yapay zekâ yorumu 3 denemede kurallara uymadı: {hatalar}")
 
