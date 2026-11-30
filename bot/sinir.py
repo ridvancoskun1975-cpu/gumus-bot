@@ -75,12 +75,18 @@ GUN_SINIRI = {
 # Sabah hikâyesi (#56; Rıdvan, 27 Kasım 2026: hikâyede gün boyu dünkü akşamın fiyatı kalıyordu): hafta içi sabah
 # Reels'i hikâyeye de gider ve 1 sayılır. bot/main.py → SABAH_HIKAYE ile aynı olmalı (test_sabah_hikaye.py denetler).
 SABAH_HIKAYE = True
+# Rehber günü ve ayın ilk iş günü sabah hikâyesine 5. yer (#56, 3. soru; Rıdvan henüz karar vermedi, varsayılan KAPALI).
+# Kapalı (A): o günler sabah hikâyesi düşer, gün 4. Açık: yalnız bu iki gün türünde, yalnız sabah hikâyesi için gün 5'e
+# çıkar; akşam özetinin hikâyesi yine düşer (akşam özeti 5. olarak hikâyesiz gider). Başka hiçbir içerik 5. olarak
+# gidemez, onay işaretiyle de 6'ya çıkılmaz (sabah_5e_izin, kontrol). Rıdvan sohbette açıkça seçmeden açma.
+SABAH_HIKAYE_5E_IZIN = False
 # Bir çalıştırmanın takipçiye gösterdiği içerik sayısı (gerçek sayı eserde yoksa ve bu çalıştırma için):
-# reels sabah Reels'i + sabah hikâyesi (SABAH_HIKAYE; 30 Kasım 2026'ya kadar hikâyesiz 1); post akşam özeti + hikâyesi; hafta / ay özet + hikâyesi; yorum kaydırmalı +
+# reels sabah Reels'i + sabah hikâyesi (SABAH_HIKAYE, #56; önce hikâyesiz 1); post akşam özeti + hikâyesi;
+# hafta / ay özet + hikâyesi; yorum kaydırmalı +
 # Reels (25 Ekim 2026'dan beri hikâyesiz; main.PAZAR_HIKAYE); bilgi rehber Reels'i + müzikli rehber hikâye videosu (60 sn'yi aşan bölümde 2 video olabilir);
 # kisa rehber arşivi Reels'i; kart; yasal kaydırmalı; hikaye elle rehber hikâyesi.
-TAHMIN = {"reels": 2 if SABAH_HIKAYE else 1, "post": 2, "hafta": 2, "ay": 2, "yorum": 2, "bilgi": 2, "kisa": 1, "kart": 1, "yasal": 1,
-          "hikaye": 1, "tanitim": 1}   # tanitim: bilgi sayfasının bir kezlik tanıtım Reels'i (hikâyesiz)
+TAHMIN = {"reels": 2 if SABAH_HIKAYE else 1, "post": 2, "hafta": 2, "ay": 2, "yorum": 2, "bilgi": 2, "kisa": 1,
+          "kart": 1, "yasal": 1, "hikaye": 1, "tanitim": 1}   # tanitim: bilgi sayfasının bir kezlik tanıtım Reels'i (hikâyesiz)
 # Günde bir kez giden türler (çift paylaşım kilidi). hikaye (elle, bölüm no ile) ve tanitim kapsam dışı.
 TEKIL = {"reels", "post", "hafta", "ay", "yorum", "bilgi", "kisa", "kart", "yasal"}
 # Hikâye kopyası düşerse kalan sayı (yalnız bu türlerde hikâye bir kopyadır ve bırakılabilir)
@@ -112,7 +118,10 @@ class SayilamadiHatasi(RuntimeError):
 # gününde sabah hikâyesi düşer, gün yine 4 (sabah Reels, rehber Reels + hikâye videosu, akşam özeti hikâyesiz):
 # sabah hikâyesi kalsaydı akşam özeti hikâyesiz de 5. olur ve onaysız DURURDU (taahhüt bozulurdu).
 # Arşiv Reels'i gününde sabah hikâyesi kalır, akşam hikâyesi düşer (2 + 1 + 1 = 4).
+# Gece yarısı kuralı burada da geçerli (bugun_paylasildi ile aynı): 00:00–05:00 arasında giden dünkü gecikmiş akşam
+# özeti günlük sayıya girer ama "bugünün akşam özeti gitti" sayılmaz; 20:00 için yine yer ayrılır.
 OGLE_TURLERI = ("bilgi", "ay", "kisa")
+BES_GUNLERI = ("bilgi", "ay")   # SABAH_HIKAYE_5E_IZIN yalnız rehber günü ve ayın ilk iş günü
 TAAHHUT_GUNLERI = range(0, 5)   # pazartesi–cuma: 20:00 akşam özeti
 
 
@@ -146,7 +155,8 @@ def sabah_rezervi(tur, simdi, sayilan):
     gun = simdi.astimezone(TR).date()
     if gun.weekday() not in TAAHHUT_GUNLERI:
         return 0, ""
-    gitmis = {x[3] for x in sayilan if x[2] in ("paylaşıldı", "yarım", "sürüyor")}
+    gunduz = not gece_mi(simdi)
+    gitmis = _bugun_gitmis(sayilan, gunduz)
     toplam_, parcalar = 0, []
     o_tur, o_sayi = ogle_plani(gun)
     if o_sayi and not (gitmis & set(OGLE_TURLERI)):
@@ -156,6 +166,30 @@ def sabah_rezervi(tur, simdi, sayilan):
         toplam_ += HIKAYESIZ["post"]
         parcalar.append(f"20:00 akşam özeti {HIKAYESIZ['post']}")
     return toplam_, ", ".join(parcalar)
+
+
+def _bugun_gitmis(sayilan, gunduz):
+    """Bugün giden (ya da süren) türler. Gündüz çalışan için 00:00–05:00 arasında gidenler sayılmaz: onlar dünün
+    gecikmiş işidir (bugun_paylasildi ile aynı gece yarısı kuralı; Ö1, #56 denetimi)."""
+    return {x[3] for x in sayilan
+            if x[2] in ("paylaşıldı", "yarım", "sürüyor") and not (gunduz and gece_mi(x[1]))}
+
+
+def sabah_5e_izin(tur, simdi, sayilan):
+    """SABAH_HIKAYE_5E_IZIN açıksa ve bugün rehber günü ya da ayın ilk iş günüyse 1, değilse 0.
+    reels: sabah hikâyesi 5. yer hesabıyla gidebilir. post: bugün sabah hikâyesi gerçekten gittiyse (sabah Reels'i
+    çalıştırması 2 saydı) akşam özeti 5. olarak YALNIZ hikâyesiz gidebilir. Başka tür bu yeri hiç kullanamaz."""
+    if not (SABAH_HIKAYE and SABAH_HIKAYE_5E_IZIN) or tur not in ("reels", "post"):
+        return 0
+    gun = simdi.astimezone(TR).date()
+    if gun.weekday() not in TAAHHUT_GUNLERI or ogle_plani(gun)[0] not in BES_GUNLERI:
+        return 0
+    if tur == "reels":
+        return 1
+    gunduz = not gece_mi(simdi)
+    sabah_hikayeli = any(x[3] == "reels" and x[2] in ("paylaşıldı", "yarım") and x[4] >= 2
+                         and not (gunduz and gece_mi(x[1])) for x in sayilan)
+    return 1 if sabah_hikayeli else 0
 
 
 def _zaman(s):
@@ -432,10 +466,22 @@ def kontrol(yayin, onay, tur, konu, simdi=None, cron=""):
         _cikti("tam")
         return 0
     rezerv, rezerv_ne = sabah_rezervi(tur, simdi, sayilan)
-    if n + plan + rezerv <= sinir:
+    ek = sabah_5e_izin(tur, simdi, sayilan)   # 0, ya da açık ayarda rehber/aylık günü sabah hikâyesinin 5. yeri
+    if n + plan <= sinir and n + plan + rezerv <= sinir + (ek if tur == "reels" else 0):
         print(f"Sınır tamam: bu çalıştırma {plan} içerik gösterecek, gün {n + plan} olacak"
-              + (f" (sonrası için ayrılan: {rezerv_ne})." if rezerv else "."))
+              + (f" (sonrası için ayrılan: {rezerv_ne})" if rezerv else "")
+              + (f"; sabah hikâyesine 5. yer (SABAH_HIKAYE_5E_IZIN), gün en çok {sinir + 1}" if ek and rezerv
+                 and n + plan + rezerv > sinir else "") + ".")
         _cikti("tam")
+        return 0
+    if tur == "post" and ek and n + HIKAYESIZ["post"] <= sinir + 1:
+        # Bugün sabah hikâyesi 5. yerle gitti (rehber günü / ayın ilk iş günü): akşam özeti 5. olarak yalnız hikâyesiz
+        # gider. Onay da hikâyeyi geri getirmez (6'ya çıkılmaz).
+        print(f"::notice::Günlük sınır: bugün sabah hikâyesine 5. yer verildi (SABAH_HIKAYE_5E_IZIN). Akşam özeti "
+              f"{n + HIKAYESIZ['post']}. içerik olarak gidiyor, hikâye BİLEREK gitmiyor (önce hikâye kopyası düşer). "
+              "Bu bir hata değil.")
+        _ozet(f"Günlük sınır: **akşam özeti** hikâyesiz gidiyor (sabah hikâyesine 5. yer; bugün {n}).")
+        _cikti("yok")
         return 0
     if rezerv and n + plan <= sinir and n + HIKAYESIZ[tur] <= sinir:
         # Sabah hikâyesi kendi başına sığıyor ama günün söz verilmiş paylaşımlarının yerini alırdı: onay olsa da düşer
