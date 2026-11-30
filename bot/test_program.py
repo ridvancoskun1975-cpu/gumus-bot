@@ -132,6 +132,14 @@ kontrol("akşam özeti: rehber günü ve ayın ilk iş günü hikâyesiz (günl�
         _oz["ek"] == ["rehber günü (çarşamba) ve ayın ilk iş günü hikâyesiz"], _oz)
 kontrol("akşam özeti: rehber hikâyesi kapalıyken yalnız ayın ilk iş günü",
         satir(a, "Günün özeti")["ek"] == ["ayın ilk iş günü hikâyesiz"], satir(a, "Günün özeti"))
+# Sabah hikâyesi (#56): sabah satırı da "Reels ve hikâye", aynı günlerde hikâyesiz (bot/sinir.py → sabah_rezervi)
+import main as _bot  # noqa: E402
+if "reels" in _bot.HIKAYE_TURLERI:
+    _an = datetime(2026, 10, 21, 9, 0, tzinfo=TR)
+    _sb = satir(prg.program(_an, kayitlar(_an.date()), _bot.HIKAYE_TURLERI, rehber_hikaye=True), "Güncel fiyat")
+    kontrol("sabah: Reels ve hikâye", "Reels ve hikâye" in _sb["ne"], _sb)
+    kontrol("sabah: rehber günü ve ayın ilk iş günü hikâyesiz",
+            _sb["ek"] == ["rehber günü (çarşamba) ve ayın ilk iş günü hikâyesiz"], _sb)
 kontrol("güncelleme saatleri", a["guncelleme"] == "Hafta içi ~10:00 ve ~20:00" and a["son_deger_saati"] == "~20:00")
 kontrol("ECB kullanım cümlesi", a["ecb"]["kullanim"] == "~10:00 değeri önceki iş gününün, ~20:00 değeri o günün kurunu kullanır")
 

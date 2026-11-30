@@ -416,7 +416,9 @@ def program(simdi=None, kayit_gunleri=(), hikaye_turleri=None, rehber_saati=(13,
             import kart
             if bugun < kart.KART_BASLANGIC:
                 ek = [f"ilki {tek_tarih(kart.KART_BASLANGIC)}"]
-        elif tur == "post" and tur in hikaye_turleri:
+        elif tur in ("post", "reels") and tur in hikaye_turleri:
+            # Sabah hikâyesi (#56) de aynı günlerde düşer (bot/sinir.py → sabah_rezervi): rehber ve aylık özet gününde
+            # sabah hikâyesi kalsaydı akşam özeti hikâyesiz de 5. olurdu.
             # Günlük sınır (bot/sinir.py; Rıdvan, 19 Ekim 2026): gün 4'ü aşacaksa akşam özetinin hikâye kopyası düşer.
             # Sayfa her gün hikâye gidiyormuş gibi yazmasın; Rıdvan, 21 Ekim 2026 ("1"): "bazı günler" yerine günleri
             # yaz. Günler ayarlardan gelir: rehber hikâyesi otomatik gidiyorsa rehber günü (Reels + hikâye video),
