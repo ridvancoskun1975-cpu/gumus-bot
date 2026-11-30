@@ -12,7 +12,11 @@
   ana sohbet seçer (varsayılan Opus · Yüksek; çok zor ya da çok önemli işte Ekstra yüksek; gerekirse Fable modelli genel ajan, kidemli-yazilimci tanımı değil); Rıdvan'a model ya da
   çaba önerilmez. Main'e yalnız ana sohbet alır, işi yapandan ayrı ikinci denetimden sonra. İçerik değişikliği önizleme
   ve Rıdvan'ın onayı olmadan yapılmaz; bir paylaşım çalışırken ve hedef saatten önceki 45 dakikada main'e alma yok (Öncelik kuralı); çalışan düzen (iş akışları, dış
-  tetik, yedek GitHub zamanlayıcıları, nöbetçiler) bozulmaz.
+  tetik, yedek GitHub zamanlayıcıları, nöbetçiler) bozulmaz. İstisna: 2027 kitap baskısını 28 Ara 12:17 "Kitap 2027
+  baskısı: yayına al" bulut görevi (ya da 31 Ara 12:17 "son kontrol"), üretenden ayrı ikinci denetimden sonra main'e alır
+  (Rıdvan 27 Kas 2026 08:1x "kotaya bak. sonra bulut görevi alsın"; 13:16 "1 ocak kitap otomatik çıksın"). Rıdvan kitap
+  için "dur"/"iptal" ya da düzeltme derse, hangi sohbette olursa olsun, sözü saatiyle gumus-kayit/rehber-paket.md →
+  "## 2027 baskısı" durum satırına yazılır (son an 31 Ara 12:00).
 - **Galeri (Rıdvan, 17 Ekim 2026: "Bana gönderdiğin her görsel ve videoyu aynı anda proje galerisine ekle."):**
   Rıdvan'a gönderilen her görsel ve video (önizleme, önce/sonra, deneme çıktısı dahil) aynı turda proje galerisine
   de eklenir: https://claude.ai/artifact/CFKCZroCrWfYDG8b1BgDzm (proje-galerisi becerisi; veri `ogeler`

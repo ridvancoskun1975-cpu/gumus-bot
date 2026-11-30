@@ -15,6 +15,10 @@ durumla karşılaştırır; uyuşmazlık hatadır. Yazım kuralları: `YAZIM.md`
   yorumlarında. `denetle ✓` = `rehber_pdf.py denetle` hatasız. Dosya o dalda yoksa ikisi de `—`.
 - **Instagram / baskı:** `bot/bilgi.py` takviminden; bölüm, Instagram tarihinden sonraki ilk 1 Ocak baskısına girer.
   Takvim değişirse bu sütunlar da değişir (denetim söyler).
+- **2027 baskısı:** bulut görevleri "Kitap 2027 baskısı: hazırla ve önizle" (21 Ara 2026 17:17), "…: yayına al" (28 Ara
+  12:17), "…: son kontrol" (31 Ara 12:17), "…: site kontrolü" (1 Oca 00:47). Kaynak 21 Ara ön denetim dalı olabilir.
+  Rıdvan cevap vermezse 1 Ocak'ta kendiliğinden yayımlanır (27 Kas 2026 13:16 "1 ocak kitap otomatik çıksın"); yalnız
+  açıkça "dur"/"iptal" derse çıkmaz (son an 31 Ara 12:00). Ortak defter: `gumus-kayit/rehber-paket.md` → "## 2027 baskısı".
 
 ## Bölümler
 

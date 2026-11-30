@@ -38,7 +38,12 @@ kontrol("yayımlanmamış bölüm girmez", 14 not in ilk)
 # Site kartı: baskı yokken yakında + geri sayım; tarih geçince tarihsiz; baskı varsa indirme
 y = rp.site_durumu(date(2026, 10, 19))
 kontrol("yakında, 74 gün", y["durum"] == "yakinda" and y["gun"] == 74 and y["tarih_metni"] == "1 Ocak 2027", str(y))
-g = rp.site_durumu(date(2027, 1, 5))
+_b = list(rp.BASKILAR)  # gerçek BASKILAR'dan bağımsız: 2027 baskısı eklenince de geçsin
+rp.BASKILAR[:] = []
+try:
+    g = rp.site_durumu(date(2027, 1, 5))
+finally:
+    rp.BASKILAR[:] = _b
 kontrol("tarih geçti, baskı yok: eski tarih görünmez", g["durum"] == "yakinda" and g["tarih_metni"] is None and g["gun"] is None)
 
 with tempfile.TemporaryDirectory() as d:
