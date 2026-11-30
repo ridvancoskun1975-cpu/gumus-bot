@@ -321,7 +321,7 @@ def siradaki_aylik(bugun, kayitlar):
 # ---------------------------------------------------------------- program
 
 def program(simdi=None, kayit_gunleri=(), hikaye_turleri=None, rehber_saati=(13, 45), rehber_hikaye=None,
-            yorum_reels=None, rehber_reels=None, pazar_hikaye=None, yorum_sesli=None, sabah_5e=None):
+            yorum_reels=None, rehber_reels=None, pazar_hikaye=None, yorum_sesli=None, fiyat_muaf=None):
     """Sayfa için hazır program.
 
     Döndürür: {"satirlar": [{"zaman", "ne", "ek": [satır, …]}], "guncelleme": "Hafta içi ~10:00 ve ~20:00",
@@ -352,10 +352,11 @@ def program(simdi=None, kayit_gunleri=(), hikaye_turleri=None, rehber_saati=(13,
         import main as bot
         # Rehber günü 16 Ekim 2026'dan beri kaydırmalı yerine sesli Reels (main.REHBER_REELS)
         rehber_reels = getattr(bot, "REHBER_REELS", False)
-    if sabah_5e is None:
+    if fiyat_muaf is None:
         import sinir
-        # #56, 3. soru: açıkken rehber günü ve ayın ilk iş günü sabah hikâyesi de gider (sinir.SABAH_HIKAYE_5E_IZIN)
-        sabah_5e = getattr(sinir, "SABAH_HIKAYE_5E_IZIN", False)
+        # #56b (Rıdvan, 30 Kasım 2026 15:58): rehber günü ve aylık özet günü sabah ve akşam fiyat hikâyeleri sınıra
+        # sayılmaz, ikisi de gider (sinir.FIYAT_HIKAYESI_MUAF). Kapalıyken 5'li düzen: akşam özeti o günler hikâyesiz.
+        fiyat_muaf = getattr(sinir, "FIYAT_HIKAYESI_MUAF", False)
     hikaye_turleri = set(hikaye_turleri) | ({"bilgi"} if rehber_hikaye else set())
 
     def ad(tur):
@@ -420,10 +421,11 @@ def program(simdi=None, kayit_gunleri=(), hikaye_turleri=None, rehber_saati=(13,
             import kart
             if bugun < kart.KART_BASLANGIC:
                 ek = [f"ilki {tek_tarih(kart.KART_BASLANGIC)}"]
-        elif tur in ("post", "reels") and tur in hikaye_turleri and not (tur == "reels" and sabah_5e):
-            # Sabah hikâyesi (#56) de aynı günlerde düşer (bot/sinir.py → sabah_rezervi): rehber ve aylık özet gününde
-            # sabah hikâyesi kalsaydı akşam özeti hikâyesiz de 5. olurdu. sinir.SABAH_HIKAYE_5E_IZIN açıkken o günler
-            # sabah hikâyesi 5. yerle gider: sabah satırına not yazılmaz (akşam satırındaki not kalır).
+        elif tur == "post" and tur in hikaye_turleri and not (fiyat_muaf and "reels" in hikaye_turleri):
+            # Sabah satırına not yazılmaz: sabah hikâyesi rehber ve aylık özet gününde de gider (#56; 5'li düzende 5. yerle,
+            # FIYAT_HIKAYESI_MUAF açıkken sınıra sayılmadan). Akşam satırı: muafiyet açıkken o günler akşam hikâyesi de
+            # gider, not yok (#56b); kapalıyken (5'li düzen) ya da sabah hikâyesi kapalıyken (muafiyet de işlemez)
+            # rehber günü ve ayın ilk iş günü hikâyesiz.
             # Günlük sınır (bot/sinir.py; Rıdvan, 19 Ekim 2026): gün 4'ü aşacaksa akşam özetinin hikâye kopyası düşer.
             # Sayfa her gün hikâye gidiyormuş gibi yazmasın; Rıdvan, 21 Ekim 2026 ("1"): "bazı günler" yerine günleri
             # yaz. Günler ayarlardan gelir: rehber hikâyesi otomatik gidiyorsa rehber günü (Reels + hikâye video),
