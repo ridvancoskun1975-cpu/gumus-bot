@@ -43,10 +43,14 @@ istiyorum. Kanunlara uyacak şekilde."; "Uluslararası siyaset dahil, Amerika"; 
 Türkiye maddesi (Rıdvan, 29 Kasım 2026 11:39, seçenek "A"; 29 Kasım yorumunda hiç Türkiye maddesi çıkmamıştı): 4 madde
 sınırı kalır, "Haftanın gelişmeleri" sayfasında her hafta bir "Türkiye" konulu madde zorunludur. O hafta Türkiye'de
 haber yoksa madde yaklaşan Türkiye takvimini anlatır (enflasyon açıklaması, TCMB toplantısı gibi; rakam ve tarih yok).
-Haber taraması "Türkiye" bölümünde önümüzdeki ~2 haftanın takvimini "Takvim:" satırlarıyla verir (turkiye_maddeleri);
-kaynaklı bir satır varsa modele "turkiye_maddesi_zorunlu": true gider (kural 14a). Kırpmada Türkiye maddesi (zorunlu
-siyasi maddeyle birlikte) korunur (haber_kirp). Yine çıkmazsa yalnız uyarı yazılır (turkiye_eksikleri); paylaşım durmaz,
-yeniden istek açılmaz (kredi). Bedeli kabul: her hafta başka bir haber maddesi düşer.
+Haber taraması "Türkiye" bölümünde önümüzdeki ~2 haftanın takvimini "Takvim:" satırlarıyla verir (turkiye_maddeleri).
+İnce ayar (Rıdvan, 30 Kasım 2026 14:35: "talep ve arz konusu çok önemli olursa ne olacak. buradaki kaybımız ne?"; 14:37
+"ince ayar örneği görelim"; Claude önerisi, önizlemede): Türkiye'de bu haftaya ait kaynaklı haber varsa (turkiye_durumu
+"haber") madde zorunludur: modele "turkiye_maddesi_zorunlu": true (kural 14a), kırpmada (zorunlu siyasi maddeyle
+birlikte) korunur, çıkmazsa yalnız uyarı (turkiye_eksikleri; paylaşım durmaz, yeniden istek yok). Yalnız takvim varsa
+("takvim") takvim yedektir: modele "turkiye_takvimi_yedek": true (kural 14b); model 4 yeri bu haftanın belirgin
+gelişmeleriyle doldurursa takvim girmez, bir madde zayıfsa ya da 3 maddede kaldıysa girer. Yedekte kırpmada korunmaz,
+uyarı yok; yalnız bilgi satırı ("Türkiye takvimi bu hafta yer buldu / yer bulmadı (yedek)") düşer, kaç hafta düştüğü sayılır.
 
 Yapay zekâ: Anthropic Claude API (ANTHROPIC_API_KEY), Claude Opus 5.5, "ekstra yüksek" (xhigh) çaba
 (14 Ekim 2026, Rıdvan'ın isteği). Haftada 2 çağrı + birkaç web araması. Yanıtlar akışla (streaming)
@@ -189,7 +193,7 @@ Kurallar (hepsine uy):
 8. Gram gümüşün TL fiyatı ons gümüş (dolar) ile dolar/TL'nin çarpımından gelir; hareketin onstan mı kurdan mı geldiğini ayırt etmeye çalış.
 9. Vadelere göre ağırlık: kısa vadede bu haftanın fiyat hareketi, haftanın gelişmeleri ve önümüzdeki haftanın takvimi; orta vadede son aylardaki eğilim, faiz beklentileri, kur ve arz-talep gibi yapısal etkenler.
 9a. Siyasi gelişmeler (ABD ve uluslararası siyaset, Türkiye'deki siyasi gelişmeler) özette geçiyorsa yorumda dikkate al: yalnız ons gümüşe, dolara ya da dolar/TL'ye olası etkisiyle, temkinli an. Türkiye'deki siyasi gelişmeleri yalnızca dolar/TL üzerinden gram fiyata olası etkisiyle yaz. Kişi ve parti adı yazma; kurum adı kullan ("ABD yönetimi", "hükümet", "Fed", "TCMB"). Hükümet, parti, siyasetçi ya da ülke hakkında görüş, övgü ya da eleştiri yazma; seçim sonucu tahmin etme; taraf tutma, olgusal ve tarafsız kal.
-9c. Girdide "siyasi_gelisme_var": true ise özette gerçek bir siyasi gelişme var demektir ve bunu yazmak ZORUNLUDUR: en az bir vadenin "durum" ya da "seyir" alanında o gelişmenin ons gümüşe, dolara ya da dolar/TL'ye olası etkisini kurum adıyla ve temkinli dille an (ağır basan yönü değiştirmek zorunda değilsin; etkisi küçükse küçük olduğunu söyle), ve "haberler" listesine o gelişmeyi anlatan bir madde koy ("Siyaset" konusuyla; Türkiye'deki siyasi gelişme "Türkiye" konusuyla, bu madde kural 14a'daki zorunlu Türkiye maddesi de sayılır). Gerekirse daha az önemli bir haber maddesini çıkar. Diğer bütün kurallar (9a, 3, 4, 5, 6) burada da geçerlidir.
+9c. Girdide "siyasi_gelisme_var": true ise özette gerçek bir siyasi gelişme var demektir ve bunu yazmak ZORUNLUDUR: en az bir vadenin "durum" ya da "seyir" alanında o gelişmenin ons gümüşe, dolara ya da dolar/TL'ye olası etkisini kurum adıyla ve temkinli dille an (ağır basan yönü değiştirmek zorunda değilsin; etkisi küçükse küçük olduğunu söyle), ve "haberler" listesine o gelişmeyi anlatan bir madde koy ("Siyaset" konusuyla; Türkiye'deki siyasi gelişme "Türkiye" konusuyla, bu madde kural 14a'daki Türkiye maddesi de sayılır). Gerekirse daha az önemli bir haber maddesini çıkar. Diğer bütün kurallar (9a, 3, 4, 5, 6) burada da geçerlidir.
 9b. Girdide "turkiye_oy_gunu": true ise bugün Türkiye'de oy verme günüdür: seçim, aday, parti, oy ya da sandıkla ilgili hiçbir şey yazma (yasal yayın yasağı); haberlerde de seçim maddesi seçme.
 10. Bir vade için fiyat kaydı yetersizse (veri_yeterli: false) bu, görselde ayrıca not olarak yazılır; "durum" alanında kayıtların kısa olduğunu tekrarlama. O vadeyi özetteki uzun dönem bağlam ve kur verisiyle, daha temkinli yaz.
 11. Her vade için ağır basan yönü seç: "yükseliş" ya da "düşüş". Yatay, nötr ya da belirsiz seçeneği yok; okur net bir değerlendirme görmeli. Yönü dayanaklardaki ağırlığa göre seç, keyfi seçme. Etkenler karışıksa biraz daha ağır basan tarafı seç ve gücünü "zayıf" yaz; gücü dürüstçe belirle ("zayıf", "orta", "belirgin"). Ağır basan yön bir değerlendirmedir: kesinlik, hedef ya da al-sat önerisi değildir.
@@ -206,8 +210,13 @@ Her vade için alanlar:
 - degisim: yalnız yön önceki yorumdakinden farklıysa değişikliğin nedeni, en fazla 14 kelime; değilse boş metin.
 
 Ayrıca "haberler" listesi (kaydırmalı gönderinin son sayfası "Haftanın gelişmeleri"):
-14. "haftanin_gelismeleri" özetinden bu haftanın gümüş için en önemli 3 ya da 4 gelişmesini seç; "turkiye_maddesi_zorunlu": true ise biri mutlaka "Türkiye" konulu maddedir (kural 14a); "siyasi_gelisme_var": true ise biri mutlaka siyasi gelişmedir (kural 9c). Her madde yalnızca olanı anlatır: yorum, tahmin, fiyata etki ya da değerlendirme yazma (onlar vade sayfalarında). Özette geçmeyen hiçbir şeyi yazma. Kurallar 3–7 burada da geçerli: kendi cümlelerin, alıntı yok, rakam ve tarih yok (gerekirse "beklentinin üzerinde", "geriledi" gibi yön bildir), emir ve abartı yok. Aynı konuyu iki kez yazma.
-14a. Girdide "turkiye_maddesi_zorunlu": true ise "haberler" listesinde bir (yalnız bir) "Türkiye" konulu madde ZORUNLUDUR. Özetin "Türkiye" bölümünde bu haftaya ait bir gelişme varsa (dolar/TL, TCMB, enflasyon verisi, kurla ilişkilendirilen siyasi gelişme) madde onu anlatır. Bu hafta Türkiye'de gelişme yoksa madde o bölümdeki "Takvim:" satırlarından yaklaşan Türkiye takvimini anlatır: neyin açıklanacağını ya da toplanacağını, zamanını rakam ve tarih yazmadan ("önümüzdeki hafta", "ay ortasında" gibi) söyle, ör. "Aylık enflasyon verisi önümüzdeki hafta açıklanacak." ya da "TCMB faiz kararını ay ortasında açıklayacak."; beklenti, tahmin ya da olası etki yazma. Yaklaşan Türkiye takvimi de "Türkiye" konusuyla yazılır, "Önümüzdeki hafta" konusuyla değil. Toplam yine 3 ya da 4 madde: gerekirse daha az önemli bir haber maddesini çıkar. "siyasi_gelisme_var": true ise siyasi madde de zorunludur, ikisi birlikte yer alır; Türkiye'deki siyasi gelişmeyi anlatan "Türkiye" maddesi ikisini birden karşılar. "turkiye_oy_gunu": true ise Türkiye maddesi seçimle ilgili olamaz (kural 9b); kur, TCMB ya da enflasyon olabilir. Kurallar 1, 3–7, 9a ve 15 bu maddede de geçerlidir.
+14. "haftanin_gelismeleri" özetinden bu haftanın gümüş için en önemli 3 ya da 4 gelişmesini seç; "turkiye_maddesi_zorunlu": true ise biri mutlaka "Türkiye" konulu maddedir (kural 14a), "turkiye_takvimi_yedek": true ise kural 14b'ye bak; "siyasi_gelisme_var": true ise biri mutlaka siyasi gelişmedir (kural 9c). Her madde yalnızca olanı anlatır: yorum, tahmin, fiyata etki ya da değerlendirme yazma (onlar vade sayfalarında). Özette geçmeyen hiçbir şeyi yazma. Kurallar 3–7 burada da geçerli: kendi cümlelerin, alıntı yok, rakam ve tarih yok (gerekirse "beklentinin üzerinde", "geriledi" gibi yön bildir), emir ve abartı yok. Aynı konuyu iki kez yazma.
+14a. Girdide "turkiye_maddesi_zorunlu": true ise özetin "Türkiye" bölümünde bu haftaya ait kaynaklı bir gelişme var (dolar/TL, TCMB kararı ya da açıklaması, enflasyon verisi, kurla ilişkilendirilen siyasi gelişme). "haberler" listesinde bu gelişmeyi anlatan bir (yalnız bir) "Türkiye" konulu madde ZORUNLUDUR. Toplam yine 3 ya da 4 madde: gerekirse daha az önemli bir haber maddesini çıkar. "siyasi_gelisme_var": true ise siyasi madde de zorunludur, ikisi birlikte yer alır; Türkiye'deki siyasi gelişmeyi anlatan "Türkiye" maddesi ikisini birden karşılar.
+14b. Girdide "turkiye_takvimi_yedek": true ise Türkiye'de bu hafta gelişme yok, yalnız yaklaşan takvim var ("Türkiye" bölümündeki "Takvim:" satırları). Takvim yedektir. Önce haftanın gümüş için en önemli gelişmelerini seç (zorunlu siyasi madde dahil):
+- Seçtiğin 4 maddenin hepsi belirginse takvimi yazma. Belirgin: bu hafta ons gümüşü, doları ya da gümüş talebini açıkça hareket ettiren gelişme; ör. gümüşün haftalık sert düşüşü ya da yükselişi ve nedeni, faiz beklentisini değiştiren Fed kararı ya da ABD verisi, hafta boyunca süren güçlü fon girişi ya da çıkışı, büyük bir arz kesintisi, zorunlu siyasi madde.
+- Seçtiklerinden biri zayıfsa ya da özetten yalnız 3 madde çıkarabildiysen takvimi "Türkiye" konusuyla yaz (zayıf maddenin yerine ya da 4. madde olarak). Zayıf: etkisi küçük, tek günlük ya da yan konu; ör. yalnız bir işlem gününe ait hareket, başka bir maddeyi tekrar eden bilgi, beklentiye yakın gelip fiyatı oynatmayan veri, gümüşle bağı dolaylı açıklama, genel takvim hatırlatması.
+- Takvim maddesi neyin açıklanacağını ya da toplanacağını söyler, zamanını rakam ve tarih yazmadan ("önümüzdeki hafta", "ay ortasında" gibi), ör. "Aylık enflasyon verisi önümüzdeki hafta açıklanacak." ya da "TCMB faiz kararını ay ortasında açıklayacak."; beklenti, tahmin ya da olası etki yazmaz. Konusu "Önümüzdeki hafta" değil "Türkiye"dir.
+14c. Türkiye maddesinde (14a ve 14b) kurallar 1, 3–7, 9a ve 15 de geçerlidir. "turkiye_oy_gunu": true ise Türkiye maddesi seçimle ilgili olamaz (kural 9b); kur, TCMB ya da enflasyon olabilir.
 15. Her madde: konu ("Gümüş", "Dolar ve faiz", "Talep ve arz", "Türkiye", "Siyaset", "Önümüzdeki hafta"; "Siyaset" ABD ve uluslararası siyasi gelişmeler içindir, Türkiye'deki gelişmeler ve yaklaşan Türkiye takvimi "Türkiye" konusuna), metin (tek cümle, en fazla 14 kelime) ve kaynak (özette o bilginin yanında "(kaynak: …)" içinde yazan alan adlarından biri, ör. "kitco.com"; yalnızca alan adı).
 16. Özet yoksa ("YOK — …") "haberler" boş liste olsun."""
 
@@ -546,8 +555,10 @@ def model_girdisi(seri, ecb, ist, bugun, kaynak_notu, gelismeler=None, kapanis=F
         **({"turkiye_oy_gunu": True} if oy_gunu_mu(bugun, gelismeler) else {}),
         # Rıdvan, 8–9 Kasım 2026: özette gerçek siyasi madde varsa model bunu yazmak zorunda (kural 9c); oy gününde değil
         **({"siyasi_gelisme_var": True} if siyasi_maddeler(gelismeler) and not oy_gunu_mu(bugun, gelismeler) else {}),
-        # Rıdvan, 29 Kasım 2026 "A": her hafta bir Türkiye maddesi; haber yoksa yaklaşan takvim (kural 14a)
-        **({"turkiye_maddesi_zorunlu": True} if turkiye_maddeleri(gelismeler, oy_gunu_mu(bugun, gelismeler)) else {}),
+        # Rıdvan, 29 Kasım 2026 "A" + 30 Kasım ince ayar: Türkiye haberi varsa madde zorunlu (14a), yalnız takvim
+        # varsa takvim yedek (14b)
+        **{"haber": {"turkiye_maddesi_zorunlu": True}, "takvim": {"turkiye_takvimi_yedek": True}}.get(
+            turkiye_durumu(gelismeler, oy_gunu_mu(bugun, gelismeler)), {}),
     }
 
 
@@ -746,10 +757,17 @@ def siyaset_eksikleri(yorum, haberler, gelismeler=None, oy_gunu=False, vadeler=N
     return eksik
 
 
+def turkiye_durumu(gelismeler, oy_gunu=False):
+    """"haber": özette bu haftaya ait kaynaklı Türkiye haberi var (madde zorunlu, 14a); "takvim": yalnız yaklaşan takvim
+    var (takvim yedek, 14b); None: Türkiye dayanağı yok."""
+    turler = {t for t, _ in turkiye_maddeleri(gelismeler, oy_gunu)}
+    return "haber" if "haber" in turler else "takvim" if "takvim" in turler else None
+
+
 def turkiye_eksikleri(haberler, gelismeler=None, oy_gunu=False):
-    """Zorunlu Türkiye maddesinin eksikleri (Rıdvan, 29 Kasım 2026 "A": her hafta bir "Türkiye" konulu madde; haber
-    yoksa yaklaşan Türkiye takvimi). Boşsa tamam ya da bu hafta haber sayfası yok. Yalnız uyarı içindir; paylaşımı
-    durdurmaz, yeniden istek açmaz (kredi; siyaset_eksikleri ile aynı yol)."""
+    """Türkiye maddesinin eksikleri (Rıdvan, 29 Kasım 2026 "A"; 30 Kasım ince ayar). Boşsa tamam, bu hafta haber
+    sayfası yok ya da yalnız takvim var (yedek: eksik sayılmaz, bilgi satırı _turkiye_uyar'da). Yalnız uyarı içindir;
+    paylaşımı durdurmaz, yeniden istek açmaz (kredi; siyaset_eksikleri ile aynı yol)."""
     if not gelismeler or not haberler:
         return []
     sayi = sum(1 for h in haberler if h.get("konu") == "Türkiye")
@@ -757,11 +775,12 @@ def turkiye_eksikleri(haberler, gelismeler=None, oy_gunu=False):
         return []
     if sayi > 1:
         return [f"haberler: {sayi} Türkiye konulu madde (bir tane olmalı)"]
-    dayanak = turkiye_maddeleri(gelismeler, oy_gunu)
-    if not dayanak:
+    durum = turkiye_durumu(gelismeler, oy_gunu)
+    if durum == "takvim":
+        return []
+    if durum is None:
         return ["haberler: Türkiye konulu madde yok (haber özetinde kaynaklı Türkiye haberi ya da takvimi bulunamadı)"]
-    turler = sorted({t for t, _ in dayanak})
-    return [f"haberler: Türkiye konulu madde yok (özette Türkiye {' ve '.join(turler)} satırı vardı)"]
+    return ["haberler: Türkiye konulu madde yok (özette bu haftaya ait Türkiye haberi vardı)"]
 
 
 def haber_kirp(haberler, oncelikli=None):
@@ -845,14 +864,19 @@ def _cagir(anahtar, mesajlar, vadeler=None):
 
 
 def _turkiye_uyar(haberler, gelismeler, oy_gunu):
-    """Türkiye maddesi eksikse yalnız uyarı (paylaşım durmaz, yeniden istek yok; gece kontrolü görür)."""
+    """Türkiye maddesi zorunluyken eksikse yalnız uyarı (paylaşım durmaz, yeniden istek yok; gece kontrolü görür);
+    takvim yedekse yalnız bilgi satırı."""
     eksik = turkiye_eksikleri(haberler, gelismeler, oy_gunu)
     if eksik:
         print(f"::warning::Türkiye maddesi haftanın gelişmelerinde eksik ({'; '.join(eksik)}); özetteki Türkiye satırları: "
               f"{[s for _, s in turkiye_maddeleri(gelismeler, oy_gunu)][:3]}")
     elif haberler:
-        tur = "takvim" if not any(t == "haber" for t, _ in turkiye_maddeleri(gelismeler, oy_gunu)) else "haber"
-        print(f"Türkiye maddesi haftanın gelişmelerinde yer aldı (özette Türkiye {tur} satırı).")
+        var = any(h.get("konu") == "Türkiye" for h in haberler)
+        if turkiye_durumu(gelismeler, oy_gunu) == "takvim":
+            # Yedek (14b): uyarı değil, bilgi; gece kontrolü ve haftalık rapor kaç hafta düştüğünü sayabilsin
+            print(f"Türkiye takvimi bu hafta yer {'buldu' if var else 'bulmadı'} (yedek).")
+        elif var:
+            print("Türkiye maddesi haftanın gelişmelerinde yer aldı (zorunlu; özette Türkiye haberi).")
 
 
 def yz_yorum(girdi, gelismeler=None, vadeler=None, onceki=None):
@@ -879,8 +903,10 @@ def yz_yorum(girdi, gelismeler=None, vadeler=None, onceki=None):
             haber_tamam = not gelismeler or len(haberler) >= HABER_EN_AZ
             if not hatalar:
                 siyaset_var = not oy_gunu and bool(siyasi_maddeler(gelismeler))
-                # Kırpmada zorunlu maddeler korunur: Siyaset (varsa) ve Türkiye (Rıdvan, 29 Kasım 2026 "A")
-                korunan = (["Siyaset"] if siyaset_var else []) + ["Türkiye"]
+                # Kırpmada zorunlu maddeler korunur: Siyaset (varsa) ve Türkiye haberi (Rıdvan, 29 Kasım 2026 "A");
+                # yalnız takvim varsa Türkiye korunmaz (yedek; 30 Kasım ince ayar)
+                korunan = ((["Siyaset"] if siyaset_var else [])
+                           + (["Türkiye"] if turkiye_durumu(gelismeler, oy_gunu) == "haber" else []))
                 yorum["haberler"] = haber_kirp(haberler, korunan) if len(haberler) >= HABER_EN_AZ else []
                 son_saglam = yorum
                 if haber_tamam:
