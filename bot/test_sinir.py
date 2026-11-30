@@ -32,7 +32,7 @@ calistirmalar = [{"id": i} for i in range(1, 11)]
 isler = {
     # dün 22:30 TR paylaşıldı → sayılmaz
     1: [is_("kontrol", "completed", "success"), is_("yayinla", "completed", "success", bit="2026-10-13T19:30:00Z")],
-    # bugün 00:10 TR (13 Ekim 21:10 UTC) sabah Reels'i gibi: eser yok, tür reels → 1
+    # bugün 00:10 TR (13 Ekim 21:10 UTC) sabah Reels'i gibi: eser yok, tür reels → 2 (sabah hikâyesiyle; #56)
     2: [is_("yayinla", "completed", "success", bit="2026-10-13T21:10:00Z")],
     # bugün 04:51 TR elle rehber hikâyesi: gerçek sayı eserde, 3 video → 3
     3: [is_("uret", "completed", "success"), is_("yayinla", "completed", "success", bit="2026-10-14T01:51:28Z")],
@@ -62,17 +62,18 @@ eserler = {
 say = sinir.paylasim_sayisi(calistirmalar, isler, SIMDI, 7, eserler)
 esit([x[0] for x in say], [2, 3, 9, 10, 6], "sayılan çalıştırmalar")
 esit([x[2] for x in say], ["paylaşıldı", "paylaşıldı", "yarım", "paylaşıldı", "sürüyor"], "durumlar")
-esit([x[4] for x in say], [1, 3, 1, 3, 2], "her çalıştırmanın gösterdiği içerik")
-esit(sinir.toplam(say), 10, "toplam")
+esit([x[4] for x in say], [2, 3, 1, 3, 2], "her çalıştırmanın gösterdiği içerik")
+esit(sinir.toplam(say), 11, "toplam")
 esit(len(sinir.paylasim_sayisi([], {}, SIMDI, 0)), 0, "boş gün")
 gy = {1: [is_("yayinla", "completed", "success", bit="2026-10-13T20:59:59Z")],   # 23:59:59 TR dün
       2: [is_("yayinla", "completed", "success", bit="2026-10-13T21:00:00Z")]}   # 00:00 TR bugün
 esit([x[0] for x in sinir.paylasim_sayisi([{"id": 1}, {"id": 2}], gy, SIMDI, 0)], [2], "gece yarısı")
 # eser okunamazsa (eski çalıştırma, tür bilinmiyor) güvenli taraf: 2 sayılır
 esit(sinir.paylasim_sayisi([{"id": 2}], {2: gy[2]}, SIMDI, 0)[0][4], 2, "tür bilinmiyorsa 2")
-# tahminler: sabah Reels'i hikâyesiz 1; akşam özeti, haftalık, aylık, rehber 2; pazar yorumu 2 (25 Ekim 2026'dan beri hikâyesiz)
+# tahminler: sabah Reels'i + sabah hikâyesi 2 (#56; önce hikâyesiz 1); akşam özeti, haftalık, aylık, rehber 2; pazar yorumu 2 (25 Ekim 2026'dan beri hikâyesiz)
 esit((sinir.TAHMIN["reels"], sinir.TAHMIN["post"], sinir.TAHMIN["bilgi"], sinir.TAHMIN["yorum"],
-      sinir.TAHMIN["kisa"]), (1, 2, 2, 2, 1), "tür tahminleri")
+      sinir.TAHMIN["kisa"]), (2, 2, 2, 2, 1), "tür tahminleri")
+esit(sinir.HIKAYESIZ["reels"], 1, "sabah hikâyesi düşerse sabah Reels'i 1")
 
 
 # ---------------------------------------------------------------- karar (GitHub okuması sahte)
@@ -104,11 +105,32 @@ def karar(sayici, yayin, onay, tur="bilgi"):
     return kod, cikti.get("hikaye")
 
 
+def _karar_say(yayin, onay, tur):
+    """karar() gibi, ama sinir.say önceden ayarlanmış."""
+    import os
+    import tempfile
+    with tempfile.NamedTemporaryFile("w+", delete=False) as f:
+        yol = f.name
+    os.environ["GITHUB_OUTPUT"] = yol
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            kod = sinir.kontrol(yayin, onay, tur, "", simdi=SIMDI)
+        cikti = dict(x.split("=", 1) for x in open(yol, encoding="utf-8").read().split())
+    finally:
+        os.environ.pop("GITHUB_OUTPUT", None)
+        os.unlink(yol)
+    return kod, cikti.get("hikaye")
+
+
 asil_say, asil_gun = sinir.say, sinir.GUN_SINIRI
 sinir.GUN_SINIRI = {}   # sınamalar gerçek gün istisnalarından bağımsız
+asil_ogle = sinir.ogle_plani
+sinir.ogle_plani = lambda gun: (None, 0)   # 14:00 dilimi boş (olağan gün); takvimli günler aşağıda ayrıca
 # tür, bugün gösterilen, yayın, onay → (0 devam / 1 dur, hikâye tam / yok)
 for tur, n, yayin, onay, bek in [
-    ("reels", 0, True, False, (0, "tam")),     # sabah Reels'i
+    ("reels", 0, True, False, (0, "tam")),     # sabah Reels'i + hikâyesi: 0 + 2 + akşam için 1 ayrılır = 3
+    ("reels", 2, True, False, (0, "yok")),     # 2 + 2 + akşam 1 = 5 → sabah hikâyesi düşer (Reels gider)
+    ("reels", 2, True, True, (0, "yok")),      # onay akşam özetinin yerini almaya izin değildir
     ("bilgi", 1, True, False, (0, "tam")),     # rehber: 1 + 2 = 3
     ("post", 3, True, False, (0, "yok")),      # rehber günü akşamı: 3 + 2 = 5 → hikâyesiz 4
     ("post", 1, True, False, (0, "tam")),      # olağan akşam: 1 + 2 = 3
@@ -137,17 +159,25 @@ gunler = {
     "aylık özet günü": ["reels", "ay", "post"], "cumartesi": ["hafta"], "pazar": ["yorum"],
     "arşiv Reels'i günü": ["reels", "kisa", "post"],
 }
+ogleler = {"rehber günü (çarşamba)": ("bilgi", 2), "aylık özet günü": ("ay", 2), "arşiv Reels'i günü": ("kisa", 1)}
 for ad, sira in gunler.items():
     gosterilen = 0
+    sinir.ogle_plani = lambda gun, _o=ogleler.get(ad, (None, 0)): _o
     for tur in sira:
-        kod, hk = karar(sahte(gosterilen), True, False, tur)
+        # Ayrılan yer için önceki dilimler sayımda türüyle görünür (sahte() "hikaye" yazar)
+        sinir.say = lambda simdi=None, _g=gosterilen, _s=sira[:sira.index(tur)], **kw: (
+            [(i, SIMDI, "paylaşıldı", t, 0) for i, t in enumerate(_s)] + [(99, SIMDI, "paylaşıldı", "hikaye", _g)])
+        kod, hk = _karar_say(True, False, tur)
         esit(kod, 0, f"{ad}: {tur} onaysız gider")
         gosterilen += sinir.HIKAYESIZ[tur] if hk == "yok" else sinir.TAHMIN[tur]
     esit(gosterilen <= 4, True, f"{ad}: {gosterilen} ≤ 4")
+    esit("post" in sira and gosterilen >= 1, "post" in sira, f"{ad}: akşam özeti (taahhüt) gidiyor")
+sinir.ogle_plani = lambda gun: (None, 0)
 # gün istisnası: Rıdvan o gün için 5'e izin verdiyse 5. geçer, 6. durur; ertesi gün yine 4
 sinir.GUN_SINIRI = {"2026-10-14": 5}
-esit(karar(sahte(4), True, False, "reels"), (0, "tam"), "istisna günü 5. geçer")
-esit(karar(sahte(5), True, False, "reels"), (1, "tam"), "istisna günü 6. durur")
+esit(karar(sahte(4), True, False, "kisa"), (0, "tam"), "istisna günü 5. geçer")
+esit(karar(sahte(5), True, False, "kisa"), (1, "tam"), "istisna günü 6. durur")
+esit(karar(sahte(4), True, False, "reels"), (0, "yok"), "istisna günü sabah Reels'i 5. olarak hikâyesiz geçer")
 esit(sinir.bugunun_siniri(datetime(2026, 10, 15).date()), 4, "ertesi gün 4")
 # ---------------------------------------------------------------- çift paylaşım kilidi (Rıdvan, 3 Kasım 2026)
 # "çift paylaşım da olmasın lütfen": bu tür bugün paylaşıldıysa yedek cron, nöbetçi ya da geç gelen zamanlı

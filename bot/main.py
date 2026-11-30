@@ -1206,8 +1206,17 @@ def hashtag_sec(tur, tarih=None):
         return HASHTAG_HAFTA[hafta_no % 2]
     return HASHTAG_POST if tur == "post" else HASHTAG_REELS
 
+# Sabah hikâyesi (#56; Rıdvan, 27 Kasım 2026 14:57: "Adam sabah bakıyor 71 lira. Akşamdan kalan reals 67 lira. Çünkü
+# sabah reals çıkmıyor. Sanırım sabah reals çıkması gerekiyor."): hafta içi sabah Reels'i paylaşılınca aynı video
+# hikâyeye de gider (akşam özetiyle aynı yol: hikaye_paylas, _hikaye_izinli); hikâyede gün boyu dünkü akşamın fiyatı
+# kalmasın. Günlük sınırda 1 sayılır; gün 4'ü aşacaksa ya da günün söz verilmiş paylaşımlarına (14:00 rehber / aylık
+# özet / arşiv, 20:00 akşam özeti) yer kalmayacaksa bu hikâye düşer (bot/sinir.py → SABAH_HIKAYE, sabah_rezervi; iki
+# ayar aynı olmalı, bot/test_sabah_hikaye.py denetler). Sabah Reels'i yalnız müzikli: yapay zekâ etiketi gerekmez.
+# False: kapalı.
+SABAH_HIKAYE = True
+
 # Bu türler Reels'in yanında hikâyeye de paylaşılır (aynı video, 9:16).
-HIKAYE_TURLERI = {"post", "hafta", "ay"}
+HIKAYE_TURLERI = {"post", "hafta", "ay"} | ({"reels"} if SABAH_HIKAYE else set())
 
 
 # 20:00 özetinin açıklamasında güne göre dönen soru (yorum almak için). Yön tahmini, al/sat

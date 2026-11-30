@@ -69,7 +69,13 @@ esit((n, h), (1, 0), "hikaye=yok: yalnız Reels, hikâye yok")
 esit("BİLEREK" in cikti and "hata değil" in cikti, True, "günlükte bilerek atlandığı yazar (gece kontrolü yanlış alarm vermesin)")
 
 reels = {"tur": "reels", "dosya": "reels.mp4", "aciklama": "a"}
-esit(calistir(reels, None)[:2], (1, 0), "sabah Reels'i hikâyesiz: 1")
+if main.SABAH_HIKAYE:   # #56, Rıdvan 27 Kasım 2026: sabah Reels'i hikâyeye de gider
+    esit(calistir(reels, None)[:2], (2, 1), "sabah Reels'i + sabah hikâyesi = 2")
+    n, h, cikti = calistir(reels, "yok")
+    esit((n, h), (1, 0), "sabah hikaye=yok: yalnız Reels")
+    esit("BİLEREK" in cikti, True, "sabah hikâyesi düşünce günlükte bilerek yazar")
+else:
+    esit(calistir(reels, None)[:2], (1, 0), "sabah Reels'i hikâyesiz: 1")
 
 bilgi = {"tur": "bilgi", "konu": 8, "dosya": "bilgi8.mp4", "aciklama": "a", "hikayeler": ["k1.png"],
          "hikaye_videolari": ["h1.mp4"]}
