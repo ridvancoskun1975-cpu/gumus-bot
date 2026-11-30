@@ -35,7 +35,7 @@
     sohbette açıkça "onayla" / "gitsin" demeden **kullanma**. Bir paylaşımın onayı yalnızca o paylaşım içindir.
   - Paylaşım yapan bir çalıştırmayı elle başlatmadan önce bugünkü sayıyı söyle; o paylaşım akşamki zamanlı
     paylaşımları 5.'ye itecekse bunu da söyle.
-  - İstisna (#56; Rıdvan 30 Kasım 2026 14:32: "3- b"): rehber günü (çarşamba) ve ayın ilk iş günü gün 5 olabilir; bu
+  - İstisna (#56; Rıdvan 30 Kasım 2026 14:32: "3- b"): rehber günü (çarşamba) ve aylık özet günü (ayın rehbersiz ilk iş günü) gün 5 olabilir; bu
     5. yer yalnız sabah hikâyesi içindir (`bot/sinir.py` → `SABAH_HIKAYE_5E_IZIN`). Akşam özeti o günlerde hikâyesiz
     gider; başka hiçbir içerik bu yeri onaysız kullanamaz. Hafta içi sabah Reels'i hikâyeye de kopyalanır (#56; Rıdvan 30 Kasım 2026
     14:32 "1- ön izleme uygun"); dünkü akşam hikâyesini silmek bizim Instagram girişimizle (Instagram Login) mümkün
@@ -159,7 +159,7 @@
   biraz azaltmamız gerekiyor"; pazar dışındaki önerileri onayladı): çarşamba/cuma kartları kaldırıldı (kod duruyor),
   rehber haftada 1 çarşamba, arşiv Reels'i haftalık sıraya girdi, pazar kaydırmalı + Reels olduğu gibi kaldı.
   Yeni bir rutin paylaşım ya da hikâye eklemeyi önermeden önce olağan haftanın gün gün sayısını (README → "Günlük
-  sınır") göster; hiçbir gün 4'ü aşmamalı.
+  sınır") göster; hiçbir gün 4'ü aşmamalı (#56 sabah hikâyesi istisnası hariç).
 - Rehber günü (14–19 Ekim 2026 her iş günü; sonra haftada 1, çarşamba ~14:00 — 20–21 Ekim Rıdvan'ın 19 Ekim kararıyla kalktı, #7 28 Ekim, #8 4 Kasım) akışa kaydırmalı gönderinin yerine bölümün tamamını kare kare okuyan (Rıdvan, 17 Ekim 2026: "Tabii ki tamamının okunması gerekiyor"; okumayı ona sormadan kısaltma) kadın sesli Reels gider,
   hikâyeye müzikli rehber videosu; cumartesi kısa Reels'i kaldırıldı (Rıdvan, 16 Ekim 2026 23:4x: "Kaydırmalı rehber
   kimse bakmaz"; `bot/main.py` → `REHBER_REELS`). Ses **Sulafat** (Rıdvan, 16 Ekim 2026, 3 önizlemeden seçti; README →
