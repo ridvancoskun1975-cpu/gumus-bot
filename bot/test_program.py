@@ -134,12 +134,30 @@ kontrol("akşam özeti: rehber hikâyesi kapalıyken yalnız ayın ilk iş gün�
         satir(a, "Günün özeti")["ek"] == ["ayın ilk iş günü hikâyesiz"], satir(a, "Günün özeti"))
 # Sabah hikâyesi (#56): sabah satırı da "Reels ve hikâye", aynı günlerde hikâyesiz (bot/sinir.py → sabah_rezervi)
 import main as _bot  # noqa: E402
+import sinir as _sinir  # noqa: E402
 if "reels" in _bot.HIKAYE_TURLERI:
     _an = datetime(2026, 10, 21, 9, 0, tzinfo=TR)
-    _sb = satir(prg.program(_an, kayitlar(_an.date()), _bot.HIKAYE_TURLERI, rehber_hikaye=True), "Güncel fiyat")
-    kontrol("sabah: Reels ve hikâye", "Reels ve hikâye" in _sb["ne"], _sb)
-    kontrol("sabah: rehber günü ve ayın ilk iş günü hikâyesiz",
+
+    def _sabah_akşam(**k):
+        _pr = prg.program(_an, kayitlar(_an.date()), _bot.HIKAYE_TURLERI, rehber_hikaye=True, **k)
+        return satir(_pr, "Güncel fiyat"), satir(_pr, "Günün özeti")
+
+    # Kapalı (A, varsayılan): sabah satırı notlu
+    _sb, _ak = _sabah_akşam(sabah_5e=False)
+    kontrol("sabah: Reels ve hikâye", _sb["ne"] == "Güncel fiyat (Reels ve hikâye)", _sb)
+    kontrol("sabah (5. yer kapalı): rehber günü ve ayın ilk iş günü hikâyesiz",
             _sb["ek"] == ["rehber günü (çarşamba) ve ayın ilk iş günü hikâyesiz"], _sb)
+    # Açık (B): sabah satırında not yok, akşam satırındaki not kalır
+    _sb_b, _ak_b = _sabah_akşam(sabah_5e=True)
+    kontrol("sabah (5. yer açık): not yok", _sb_b == {**_sb, "ek": []}, _sb_b)
+    kontrol("akşam satırı iki hâlde aynı", _ak_b == _ak and _ak["ek"] == ["rehber günü (çarşamba) ve ayın ilk iş günü hikâyesiz"],
+            (_ak, _ak_b))
+    # Ayar verilmezse sinir.SABAH_HIKAYE_5E_IZIN okunur
+    kontrol("varsayılan sinir ayarından", _sabah_akşam()[0] == (_sb_b if _sinir.SABAH_HIKAYE_5E_IZIN else _sb))
+    _eski5 = _sinir.SABAH_HIKAYE_5E_IZIN
+    _sinir.SABAH_HIKAYE_5E_IZIN = not _eski5
+    kontrol("sinir ayarı değişince site sabah satırı uyar", _sabah_akşam()[0] == (_sb_b if _sinir.SABAH_HIKAYE_5E_IZIN else _sb))
+    _sinir.SABAH_HIKAYE_5E_IZIN = _eski5
 kontrol("güncelleme saatleri", a["guncelleme"] == "Hafta içi ~10:00 ve ~20:00" and a["son_deger_saati"] == "~20:00")
 kontrol("ECB kullanım cümlesi", a["ecb"]["kullanim"] == "~10:00 değeri önceki iş gününün, ~20:00 değeri o günün kurunu kullanır")
 
