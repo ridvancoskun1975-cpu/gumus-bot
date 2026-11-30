@@ -102,6 +102,12 @@
 - Pazar yorumunun orta vade geçmişini MetalCharts Starter verir (17 Ekim 2026); Ocak 2027'de iptal (11 Ocak
   hatırlatması), sonra kendi kayıtlarımız. Pazar yorumu önizlemesini Rıdvan'a gerçek veriyle üret (deneme, ornek
   işaretsiz): örnek veride orta vade boş görünür. (Yalnız kısa ve orta vade kuralı aşağıda.)
+- **Para tutarları yazıyla okunur** (#57; Rıdvan 29 Kas 2026 11:30 "\"yetmiş bir lira kırk dört kuruş\" … Bu format
+  İyi"; 30 Kas 19:28 dolar da yazıyla "A"; 23:07 ses örneğine "b uygun"; `ses.para_oku`, `DOLAR_YAZIYLA`): lira/₺/TL
+  ve dolar/$ tutarları seslendirmeden önce yazıya çevrilir (kuruş/sent 00 ise yalnız "… lira"/"… dolar"; aralık
+  "… ile …"); kur (4 ondalık), yüzde, birimsiz sayı ve ekli biçimler ("liradan", "dolara") değişmez. Pazar, rehber
+  ve rehber arşivi Reels'inin okumasına uygulanır. Herhangi bir hatası seslendirmeyi müzikli yedeğe düşürür;
+  kaldırma. Okunuş değişecekse önce önizleme ve onay.
 - Bütün seslendirmeler 1,5 kat hızlı (`ses.HIZ`) ve sesli Reels'te hareketli "Sesi açın" rozeti var (Rıdvan,
   17 Ekim 2026); hız ya da rozet değişecekse önce önizleme ve onay. Sesli rehber Reels'inde ayrıca ilk 2,5 sn ekran
   kararır ve rozet ortada büyük çıkar (Rıdvan, 19 Ekim 2026 "onaylıyorum uygula": üstteki rozet masaüstü akışında
