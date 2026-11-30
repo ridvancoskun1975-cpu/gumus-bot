@@ -419,4 +419,118 @@ finally:
     else:
         os.environ["ANTHROPIC_API_KEY"] = eski_anahtar
 
+# 8) Türkiye maddesi zorunlu (Rıdvan, 29 Kasım 2026 11:39 "A"; 29 Kasım yorumunda hiç Türkiye maddesi çıkmamıştı): 4 madde
+#    sınırı kalır, her hafta bir "Türkiye" konulu madde; o hafta Türkiye haberi yoksa yaklaşan Türkiye takvimi (rakam ve tarih
+#    yok). Kırpmada (Siyaset maddesiyle birlikte) korunur; eksikse yalnız uyarı (paylaşım durmaz, yeniden istek yok).
+istek = yorum._arastirma_istegi(date(2026, 11, 29))
+tr_bolum = istek.split("## 4. Türkiye", 1)[1].split("## 5.", 1)[0]
+kontrol("önümüzdeki iki haftanın Türkiye takvimi" in tr_bolum and "Takvim:" in tr_bolum and "Takvim: bulunamadı" in tr_bolum
+        and "TÜİK enflasyon" in tr_bolum and "TCMB faiz toplantısı" in tr_bolum and "Bu hafta: bulunamadı" in tr_bolum,
+        "haber taraması Türkiye bölümünde ~2 haftalık takvimi kaynaklı ister, yoksa 'bulunamadı'")
+kontrol('"turkiye_maddesi_zorunlu": true' in yorum.SISTEM and "14a." in yorum.SISTEM and "kural 14a" in yorum.SISTEM
+        and "rakam ve tarih yazmadan" in yorum.SISTEM and "seçimle ilgili olamaz" in yorum.SISTEM,
+        "istemde Türkiye kuralı (14a): zorunluluk, takvim rakamsız ve tarihsiz, oy günü sınırı")
+ORN = yorum.ORNEK_GELISMELER
+TR_HABER = "## 4. Türkiye\nDolar/TL hafta boyunca kademeli yükselişini sürdürdü (16.10). (kaynak: ornek-ajans.com)"
+assert TR_HABER in ORN["metin"]
+TAKVIM = ("## 4. Türkiye\nBu hafta: bulunamadı.\n"
+          "Takvim: TÜİK kasım ayı enflasyon verisini 3.12'de açıklayacak. (kaynak: aa.com.tr)\n"
+          "- Takvim: TCMB Para Politikası Kurulu 11.12'de toplanacak; Meclis bütçe görüşmeleri sürüyor. (kaynak: tcmb.gov.tr)")
+GT = {**ORN, "metin": ORN["metin"].replace(TR_HABER, TAKVIM),
+      "kaynaklar": ORN["kaynaklar"] + [{"url": "https://www.aa.com.tr/x", "baslik": "AA", "alan": "aa.com.tr"},
+                                       {"url": "https://www.tcmb.gov.tr/y", "baslik": "TCMB", "alan": "tcmb.gov.tr"}]}
+tm = yorum.turkiye_maddeleri(GT)
+kontrol([t for t, _ in tm] == ["takvim", "takvim"] and tm[1][1].startswith("Takvim: TCMB"),
+        "takvim satırları ('Takvim:', madde imli de) sayılır, 'bulunamadı' satırı sayılmaz")
+kontrol(yorum.siyasi_maddeler(GT) == [], "takvim satırındaki siyasi söz (Meclis) siyasi madde sayılmaz")
+kontrol([t for t, _ in yorum.turkiye_maddeleri(ORN)] == ["haber"], "bu haftanın Türkiye satırı haber sayılır")
+G_bos = {**ORN, "metin": ORN["metin"].replace(TR_HABER, "## 4. Türkiye\nBu hafta: bulunamadı.\nTakvim: bulunamadı.")}
+G_kaynaksiz = {**ORN, "metin": ORN["metin"].replace(TR_HABER, "## 4. Türkiye\nTakvim: TCMB toplantısı ay ortasında.")}
+kontrol(yorum.turkiye_maddeleri(G_bos) == [] and yorum.turkiye_maddeleri(G_kaynaksiz) == []
+        and yorum.turkiye_maddeleri(None) == [], "bulunamadı ve kaynaksız satır Türkiye dayanağı sayılmaz")
+G_oy = {**ORN, "metin": ORN["metin"].replace(TR_HABER, "## 4. Türkiye\nSeçim öncesi kur dalgalandı (16.10). (kaynak: ornek-ajans.com)\n"
+                                              "Takvim: TCMB faiz kararını ay ortasında açıklayacak. (kaynak: ornek-ajans.com)")}
+kontrol([t for t, _ in yorum.turkiye_maddeleri(G_oy, oy_gunu=True)] == ["takvim"]
+        and len(yorum.turkiye_maddeleri(G_oy)) == 2, "oy gününde seçimle ilgili Türkiye satırı dayanak sayılmaz, kur/TCMB sayılır")
+# bayrak
+kontrol(_mg(GT).get("turkiye_maddesi_zorunlu") is True and _mg(ORN).get("turkiye_maddesi_zorunlu") is True
+        and "turkiye_maddesi_zorunlu" not in _mg(G_bos) and "turkiye_maddesi_zorunlu" not in _mg(None),
+        "modele Türkiye bayrağı yalnız kaynaklı Türkiye haberi ya da takvimi varken gider")
+G_oy_yalniz = {**ORN, "metin": ORN["metin"].replace(TR_HABER, "## 4. Türkiye\nSeçim öncesi kur dalgalandı (16.10). (kaynak: ornek-ajans.com)")}
+kontrol("turkiye_maddesi_zorunlu" not in _mg({**G_oy_yalniz, "oy_gunu": True}) and _mg({**G_oy, "oy_gunu": True}).get("turkiye_maddesi_zorunlu"),
+        "oy gününde yalnız seçim satırı varsa bayrak yok; TCMB takvimi varsa var")
+# denetim: takvim maddesi kurallardan geçer; rakam ve tarih yasak
+TR_T = {"konu": "Türkiye", "metin": "Kasım enflasyon verisi önümüzdeki hafta açıklanacak; TCMB'nin yılın son faiz kararı ay ortasında.",
+        "kaynak": "tcmb.gov.tr"}
+h4 = copy.deepcopy(HB[:3]) + [TR_T]
+h, g = yorum.haberler_ayikla(h4, GT)
+kontrol(h == [] and g[3]["baslik"] == "TÜRKİYE" and len(TR_T["metin"].split()) <= yorum.HABER_SINIRI,
+        "takvim maddesi (rakamsız, tarihsiz, en çok 14 kelime) denetimden geçer, başlığı TÜRKİYE")
+kontrol(any("rakam" in x for x in yorum.haberler_ayikla([{**TR_T, "metin": "Kasım enflasyon verisi 3 Aralık'ta açıklanacak."}], GT)[0]),
+        "takvim maddesinde tarih (rakam) reddedilir")
+kontrol(any("oy verme" in x for x in yorum.haberler_ayikla(
+        [{"konu": "Türkiye", "metin": "Seçim öncesi kur dalgalandı.", "kaynak": "ornek-ajans.com"}], G_oy, oy_gunu=True)[0]),
+        "oy gününde seçimle ilgili Türkiye maddesi reddedilir")
+# eksikler
+kontrol(yorum.turkiye_eksikleri(h4, GT) == [] and yorum.turkiye_eksikleri(HB, None) == [] and yorum.turkiye_eksikleri([], GT) == [],
+        "Türkiye maddesi varken, özet ya da haber sayfası yokken eksik yok")
+e = yorum.turkiye_eksikleri(HB, GT)
+kontrol(len(e) == 1 and "Türkiye konulu madde yok" in e[0] and "takvim" in e[0], "Türkiye maddesi yoksa eksik (özette takvim vardı)")
+kontrol("bulunamadı" in yorum.turkiye_eksikleri(HB, G_bos)[0], "özette dayanak yoksa da uyarı (her hafta zorunlu), nedeniyle")
+kontrol("bir tane olmalı" in yorum.turkiye_eksikleri(HB[:2] + [TR_T, {**TR_T, "metin": "Dolar/TL haftayı yükselişle kapattı."}], GT)[0],
+        "iki Türkiye maddesi uyarılır")
+# kırpma: Türkiye korunur, Siyaset ile birlikte de
+SIY = {"konu": "Siyaset", "metin": "ABD yönetimi yeni gümrük vergilerini açıkladı.", "kaynak": "ornek-ajans.com"}
+konular = lambda hs: [h["konu"] for h in hs]
+kontrol(konular(yorum.haber_kirp(HB + [TR_T], ["Türkiye"])) == ["Gümüş", "Dolar ve faiz", "Talep ve arz", "Türkiye"],
+        "5. sıradaki Türkiye maddesi kırpmada korunur")
+kontrol(konular(yorum.haber_kirp(HB + [SIY, TR_T], ["Siyaset", "Türkiye"])) == ["Gümüş", "Dolar ve faiz", "Siyaset", "Türkiye"],
+        "Siyaset ve Türkiye birlikte korunur (6 maddeden)")
+kontrol(konular(yorum.haber_kirp(HB[:3] + [TR_T, SIY], ["Siyaset", "Türkiye"])) == ["Gümüş", "Dolar ve faiz", "Türkiye", "Siyaset"],
+        "ilk 4'teki Türkiye maddesi Siyaset için çıkarılmaz")
+kontrol(yorum.haber_kirp(HB, ["Siyaset", "Türkiye"]) == HB and konular(yorum.haber_kirp(HB + [SIY], "Siyaset"))[-1] == "Siyaset",
+        "4 maddede kırpma yok; tek konu (eski çağrı) hâlâ çalışır")
+# yz_yorum: eksikse yalnız uyarı, tek istek; 5. sıradaki Türkiye korunur; siyasi + Türkiye birlikte; oy günü
+os.environ["ANTHROPIC_API_KEY"] = "sahte"
+try:
+    def _calistir(haberler, girdi, gel, yz_=None):
+        cagri.clear()
+        global yanit
+        yanit = {**copy.deepcopy(yz_ or yorum.ORNEK_YORUM), "haberler": haberler}
+        yorum._cagir = lambda *a, **k: (cagri.append(1), (_json.dumps(yanit, ensure_ascii=False), {"usage": {}}))[1]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            son = yorum.yz_yorum(girdi, gel)
+        return son, out.getvalue()
+    sonuc, out = _calistir(copy.deepcopy(HB), {"turkiye_maddesi_zorunlu": True}, GT)
+    kontrol(len(cagri) == 1 and "::warning::Türkiye maddesi haftanın gelişmelerinde eksik" in out and len(sonuc["haberler"]) == 4,
+            "Türkiye maddesi yoksa yalnız uyarı, yeniden istek yok, yorum ve sayfa çıkar")
+    sonuc, out = _calistir(copy.deepcopy(HB) + [TR_T], {"turkiye_maddesi_zorunlu": True}, GT)
+    kontrol(len(cagri) == 1 and "::warning::Türkiye" not in out and "Türkiye maddesi haftanın gelişmelerinde yer aldı" in out
+            and konular(sonuc["haberler"]) == ["Gümüş", "Dolar ve faiz", "Talep ve arz", "Türkiye"],
+            "5. sıradaki Türkiye maddesi kırpmada korunur, uyarı yok")
+    GST = {**GT, "metin": GT["metin"] + "\n## 5. Siyaset\nABD yönetimi yeni gümrük vergilerini açıkladı (05.11). (kaynak: ornek-ajans.com)"}
+    sonuc, out = _calistir(copy.deepcopy(HB) + [SIY, TR_T], {"siyasi_gelisme_var": True, "turkiye_maddesi_zorunlu": True}, GST, yz)
+    kontrol(len(cagri) == 1 and "::warning::Siyasi" not in out and "::warning::Türkiye" not in out
+            and konular(sonuc["haberler"]) == ["Gümüş", "Dolar ve faiz", "Siyaset", "Türkiye"],
+            "siyasi ve Türkiye maddesi birlikte zorunlu: 6 maddeden ikisi de korunur, 4 madde, uyarı yok")
+    TR_S = {"konu": "Türkiye", "metin": "Hükümetin bütçe açıklaması sonrası dolar/TL haftayı yükselişle kapattı.", "kaynak": "ornek-ajans.com"}
+    sonuc, out = _calistir(copy.deepcopy(HB[:3]) + [TR_S], {"siyasi_gelisme_var": True, "turkiye_maddesi_zorunlu": True}, G_tr, yz_tr)
+    kontrol(len(cagri) == 1 and "::warning::" not in out and yorum.siyaset_eksikleri(yz_tr, sonuc["haberler"], G_tr) == []
+            and yorum.turkiye_eksikleri(sonuc["haberler"], G_tr) == [],
+            "Türkiye'deki siyasi gelişmeyi anlatan Türkiye maddesi iki zorunluluğu birden karşılar")
+    TR_SECIM = {"konu": "Türkiye", "metin": "Seçim öncesi kur dalgalandı.", "kaynak": "ornek-ajans.com"}
+    sonuc, out = _calistir(copy.deepcopy(HB[:3]) + [TR_SECIM], {"turkiye_oy_gunu": True, "turkiye_maddesi_zorunlu": True}, {**G_oy, "oy_gunu": True})
+    kontrol(len(cagri) == 1 and "Türkiye" not in konular(sonuc["haberler"]) and len(sonuc["haberler"]) == 3
+            and "::warning::Türkiye maddesi" in out, "oy gününde seçim maddesi atılır; Türkiye eksik uyarısı, paylaşım durmaz")
+    TR_KUR = {"konu": "Türkiye", "metin": "TCMB faiz kararını ay ortasında açıklayacak.", "kaynak": "ornek-ajans.com"}
+    sonuc, out = _calistir(copy.deepcopy(HB[:3]) + [TR_KUR], {"turkiye_oy_gunu": True, "turkiye_maddesi_zorunlu": True}, {**G_oy, "oy_gunu": True})
+    kontrol(konular(sonuc["haberler"])[-1] == "Türkiye" and "::warning::" not in out, "oy gününde TCMB/kur Türkiye maddesi geçer")
+finally:
+    yorum._cagir = eski_cagir
+    if eski_anahtar is None:
+        os.environ.pop("ANTHROPIC_API_KEY", None)
+    else:
+        os.environ["ANTHROPIC_API_KEY"] = eski_anahtar
+
 print(f"test_pazar: {gecen} sınama geçti")
