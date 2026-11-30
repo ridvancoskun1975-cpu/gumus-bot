@@ -705,9 +705,11 @@ def rehber_seslendir(metinler, klasor, ad, ses=SES, anahtar_=None, deneme=False,
 
 # ---------------------------------------------------------------- komut satırı
 
-def ornek_sesler(sesler, klasor, metin=ORNEK_METIN, uslup=USLUP_ERKEK, anahtar_=None):
+def ornek_sesler(sesler, klasor, metin=ORNEK_METIN, uslup=USLUP_ERKEK, anahtar_=None, metin_verildi=False):
     """Ses seçimi için örnek: her ses aynı metni bir kez okur (ses başına 1 okuma, yalnızca yedek model; ana
     modelin kotası paylaşıma kalır). Her biri telefonda açılsın diye siyah ekranlı mp4 olur: ses-1.mp4, ses-2.mp4…
+    metin_verildi: metin elle verildi (--metin); pazar Reels'indeki yoldan geçer (_cumle(okunur(…)), içinde
+    para_oku), Gemini'ye giden son metin günlüğe ve klasöre (metin.txt) yazılır.
     Dönüş: [(dosya adı, ses, süre sn)]. Günlük kota dolarsa kalanlar atlanır, hata yazılır."""
     import subprocess
     anahtar_ = anahtar_ or anahtar()
@@ -719,9 +721,13 @@ def ornek_sesler(sesler, klasor, metin=ORNEK_METIN, uslup=USLUP_ERKEK, anahtar_=
     except Exception:
         ffmpeg = None
     sonuc = []
+    okunacak = _cumle(okunur(metin)) if metin_verildi else okunur(metin)
+    if metin_verildi:
+        (klasor / "metin.txt").write_text(okunacak + "\n", encoding="utf-8")
+        print(f"Gemini'ye giden metin (model {YEDEK_MODEL}, hız {HIZ}, dolar yazıyla: {DOLAR_YAZIYLA}):\n{okunacak}")
     for i, ad in enumerate(sesler, 1):
         try:
-            o = hizlandir(kirp(seslendir(okunur(metin), ses=ad, uslup=uslup, anahtar_=anahtar_, model=YEDEK_MODEL)))
+            o = hizlandir(kirp(seslendir(okunacak, ses=ad, uslup=uslup, anahtar_=anahtar_, model=YEDEK_MODEL)))
         except SesHatasi as e:
             print(f"Uyarı: {ad} okunamadı ({e})", file=sys.stderr)
             if "per day" in str(e) or "günlük" in str(e):
@@ -752,11 +758,16 @@ def _sesler(dil="tr-TR", cinsiyet="female"):
 
 
 def main():
+    global DOLAR_YAZIYLA
     ap = argparse.ArgumentParser()
     ap.add_argument("komut", choices=["dene", "sesler", "metin", "ornek"])
     ap.add_argument("--cinsiyet", default="female", choices=["female", "male"])
     ap.add_argument("--sesler", default="", help="ornek: virgülle ses adları, ör. Charon,Orus,Sadaltager")
     ap.add_argument("--uslup", default="", help="ornek: boşsa erkek anlatıcı üslubu (USLUP_ERKEK)")
+    ap.add_argument("--metin", default="", help="ornek: okunacak metin; boşsa ORNEK_METIN. Pazar Reels'indeki yoldan "
+                    "geçer (okunur → para_oku); --sesler boşsa YORUM_SES")
+    ap.add_argument("--dolar-yaziyla", action="store_true",
+                    help="ornek: yalnız bu çalıştırmada DOLAR_YAZIYLA açık (\"53,20 $\" → \"elli üç dolar yirmi sent\")")
     ap.add_argument("--konu", type=int, default=3)
     ap.add_argument("--ses", default=SES)
     ap.add_argument("--dil", default="tr-TR")
@@ -769,10 +780,14 @@ def main():
         _sesler(a.dil, a.cinsiyet)
         return
     if a.komut == "ornek":
-        sesler = [x.strip() for x in a.sesler.split(",") if x.strip()]
+        if a.dolar_yaziyla:
+            DOLAR_YAZIYLA = True
+        metin = a.metin.strip()
+        sesler = [x.strip() for x in a.sesler.split(",") if x.strip()] or ([YORUM_SES] if metin else [])
         if not sesler:
             raise SystemExit("--sesler gerekli")
-        if not ornek_sesler(sesler, a.cikti, uslup=a.uslup.strip() or USLUP_ERKEK):
+        ek = {"metin": metin, "metin_verildi": True} if metin else {}
+        if not ornek_sesler(sesler, a.cikti, uslup=a.uslup.strip() or USLUP_ERKEK, **ek):
             raise SystemExit("Hiçbir ses örneği üretilemedi")
         return
     b = bilgi.BOLUMLER[a.konu - 1]

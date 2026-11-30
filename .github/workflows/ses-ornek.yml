@@ -4,6 +4,8 @@ name: Ses örneği
 # Seslendirme sesi seçmek için örnekler (paylaşım yapmaz, Instagram'a dokunmaz). Her ses aynı metni bir kez
 # okur: ses başına 1 okuma, yalnızca yedek model (ana modelin günlük kotası paylaşımlara kalır; bot/ses.py →
 # ornek_sesler). Sonuç "ses-ornek" eserinde: ses-1.mp4, ses-2.mp4 … (siyah ekran + ses, telefonda açılır).
+# metin girdisi (#57): verilen metin pazar Reels'indeki yoldan geçer (okunur → para_oku), ses boşsa Orus;
+# Gemini'ye giden son metin günlükte ve eserde (metin.txt). dolar_yaziyla yalnız o çalıştırmada açıktır.
 # Kendi eşzamanlılık grubu var: paylaşım kuyruğunu (gumus-paylasim) bekletmez, iptal etmez.
 on:
   workflow_dispatch:
@@ -26,6 +28,14 @@ on:
         description: "ornek: okuma üslubu (İngilizce); boşsa erkek anlatıcı (ses.USLUP_ERKEK)"
         type: string
         default: ""
+      metin:
+        description: "ornek: okunacak metin (pazar Reels'indeki yoldan: okunur → para_oku); boşsa ses.ORNEK_METIN, sesler boşsa ses.YORUM_SES"
+        type: string
+        default: ""
+      dolar_yaziyla:
+        description: "ornek: yalnız bu çalıştırmada dolar tutarı da yazıyla (ses.DOLAR_YAZIYLA)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -75,11 +85,16 @@ jobs:
           SESLER: ${{ inputs.sesler }}
           CINSIYET: ${{ inputs.cinsiyet }}
           USLUP: ${{ inputs.uslup }}
+          METIN: ${{ inputs.metin }}
+          DOLAR_YAZIYLA: ${{ inputs.dolar_yaziyla }}
         run: |
           if [ "$KOMUT" = "sesler" ]; then
             python bot/ses.py sesler --cinsiyet "$CINSIYET"
           else
-            python bot/ses.py ornek --sesler "$SESLER" --uslup "$USLUP" --cikti ses-ornek
+            ek=()
+            if [ -n "$METIN" ]; then ek+=(--metin "$METIN"); fi
+            if [ "$DOLAR_YAZIYLA" = "true" ]; then ek+=(--dolar-yaziyla); fi
+            python bot/ses.py ornek --sesler "$SESLER" --uslup "$USLUP" --cikti ses-ornek "${ek[@]}"
           fi
 
       - name: Örnekleri sakla
