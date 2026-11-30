@@ -239,3 +239,18 @@
   çıkmazsa yalnız `::warning::` yazılır; paylaşım durmaz, yeniden istek açılmaz (kredi). Oy gününde zorunluluk yok.
   Siyasi haber bulunamayan hafta siyaset çıkmaz; bu doğru davranıştır, hata değil. Gece kontrolü uyarıyı görürse
   Rıdvan'a bildirir.
+- **Türkiye maddesi (#58; İ+)** (Rıdvan, 29 Kasım 2026 11:39 "A"; 30 Kasım 14:37 ince ayar; 15:09 "önemli bir karar bu
+  nedenle bir kere daha gözden geçir · Önerim İ+ uygun"; 19:04 son hâle "onaylıyorum"; README → "Haftanın gelişmeleri",
+  `yorum.turkiye_degerlendir`): "Haftanın gelişmeleri" sayfasında Türkiye maddesi yalnız kayda değer gelişmede
+  **zorunludur** (istem kuralı 14a; kırpmada korunur): (1) haftanın penceresinde (pazar ve önceki 6 gün) TCMB PPK,
+  TCMB Enflasyon Raporu ya da TÜİK TÜFE günü var ve özetin "Türkiye" bölümünde olayı anan kaynaklı satır var;
+  (2) dolar/TL'de haftalık mutlak `yorum.TURKIYE_KUR_ESIGI` (%1, Claude önerisi) ve üstü değişim, özette kaynaklı kur
+  satırıyla; (3) kuru etkileyen Türkiye siyasi gelişmesi (oy gününde bu dal zorunluluk doğurmaz). Kayda değer gelişme
+  yoksa sıradan Türkiye haberi ve takvim satırları **yedektir** (kural 14b): 4 yer haftanın belirgin gelişmeleriyle
+  dolarsa Türkiye maddesi girmez; günlüğe yalnız bilgi satırı düşer. Her hafta en çok **bir** Türkiye maddesi;
+  birden çok kayda değer gelişme varsa öbürü vade metninde anılır. Zorunlu madde çıkmazsa (ya da tarama olayı
+  kaçırdıysa) yalnız `::warning::` yazılır; paylaşım durmaz, yeniden istek açılmaz (kredi). Olay günleri sabit
+  listelerden gelir (`yorum.TCMB_PPK_GUNLERI`, `TCMB_ENFLASYON_RAPORU_GUNLERI`, `TUIK_TUFE_GUNLERI`); yılda bir elle,
+  resmî takvimden güncellenir. Bir TCMB listesi bitmeden 14 gün önce (`TAKVIM_BAKIM_GUN`) her pazar günlüğe bakım
+  uyarısı düşer; TÜİK listesinde olmayan ayda kural yedeği var (ayın 3'ü, hafta sonuysa pazartesi), uyarı yok. TÜİK
+  2027 takvimi yayımlanınca listeye eklenir. Eşik, liste mantığı ya da kural değişecekse önce önizleme ve onay.
