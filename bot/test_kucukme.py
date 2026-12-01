@@ -37,7 +37,12 @@ OLC = """() => {
   const c = document.querySelector('.cerceve'); const r = c.getBoundingClientRect();
   const h = document.getElementById('hatirlatma');
   return {olcek: c.dataset.olcek ? +c.dataset.olcek : null, transform: c.style.transform, sh: c.scrollHeight,
-          ch: c.clientHeight, alt: Math.round(r.bottom), hatirlatma: h ? parseFloat(getComputedStyle(h).fontSize) : null};
+          ch: c.clientHeight, alt: Math.round(r.bottom), hatirlatma: h ? parseFloat(getComputedStyle(h).fontSize) : null,
+          aybaz: kutu('#ay-baz'), rozet: kutu('#fiyat-deg'), fiyat: kutu('#fiyat'),
+          ustsatir: kutu('#ay-baz') && kutu('#ay-baz').satir};
+  function kutu(s) { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect();
+    const st = e.closest('.kahraman-sayi-kolon > div'); const sb = st ? st.getBoundingClientRect() : null;
+    return {sol: b.left, ust: b.top, sag: b.right, alt: b.bottom, satir: sb ? sb.height : null}; }
 }"""
 
 
@@ -242,6 +247,13 @@ with sync_playwright() as p:
                 esit(ad + " taşma yok", o["sh"] <= o["ch"] + 1, str(o))
                 if tur == "hafta":
                     esit(ad + " hatırlatma 27 px", o["hatirlatma"] == 27, str(o))
+                if tur == "ay" and v.get("yil_deg"):
+                    # #60: aylık baz rozetin yanında; satır rozetten yüksek değil (kahraman uzamaz, grafik küçülmez),
+                    # gorilin alanına (çerçevede ~600 px → sahnede 96 + 600 × 1,1) ve fiyata girmez
+                    b_, r_, fy = o["aybaz"], o["rozet"], o["fiyat"]
+                    esit(ad + " aylık baz satırı rozet boyunda", b_ and o["ustsatir"] <= r_["alt"] - r_["ust"] + 0.5, str(o))
+                    esit(ad + " aylık baz gorile erişmez", b_ and b_["sag"] <= 96 + 600 * 1.1, str(o))
+                    esit(ad + " aylık baz fiyata binmez", b_ and b_["alt"] <= fy["ust"] + 8, str(o))
 
     # 4) Pazar yorumu: yayımlanmış iki yorumun metinleriyle yazı boyu ve taşma
     for ad, ornek, kay_alt, reels_alt in (("8 Kas", PAZAR_8KAS, (42, 42, 42), (46, 46, 46)),
