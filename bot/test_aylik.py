@@ -298,5 +298,25 @@ vk = main.haftalik_veri_hazirla(hafta(kismi=True), "@gunlukgumus")
 hk = ENV.get_template("hafta.html").render(**{**vk, **main.GORIL_YOK, "pazar_hatirlatma": None})
 kontrol(vk["grafik"]["onceki_etiket"] is None and "geçen hafta" not in hk, "kısmi haftada kesikli çizgi ve etiketi yok")
 
+# 8) Yerleştirme hata verirse veri yine hazırlanır, etiket None olur ve şablon eski sabit etiketi yazar (paylaşım durmaz)
+_asil = main.onceki_etiketi_yerlestir
+
+
+def _patlayan(*a, **k):
+    raise RuntimeError("bozuk")
+
+
+main.onceki_etiketi_yerlestir = _patlayan
+try:
+    va = main.aylik_veri_hazirla(kasim(), "@gunlukgumus")
+    vh2 = main.haftalik_veri_hazirla(hafta(), "@gunlukgumus")
+finally:
+    main.onceki_etiketi_yerlestir = _asil
+kontrol(va["grafik"]["onceki_etiket"] is None and va["grafik"]["onceki_y"] is not None
+        and '>geçen ay sonu</text>' in ciz(va), "aylık: yerleştirme hatasında etiket None, eski sabit etiket yazılır")
+kontrol(vh2["grafik"]["onceki_etiket"] is None and vh2["grafik"]["onceki_y"] is not None
+        and '>geçen hafta</text>' in ENV.get_template("hafta.html").render(**{**vh2, **main.GORIL_YOK, "pazar_hatirlatma": None}),
+        "haftalık: yerleştirme hatasında etiket None, eski sabit etiket yazılır")
+
 print(f"\ntest_aylik: {sum(sonuc)}/{len(sonuc)} sınama geçti")
 sys.exit(0 if all(sonuc) else 1)

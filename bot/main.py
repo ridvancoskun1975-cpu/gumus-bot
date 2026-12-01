@@ -1082,7 +1082,7 @@ def haftalik_veri_hazirla(f, hesap):
                    # #60 (Rıdvan, 1 Aralık 2026 20:31 "Haftalık özeti de aynı şekilde düzelt"): "geçen hafta · 67,08",
                    # aylıktaki gibi çakışmayan yere. Ölçüler templates/hafta.html'deki gibi: her noktanın değeri
                    # y - 26'da, gün adları yuk + 36'da, çizim alanı viewBox -40 … yuk + 42.
-                   "onceki_etiket": None if onceki_y is None else onceki_etiketi_yerlestir(
+                   "onceki_etiket": None if onceki_y is None else onceki_etiketi_guvenli(
                        f"geçen hafta · {tr_sayi(f['gram_once'], 2)}", onceki_y, gen, yuk,
                        [(n["x"], n["y"]) for n in noktalar],
                        [{"x": n["x"], "y": n["y"], "tx": n["x"], "ty": n["y"] - 26, "deger": n["deger"]} for n in noktalar],
@@ -1226,6 +1226,16 @@ def onceki_etiketi_yerlestir(metin, onceki_y, gen, yuk, noktalar, isaretler, eti
     return tum if hepsi else en_iyi
 
 
+def onceki_etiketi_guvenli(*a, **k):
+    """onceki_etiketi_yerlestir; her hatada None ve uyarı: şablon eski sabit etiketi ("geçen ay sonu" / "geçen
+    hafta", sağ üst) yazar, paylaşım hiçbir zaman durmaz."""
+    try:
+        return onceki_etiketi_yerlestir(*a, **k)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::Grafik etiketi yerleştirilemedi ({type(e).__name__}: {e}); eski sabit etiket yazılacak.")
+        return None
+
+
 def aylik_veri_hazirla(f, hesap):
     v = veri_hazirla(f, hesap)
     ay = date.fromisoformat(f["ay"])
@@ -1285,7 +1295,7 @@ def aylik_veri_hazirla(f, hesap):
                    "taban": yuk - alt,
                    "onceki_y": onceki_y, "yon": v["gram_deg"]["yon"],
                    # #60: "geçen ay sonu · 79,07", çakışmayan yere (kısmi ayda çizgi ve etiket yok)
-                   "onceki_etiket": None if onceki_y is None else onceki_etiketi_yerlestir(
+                   "onceki_etiket": None if onceki_y is None else onceki_etiketi_guvenli(
                        f"geçen ay sonu · {tr_sayi(f['gram_once'], 2)}", onceki_y, gen, yuk, noktalar, isaretler,
                        etiketler, taban=yuk - alt)}
     return v
