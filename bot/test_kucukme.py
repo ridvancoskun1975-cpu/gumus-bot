@@ -39,6 +39,7 @@ OLC = """() => {
   return {olcek: c.dataset.olcek ? +c.dataset.olcek : null, transform: c.style.transform, sh: c.scrollHeight,
           ch: c.clientHeight, alt: Math.round(r.bottom), hatirlatma: h ? parseFloat(getComputedStyle(h).fontSize) : null,
           aybaz: kutu('#ay-baz'), rozet: kutu('#fiyat-deg'), fiyat: kutu('#fiyat'),
+          ustu: kutu('#manset') || kutu('.kahraman-baslik'),
           ustsatir: kutu('#ay-baz') && kutu('#ay-baz').satir};
   function kutu(s) { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect();
     const st = e.closest('.kahraman-sayi-kolon > div'); const sb = st ? st.getBoundingClientRect() : null;
@@ -254,6 +255,7 @@ with sync_playwright() as p:
                     esit(ad + " aylık baz satırı rozet boyunda", b_ and o["ustsatir"] <= r_["alt"] - r_["ust"] + 0.5, str(o))
                     esit(ad + " aylık baz gorile erişmez", b_ and b_["sag"] <= 96 + 600 * 1.1, str(o))
                     esit(ad + " aylık baz fiyata binmez", b_ and b_["alt"] <= fy["ust"] + 8, str(o))
+                    esit(ad + " aylık baz manşete / başlığa binmez", b_ and b_["ust"] >= o["ustu"]["alt"], str(o))
 
     # 4) Pazar yorumu: yayımlanmış iki yorumun metinleriyle yazı boyu ve taşma
     for ad, ornek, kay_alt, reels_alt in (("8 Kas", PAZAR_8KAS, (42, 42, 42), (46, 46, 46)),
