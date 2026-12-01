@@ -210,16 +210,93 @@ isaret = [{"x": 798, "y": 100, "tx": 732, "ty": 125, "deger": "70,16"},   # sağ
 args = ("geçen ay sonu · 79,07", 75, 814, 226, noktalar, isaret, [])
 e_ = main.onceki_etiketi_yerlestir(*args)
 tum = main.onceki_etiketi_yerlestir(*args, hepsi=True)
-kontrol([a_["konum"] for a_ in tum] == ["sağ üst", "sağ alt", "sol üst", "sol alt", "orta üst", "orta alt"],
-        "aday sırası (uçlar, sonra orta)", tum)
-kontrol(all(a_["cakisma"] > 0 for a_ in tum), "bu düzende bütün adaylar çakışıyor", tum)
-kontrol(e_["cakisma"] == min(a_["cakisma"] for a_ in tum) and e_ in tum, "en az çakışan aday seçilir", (e_, tum))
+YERLER = ["sağ üst", "sağ alt", "sol üst", "sol alt", "orta üst", "orta alt"]
+kontrol([a_["konum"] for a_ in tum] == YERLER + [y_ + " uzak" for y_ in YERLER],
+        "aday sırası (uçlar, orta, sonra aynıları bir satır uzakta)", [a_["konum"] for a_ in tum])
+kontrol(all(a_["cakisma"] > 0 for a_ in tum[:6]), "bu düzende çizgiye bitişik altı yerin hepsi çakışıyor", tum[:6])
+bos = [a_ for a_ in tum if a_["cakisma"] == 0]
+kontrol(e_ == (bos[0] if bos else min(tum, key=lambda a_: a_["cakisma"])), "ilk boş aday, yoksa en az çakışan", (e_, tum))
+zikzak = [(x_, 0 if (x_ // 20) % 2 else 226) for x_ in range(0, 815, 20)]   # çizgi her yeri tarıyor: hepsi çakışır
+args = ("geçen ay sonu · 79,07", 113, 814, 226, zikzak, [], [])
+e_ = main.onceki_etiketi_yerlestir(*args)
+tum = main.onceki_etiketi_yerlestir(*args, hepsi=True)
+kontrol(len(tum) == 12 and all(a_["cakisma"] > 0 for a_ in tum), "zikzak: 12 adayın hepsi çakışıyor",
+        [(a_["konum"], a_["cakisma"]) for a_ in tum])
+kontrol(e_["cakisma"] == min(a_["cakisma"] for a_ in tum) and e_ in tum, "hepsi çakışınca en az çakışan seçilir", e_)
 tum_k = main.onceki_etiketi_yerlestir(gr["onceki_etiket"]["metin"], gr["onceki_y"], gr["gen"], gr["yuk"],
                                       [tuple(map(float, p_.split(","))) for p_ in gr["cizgi"].split()],
                                       gr["isaretler"], gr["etiketler"], taban=gr["taban"], hepsi=True)
 ilk = next(a_ for a_ in tum_k if a_["cakisma"] == 0)
 kontrol(ilk["konum"] == gr["onceki_etiket"]["konum"] and tum_k[0]["cakisma"] > 0,
         "Kasım 2026: ilk çakışmasız aday seçilir, sağ üst çakışıyor", [(a_["konum"], a_["cakisma"]) for a_ in tum_k])
+
+# 7) #60 haftalık özet (Rıdvan, 1 Aralık 2026 20:31 "Haftalık özeti de aynı şekilde düzelt"): "geçen hafta · 67,08",
+#    aynı yerleştirme işleviyle; ölçüler templates/hafta.html (etiket 32 px, değer 30 px, gün adları yuk + 36,
+#    çizim alanı -40 … yuk + 42)
+def hafta(degerler=(70.82, 66.59, 62.92, 67.77, 71.14), once=67.0845, kismi=False):
+    """Varsayılan: 23–27 Kasım 2026 haftasının gerçek değerleri (28 Kasım 2026 paylaşımı; geçen hafta 20 Kasım)."""
+    f = main.ornek_fiyatlar()
+    f.update({"gram": degerler[-1], "gram_once": degerler[0] if kismi else once, "son_saat": "19:55", "kismi": kismi,
+              "baz_tarih": "2026-11-23" if kismi else "2026-11-20", "donem_kayit": {},
+              "gunluk": [{"tarih": f"2026-11-{23 + i}", "gram": x} for i, x in enumerate(degerler)]})
+    return f
+
+
+def hafta_cakismasiz(gr_, e_):
+    k = main._yazi_kutusu(e_["x"], e_["y"], e_["metin"], e_["yan"], 32, main.GRAFIK_ETIKET_EM)
+    for n in gr_["noktalar"]:
+        if main._kesisim(k, main._yazi_kutusu(n["x"], n["y"] - 26, n["deger"], "middle", 30, main.GRAFIK_DEGER_EM)):
+            return f"değer etiketi {n['deger']}"
+        r = main.GRAFIK_NOKTA_YARICAP
+        if main._kesisim(k, (n["x"] - r, n["y"] - r, n["x"] + r, n["y"] + r)):
+            return f"nokta {n['deger']}"
+        if main._kesisim(k, main._yazi_kutusu(n["x"], gr_["yuk"] + 36, n["gun"], "middle", 32, main.GRAFIK_ETIKET_EM)):
+            return f"gün {n['gun']}"
+    nok = [(n["x"], n["y"]) for n in gr_["noktalar"]]
+    if any(main._kutu_dogru_kesisim(k, a_, b_, main.GRAFIK_CIZGI_KALINLIK) for a_, b_ in zip(nok, nok[1:])):
+        return "çizgi"
+    if k[1] <= gr_["onceki_y"] <= k[3]:
+        return "kesikli çizgi"
+    if k[0] < 0 or k[1] < -40 or k[2] > gr_["gen"] or k[3] > gr_["yuk"] + 42:
+        return "grafik dışı"
+    return None
+
+
+vh = main.haftalik_veri_hazirla(hafta(), "@gunlukgumus")
+gh = vh["grafik"]
+eh = gh["onceki_etiket"]
+kontrol(eh["metin"] == "geçen hafta · 67,08", "haftalık etiket değeriyle", eh)
+kontrol(eh["cakisma"] == 0 and hafta_cakismasiz(gh, eh) is None, "23–27 Kasım: etiket hiçbir şeye değmiyor",
+        (eh, hafta_cakismasiz(gh, eh)))
+eski_h = main._yazi_kutusu(gh["gen"], gh["onceki_y"] - 12, "geçen hafta", "end", 32, main.GRAFIK_ETIKET_EM)
+nok_h = [(n["x"], n["y"]) for n in gh["noktalar"]]
+kontrol(any(main._kutu_dogru_kesisim(eski_h, a_, b_, main.GRAFIK_CIZGI_KALINLIK) for a_, b_ in zip(nok_h, nok_h[1:])),
+        "sınama ölçüsü eski hatayı görüyor (sağ üstteki 'geçen hafta'nın üstünden çizgi geçiyordu)")
+tum_h = main.onceki_etiketi_yerlestir(eh["metin"], gh["onceki_y"], gh["gen"], gh["yuk"], nok_h,
+                                      [{"x": n["x"], "y": n["y"], "tx": n["x"], "ty": n["y"] - 26, "deger": n["deger"]}
+                                       for n in gh["noktalar"]],
+                                      [{"x": n["x"], "y": gh["yuk"] + 36, "metin": n["gun"], "yan": "middle"}
+                                       for n in gh["noktalar"]],
+                                      hepsi=True, ust_sinir=-40, alt_sinir=gh["yuk"] + 42, etiket_punto=32, deger_punto=30)
+kontrol(len(tum_h) == 12 and all(a_["cakisma"] > 0 for a_ in tum_h[:6]) and eh["konum"].endswith(" uzak")
+        and eh == next(a_ for a_ in tum_h if a_["cakisma"] == 0),
+        "23–27 Kasım: çizgiye bitişik altı yerin hepsi dolu, ilk boş 'uzak' yer seçilir",
+        [(a_["konum"], a_["cakisma"]) for a_ in tum_h])
+hh = ENV.get_template("hafta.html").render(**{**vh, **main.GORIL_YOK, "pazar_hatirlatma": None})
+kontrol(f'x="{eh["x"]}" y="{eh["y"]}" text-anchor="{eh["yan"]}" class="grafik-etiket">{eh["metin"]}</text>' in hh,
+        "haftalık şablon hesaplanan yeri kullanır")
+kontrol(vh["baz_gorsel"] == "Önceki haftanın son değerine göre" and vh["baz_metin"] == "önceki haftanın son değerine göre",
+        "haftalık baz sözleri aynı")
+for ad, (deg, once) in {**main.ORNEK_HAFTALAR, "yükselen": ((60, 62, 64, 66, 68), 59.5), "düşen": ((68, 66, 64, 62, 60), 68.5),
+                        "V": ((70, 64, 60, 64, 70), 69.0), "tepe": ((60, 66, 70, 66, 60), 61.0),
+                        "yatay": ((70, 70.1, 69.9, 70.05, 70), 70.02)}.items():
+    g_ = main.haftalik_veri_hazirla(hafta(deg, once), "@gunlukgumus")["grafik"]
+    e_ = g_["onceki_etiket"]
+    neden = hafta_cakismasiz(g_, e_)
+    kontrol(e_["cakisma"] == 0 and neden is None, f"haftalık {ad}: etiket hiçbir şeye değmiyor ({e_['konum']})", (e_, neden))
+vk = main.haftalik_veri_hazirla(hafta(kismi=True), "@gunlukgumus")
+hk = ENV.get_template("hafta.html").render(**{**vk, **main.GORIL_YOK, "pazar_hatirlatma": None})
+kontrol(vk["grafik"]["onceki_etiket"] is None and "geçen hafta" not in hk, "kısmi haftada kesikli çizgi ve etiketi yok")
 
 print(f"\ntest_aylik: {sum(sonuc)}/{len(sonuc)} sınama geçti")
 sys.exit(0 if all(sonuc) else 1)

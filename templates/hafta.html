@@ -53,7 +53,10 @@
   <svg width="{{ gr.gen }}" height="{{ gr.yuk + 82 }}" viewBox="0 -40 {{ gr.gen }} {{ gr.yuk + 82 }}" style="display: block">
     {% if gr.onceki_y is not none %}
     <line x1="0" x2="{{ gr.gen }}" y1="{{ gr.onceki_y }}" y2="{{ gr.onceki_y }}" stroke="var(--cizgi)" stroke-width="3" stroke-dasharray="12 12"></line>
-    <text x="{{ gr.gen }}" y="{{ gr.onceki_y - 12 }}" text-anchor="end" class="grafik-etiket">geçen hafta</text>
+    {#- #60: etiket değeriyle, yeri bot/main.py → onceki_etiketi_yerlestir (aylıktaki gibi) -#}
+    {% set oe = gr.onceki_etiket %}
+    {% if oe %}<text x="{{ oe.x }}" y="{{ oe.y }}" text-anchor="{{ oe.yan }}" class="grafik-etiket">{{ oe.metin }}</text>
+    {% else %}<text x="{{ gr.gen }}" y="{{ gr.onceki_y - 12 }}" text-anchor="end" class="grafik-etiket">geçen hafta</text>{% endif %}
     {% endif %}
     <polyline id="grafik-cizgi" points="{{ gr.cizgi }}" fill="none" stroke="var(--{{ gr.yon }})" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"></polyline>
     {% for n in gr.noktalar %}
