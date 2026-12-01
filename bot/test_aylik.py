@@ -139,7 +139,7 @@ kontrol('id="ay-baz"' not in h0 and "Türk lirası · 1 gram<br>önceki ayın so
 fk = main.ornek_aylik(kismi=True)
 vk = main.aylik_veri_hazirla(fk, "@gunlukgumus")
 hk = ciz(vk)
-kontrol(vk["baz_metin"] == "13 Ekim'den bu yana" and "13 Ekim&#39;den bu yana</span>" in hk[hk.find('id="ay-baz"'):],
+kontrol(vk["baz_metin"] == "13 Ekim'den bu yana" and "13 Ekim&#39;den bu\u00a0yana</span>" in hk[hk.find('id="ay-baz"'):],
         "kısmi ayda rozetin yanında 'X bu yana'", vk["baz_metin"])
 kontrol(vk["grafik"]["onceki_y"] is None and vk["grafik"]["onceki_etiket"] is None and "geçen ay sonu" not in hk,
         "kısmi ayda kesikli çizgi ve etiketi yok")
