@@ -1075,9 +1075,19 @@ def haftalik_veri_hazirla(f, hesap):
                  "deger": tr_sayi(d, 2),
                  "oran": round((i * adim) / max(gen - 2 * yan, 1), 3)}   # hareketli videoda belirme sırası
                 for i, (g, d) in enumerate(zip(gunler, degerler))]
+    onceki_y = None if v["kismi"] else y(f["gram_once"])
     v["grafik"] = {"gen": gen, "yuk": yuk, "noktalar": noktalar,
                    "cizgi": " ".join(f"{n['x']},{n['y']}" for n in noktalar),
-                   "onceki_y": None if v["kismi"] else y(f["gram_once"]), "yon": v["gram_deg"]["yon"]}
+                   "onceki_y": onceki_y, "yon": v["gram_deg"]["yon"],
+                   # #60 (Rıdvan, 1 Aralık 2026 20:31 "Haftalık özeti de aynı şekilde düzelt"): "geçen hafta · 67,08",
+                   # aylıktaki gibi çakışmayan yere. Ölçüler templates/hafta.html'deki gibi: her noktanın değeri
+                   # y - 26'da, gün adları yuk + 36'da, çizim alanı viewBox -40 … yuk + 42.
+                   "onceki_etiket": None if onceki_y is None else onceki_etiketi_yerlestir(
+                       f"geçen hafta · {tr_sayi(f['gram_once'], 2)}", onceki_y, gen, yuk,
+                       [(n["x"], n["y"]) for n in noktalar],
+                       [{"x": n["x"], "y": n["y"], "tx": n["x"], "ty": n["y"] - 26, "deger": n["deger"]} for n in noktalar],
+                       [{"x": n["x"], "y": yuk + 36, "metin": n["gun"], "yan": "middle"} for n in noktalar],
+                       ust_sinir=-40, alt_sinir=yuk + 42, etiket_punto=32, deger_punto=30)}
     return v
 
 
@@ -1129,8 +1139,8 @@ def yil_alanlari(f):
 
 # "Geçen ay sonu" etiketinin yerleşimi (#60; 1 Ara 2026 Kasım özetinde etiket sağ uçta son noktanın "70,16" değer
 # etiketiyle üst üste düştü, "geçen ay sonu 70,16" gibi okunuyordu). Etiket değeriyle yazılır ve aday konumlardan
-# (sağ uç / sol uç × kesikli çizginin üstü / altı; hepsi çakışırsa ortası) ilk çakışmasızına konur; hepsi
-# çakışırsa en az çakışanına.
+# (sağ uç / sol uç × kesikli çizginin üstü / altı; hepsi çakışırsa ortası, sonra aynıları bir satır uzakta) ilk
+# çakışmasızına konur; hepsi çakışırsa en az çakışanına.
 # Yazı kutuları Chromium'da ölçülen genişliklerden (Archivo 26 px: harf başına ~0,46–0,52 em; JetBrains Mono
 # 0,6 em) payla tahmin edilir. Ölçüler templates/ay.html → .grafik-etiket / .grafik-deger ile aynı.
 GRAFIK_ETIKET_PUNTO, GRAFIK_ETIKET_EM = 26, 0.54
@@ -1168,36 +1178,44 @@ def _kutu_dogru_kesisim(k, p, q, kalinlik):
     return alan
 
 
-def onceki_etiketi_yerlestir(metin, onceki_y, gen, yuk, noktalar, isaretler, etiketler, taban=None, hepsi=False):
+def onceki_etiketi_yerlestir(metin, onceki_y, gen, yuk, noktalar, isaretler, etiketler, taban=None, hepsi=False,
+                             ust_sinir=0, alt_sinir=None, etiket_punto=GRAFIK_ETIKET_PUNTO,
+                             deger_punto=GRAFIK_DEGER_PUNTO):
     """Kesikli çizginin etiketi için {"x", "y", "yan", "metin", "konum", "cakisma"} döndürür.
     noktalar: çizginin (x, y) noktaları; isaretler: {"x","y","tx","ty","deger"} (nokta + değer etiketi);
-    etiketler: alttaki tarih etiketleri {"x","metin","yan"} (taban çizgisi yuk - 9). cakisma 0 ise hiçbir şeye değmez.
+    etiketler: alttaki tarih/gün etiketleri {"x","metin","yan"[, "y"]} (taban çizgisi "y", yoksa yuk - 9; aylık).
+    ust_sinir/alt_sinir: çizim alanı (aylık 0..yuk; haftalık viewBox -40..yuk + 42). cakisma 0 ise hiçbir şeye
+    değmez.
     hepsi=True: bütün adaylar puanlarıyla, sırayla (sınama için)."""
-    p, fs = GRAFIK_PAY, GRAFIK_ETIKET_PUNTO
+    p, fs = GRAFIK_PAY, etiket_punto
     engeller = []
     for m in isaretler:
         r = GRAFIK_NOKTA_YARICAP + p
         engeller.append((m["x"] - r, m["y"] - r, m["x"] + r, m["y"] + r))
-        engeller.append(_yazi_kutusu(m["tx"], m["ty"], m["deger"], "middle", GRAFIK_DEGER_PUNTO, GRAFIK_DEGER_EM))
+        engeller.append(_yazi_kutusu(m["tx"], m["ty"], m["deger"], "middle", deger_punto, GRAFIK_DEGER_EM))
     for e in etiketler:
-        engeller.append(_yazi_kutusu(e["x"], yuk - 9, e["metin"], e["yan"], fs, GRAFIK_ETIKET_EM))
+        engeller.append(_yazi_kutusu(e["x"], e.get("y", yuk - 9), e["metin"], e["yan"], fs, GRAFIK_ETIKET_EM))
     if taban is not None:
         engeller.append((0, taban - 1, gen, taban + 1))
     engeller = [(a - p, b - p, c + p, d + p) for a, b, c, d in engeller]
-    ust_y = round(onceki_y - GRAFIK_ETIKET_ARALIK - 0.22 * fs, 1)
-    alt_y = round(onceki_y + GRAFIK_ETIKET_ARALIK + 0.78 * fs, 1)
     # Orta adaylar yalnız dört uç adayı da çakışırsa denenir (çizgi iki uçta da kesikli çizginin üstündeyse: V ya da
-    # tepe biçimli ay)
-    adaylar = [("sağ üst", gen, ust_y, "end"), ("sağ alt", gen, alt_y, "end"),
-               ("sol üst", 0, ust_y, "start"), ("sol alt", 0, alt_y, "start"),
-               ("orta üst", gen / 2, ust_y, "middle"), ("orta alt", gen / 2, alt_y, "middle")]
+    # tepe biçimli ay). Hepsi çakışırsa aynı altı yer bir satır (etiket boyu kadar) uzakta denenir ("uzak"): haftalık
+    # grafikte her noktanın değeri yazılı ve etiket büyük (32 px); 23–27 Kasım 2026'da çizgiye bitişik hiç boş yer yoktu.
+    adaylar = []
+    for ek, ara in (("", GRAFIK_ETIKET_ARALIK), (" uzak", GRAFIK_ETIKET_ARALIK + fs)):
+        ust_y = round(onceki_y - ara - 0.22 * fs, 1)
+        alt_y = round(onceki_y + ara + 0.78 * fs, 1)
+        adaylar += [("sağ üst" + ek, gen, ust_y, "end"), ("sağ alt" + ek, gen, alt_y, "end"),
+                    ("sol üst" + ek, 0, ust_y, "start"), ("sol alt" + ek, 0, alt_y, "start"),
+                    ("orta üst" + ek, gen / 2, ust_y, "middle"), ("orta alt" + ek, gen / 2, alt_y, "middle")]
     en_iyi, tum = None, []
     for konum, x, y, yan in adaylar:
         k = _yazi_kutusu(x, y, metin, yan, fs, GRAFIK_ETIKET_EM)
         puan = sum(_kesisim(k, e) for e in engeller)
         puan += sum(_kutu_dogru_kesisim(k, a, b, GRAFIK_CIZGI_KALINLIK + 2 * p) for a, b in zip(noktalar, noktalar[1:]))
         puan += _kesisim(k, (0, onceki_y - 1.5, gen, onceki_y + 1.5))          # kesikli çizginin kendisi
-        disari = (k[2] - k[0]) * (k[3] - k[1]) - _kesisim(k, (0, 0, gen, yuk))   # grafiğin dışına taşan
+        alan = (0, ust_sinir, gen, yuk if alt_sinir is None else alt_sinir)
+        disari = (k[2] - k[0]) * (k[3] - k[1]) - _kesisim(k, alan)   # grafiğin dışına taşan
         puan += disari * 10
         aday = {"x": x, "y": y, "yan": yan, "metin": metin, "konum": konum, "cakisma": round(puan, 1)}
         tum.append(aday)
