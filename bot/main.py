@@ -1089,6 +1089,20 @@ AY_DEN = ["Ocak'tan", "Şubat'tan", "Mart'tan", "Nisan'dan", "Mayıs'tan", "Hazi
           "Ağustos'tan", "Eylül'den", "Ekim'den", "Kasım'dan", "Aralık'tan"]
 
 
+# Sayının yönelme eki ("2025'e", "2026'ya", "2030'a"): okunuşun son sözcüğüne göre (birler, yoksa onlar, yoksa yüz/bin).
+_EK_BIRLER = {1: "e", 2: "ye", 3: "e", 4: "e", 5: "e", 6: "ya", 7: "ye", 8: "e", 9: "a"}
+_EK_ONLAR = {1: "a", 2: "ye", 3: "a", 4: "a", 5: "ye", 6: "a", 7: "e", 8: "e", 9: "a"}
+
+
+def yonelme_eki(sayi):
+    sayi = abs(int(sayi))
+    if sayi % 10:
+        return _EK_BIRLER[sayi % 10]
+    if sayi % 100:
+        return _EK_ONLAR[sayi % 100 // 10]
+    return "a" if sayi == 0 else "e"          # sıfır'a; yüz'e, bin'e, milyon'a sayılmaz (yıl ve fiyat için yeter)
+
+
 def yil_alanlari(f):
     """Aylık özetin "Son 1 yıl" alanları: görsel (yil_deg: yon/isaret/metin, yil_baz) ve açıklama (yil_satiri,
     yil_notu). Yıllık karşılaştırma yoksa ya da hesaplanamazsa boş: satır çıkmaz."""
@@ -1104,11 +1118,88 @@ def yil_alanlari(f):
                 if yil.get("kaynak") == "metalcharts" else f"Son 1 yıl değişimi {baz} kaydına göredir.")
         return {"yil_deg": {"yon": yon, "isaret": d["isaret"], "metin": d["metin"]},
                 "yil_baz": baz,
+                # #60: görselde "Son 1 yıl" satırının altındaki kendi bazı ("28 Kasım 2025'e göre")
+                "yil_baz_metin": f"{baz}'{yonelme_eki(bz.year)} göre",
                 "yil_satiri": f"Son 1 yıl: {d['isaret']} {d['metin']} ({baz}: {tr_sayi(yil['gram'], 2)} ₺)",
                 "yil_notu": not_}
     except Exception as e:  # noqa: BLE001
         print(f"::warning::Son 1 yıl satırı hazırlanamadı ({type(e).__name__}: {e}); satır yazılmayacak.")
         return {}
+
+
+# "Geçen ay sonu" etiketinin yerleşimi (#60; 1 Ara 2026 Kasım özetinde etiket sağ uçta son noktanın "70,16" değer
+# etiketiyle üst üste düştü, "geçen ay sonu 70,16" gibi okunuyordu). Etiket değeriyle yazılır ve aday konumlardan
+# (sağ uç / sol uç × kesikli çizginin üstü / altı) ilk çakışmasızına konur; hepsi çakışırsa en az çakışanına.
+# Yazı kutuları Chromium'da ölçülen genişliklerden (Archivo 26 px: harf başına ~0,46–0,52 em; JetBrains Mono
+# 0,6 em) payla tahmin edilir. Ölçüler templates/ay.html → .grafik-etiket / .grafik-deger ile aynı.
+GRAFIK_ETIKET_PUNTO, GRAFIK_ETIKET_EM = 26, 0.54
+GRAFIK_DEGER_PUNTO, GRAFIK_DEGER_EM = 28, 0.6
+GRAFIK_NOKTA_YARICAP = 10.5 + 3           # daire + kenar çizgisinin yarısı
+GRAFIK_CIZGI_KALINLIK = 6
+GRAFIK_ETIKET_ARALIK = 6                  # px: etiketle kesikli çizgi arası
+GRAFIK_PAY = 3                            # px: engellerin çevresine bırakılan boşluk
+
+
+def _yazi_kutusu(x, y, metin, yan, punto, em, ust=0.78, alt=0.22):
+    """SVG <text> kutusu (sol, üst, sağ, alt): y taban çizgisi, yan text-anchor."""
+    w = len(metin) * em * punto
+    x0 = x if yan == "start" else (x - w if yan == "end" else x - w / 2)
+    return (x0, y - ust * punto, x0 + w, y + alt * punto)
+
+
+def _kesisim(a, b):
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    return w * h if w > 0 and h > 0 else 0.0
+
+
+def _kutu_dogru_kesisim(k, p, q, kalinlik):
+    """Kalın doğru parçasının kutunun içinde kalan alanı (yaklaşık: 1 px'lik örneklerle)."""
+    (x1, y1), (x2, y2) = p, q
+    boy = max(abs(x2 - x1), abs(y2 - y1), 1)
+    r = kalinlik / 2
+    alan = 0.0
+    for i in range(int(boy) + 1):
+        t = i / boy
+        x, y = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
+        if k[0] - r < x < k[2] + r and k[1] - r < y < k[3] + r:
+            alan += kalinlik
+    return alan
+
+
+def onceki_etiketi_yerlestir(metin, onceki_y, gen, yuk, noktalar, isaretler, etiketler, taban=None):
+    """Kesikli çizginin etiketi için {"x", "y", "yan", "metin", "konum", "cakisma"} döndürür.
+    noktalar: çizginin (x, y) noktaları; isaretler: {"x","y","tx","ty","deger"} (nokta + değer etiketi);
+    etiketler: alttaki tarih etiketleri {"x","metin","yan"} (taban çizgisi yuk - 9). cakisma 0 ise hiçbir şeye değmez."""
+    p, fs = GRAFIK_PAY, GRAFIK_ETIKET_PUNTO
+    engeller = []
+    for m in isaretler:
+        r = GRAFIK_NOKTA_YARICAP + p
+        engeller.append((m["x"] - r, m["y"] - r, m["x"] + r, m["y"] + r))
+        engeller.append(_yazi_kutusu(m["tx"], m["ty"], m["deger"], "middle", GRAFIK_DEGER_PUNTO, GRAFIK_DEGER_EM))
+    for e in etiketler:
+        engeller.append(_yazi_kutusu(e["x"], yuk - 9, e["metin"], e["yan"], fs, GRAFIK_ETIKET_EM))
+    if taban is not None:
+        engeller.append((0, taban - 1, gen, taban + 1))
+    engeller = [(a - p, b - p, c + p, d + p) for a, b, c, d in engeller]
+    ust_y = round(onceki_y - GRAFIK_ETIKET_ARALIK - 0.22 * fs, 1)
+    alt_y = round(onceki_y + GRAFIK_ETIKET_ARALIK + 0.78 * fs, 1)
+    adaylar = [("sağ üst", gen, ust_y, "end"), ("sağ alt", gen, alt_y, "end"),
+               ("sol üst", 0, ust_y, "start"), ("sol alt", 0, alt_y, "start")]
+    en_iyi = None
+    for konum, x, y, yan in adaylar:
+        k = _yazi_kutusu(x, y, metin, yan, fs, GRAFIK_ETIKET_EM)
+        puan = sum(_kesisim(k, e) for e in engeller)
+        puan += sum(_kutu_dogru_kesisim(k, a, b, GRAFIK_CIZGI_KALINLIK + 2 * p) for a, b in zip(noktalar, noktalar[1:]))
+        puan += _kesisim(k, (0, onceki_y - 1.5, gen, onceki_y + 1.5))          # kesikli çizginin kendisi
+        disari = (k[2] - k[0]) * (k[3] - k[1]) - _kesisim(k, (0, 0, gen, yuk))   # grafiğin dışına taşan
+        puan += disari * 10
+        aday = {"x": x, "y": y, "yan": yan, "metin": metin, "konum": konum, "cakisma": round(puan, 1)}
+        if puan == 0:
+            return aday
+        if en_iyi is None or puan < en_iyi["cakisma"]:
+            en_iyi = aday
+    return en_iyi
 
 
 def aylik_veri_hazirla(f, hesap):
@@ -1162,12 +1253,17 @@ def aylik_veri_hazirla(f, hesap):
                           "tx": min(max(x, 82), gen - 82)})
     etiketler = [{"x": noktalar[0][0], "metin": f"{gunler[0].day} {AYLAR[ay.month - 1]}", "yan": "start"},
                  {"x": noktalar[-1][0], "metin": f"{gunler[-1].day} {AYLAR[ay.month - 1]}", "yan": "end"}]
+    onceki_y = None if f["kismi"] else y(f["gram_once"])
     v["grafik"] = {"gen": gen, "yuk": yuk, "isaretler": isaretler, "etiketler": etiketler,
                    "cizgi": " ".join(f"{x},{yy}" for x, yy in noktalar),
                    "alan": f"{noktalar[0][0]},{yuk - alt} " + " ".join(f"{x},{yy}" for x, yy in noktalar)
                            + f" {noktalar[-1][0]},{yuk - alt}",
                    "taban": yuk - alt,
-                   "onceki_y": None if f["kismi"] else y(f["gram_once"]), "yon": v["gram_deg"]["yon"]}
+                   "onceki_y": onceki_y, "yon": v["gram_deg"]["yon"],
+                   # #60: "geçen ay sonu · 79,07", çakışmayan yere (kısmi ayda çizgi ve etiket yok)
+                   "onceki_etiket": None if onceki_y is None else onceki_etiketi_yerlestir(
+                       f"geçen ay sonu · {tr_sayi(f['gram_once'], 2)}", onceki_y, gen, yuk, noktalar, isaretler,
+                       etiketler, taban=yuk - alt)}
     return v
 
 
@@ -1650,7 +1746,8 @@ GORIL_YOK = {"goril": None, "maskot": None, "maskot_js": None, "goril_satiri": "
 # biraz karta değmesi problem değil."; 18:57 bildirim için "kapat"). Bu yüzden kartın kutusu değil yalnız yazısı korunur:
 # goril kartın yazısını kapatırsa yine uyarı çıkar.
 GORIL_KORUNAN_METIN = ["#fiyat", ".kahraman-birim", ".kahraman-baslik", ".kahraman > .soluk", ".alt", ".etiket",
-                       ".tarih", ".ozel-manset", "h1", ".satir", ".gun-ici-oge", "#not-karti > span"]
+                       ".tarih", ".ozel-manset", "h1", ".satir", ".gun-ici-oge", "#not-karti > span",
+                       "#ay-baz"]
 GORIL_KORUNAN_KUTU = ["#fiyat-deg", "#manset", "#gun-baslik", ".ag", ".grafik-deger"]
 GORIL_DENETIM_ANLARI = tuple(i / 10 for i in range(131))   # en uzun videonun (13 sn) her 0,1 sn'si
 GORIL_OGE_ADI = {"#fiyat": "fiyat", ".kahraman-birim": "₺ işareti", ".kahraman-baslik": "GRAM GÜMÜŞ başlığı",
@@ -1659,7 +1756,7 @@ GORIL_OGE_ADI = {"#fiyat": "fiyat", ".kahraman-birim": "₺ işareti", ".kahrama
                  ".satir": "parite / dolar satırı", "#fiyat-deg": "yüzde rozeti", "#manset": "manşet",
                  "#gun-baslik": "günün başlığı", ".ag": "Ag rozeti", ".grafik-deger": "grafik değeri",
                  ".gun-ici-oge": "gün içi en düşük / en yüksek", "#not-karti": "hesap / neden kartı",
-                 "#not-karti > span": "kartın yazısı"}
+                 "#not-karti > span": "kartın yazısı", "#ay-baz": "aylık baz yazısı"}
 
 
 def goril_alanlari(veri, tur, ornek=False):

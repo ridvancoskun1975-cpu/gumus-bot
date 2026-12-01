@@ -43,9 +43,17 @@
     {% endif %}
     <div class="kahraman-satir" style="gap: 23px">
       <div class="kahraman-sayi-kolon" style="gap: 7px">
-        {% if yil_deg %}<div style="display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 20px">
-          <span class="soluk" style="font-size: 30px">1 gram</span>
-          <span id="fiyat-deg" style="display: inline-flex; transform-origin: 100% 100%">{{ degisim(gram_deg, 42, 30) }}</span>
+        {#- #60 (1 Aralık 2026: "önceki ayın son değerine göre" "Son 1 yıl"ın altında kalınca yıllık değişimin bazı
+          gibi okunuyordu): aylık baz yüzde rozetinin hemen sağında, iki kısa satır. Satır rozetten yüksek değil
+          (kahraman uzamaz, grafik küçülmez: iki satır -3 px payla rozetin yüksekliğinde) ve sağdaki gorile (~600 px)
+          erişmez. Satır fiyat sütununu genişletmez (width: 0; min-width: 100%): fiyat yerinde kalır; fiyat dar olunca
+          satır sağa taşar (rozet "1 gram"ın hemen yanına gelir), genişken rozet eskisi gibi fiyatın sağ ucuna yaslanır. -#}
+        {% if yil_deg %}<div style="display: flex; width: 0; min-width: 100%; justify-content: space-between; align-items: center; gap: 20px">
+          <span class="soluk" style="font-size: 30px; flex: none; white-space: nowrap">1 gram</span>
+          <span style="display: inline-flex; flex: none; align-items: center; gap: 12px">
+            <span id="fiyat-deg" style="display: inline-flex; transform-origin: 100% 100%">{{ degisim(gram_deg, 42, 30) }}</span>
+            <span id="ay-baz" class="soluk" style="font-size: 25px; line-height: 1.02; max-width: 8em; margin: -3px 0">{{ baz_metin }}</span>
+          </span>
         </div>{% else %}
         <span id="fiyat-deg" style="display: inline-flex; transform-origin: 100% 100%">{{ degisim(gram_deg, 42, 30) }}</span>{% endif %}
         <span id="fiyat" class="kahraman-sayi sayi" style="font-size: 164px; letter-spacing: -6px"
@@ -60,8 +68,9 @@
       fiyatın altındaki ilk satır yalnız "Son 1 yıl ▲ %x", büyük ve beyaz. Ayrı satır açılmaz: kahraman uzarsa grafik
       küçülür (manşetli ayda zaten küçük; ayrı satırda Ekim 2026 grafiği 159 px'ten 89 px'e iniyordu, böyle 143 px).
       Satır kısa: sağdaki gorile (~600 px'ten sonra) erişmez. Karşılaştırma yoksa (bot/main.py → yillik_baz,
-      yil_alanlari) eski düzen: rozet yalnız, altında "Türk lirası · 1 gram". -#}
-    <div class="soluk" style="font-size: 30px; line-height: 1.25">{% if yil_deg %}<span id="yil-satiri" style="white-space: nowrap; font-size: 38px"><span style="color: var(--yazi); font-weight: 600">Son 1 yıl</span>&nbsp;{{ degisim(yil_deg, 42, 30) }}</span>{% else %}Türk lirası · 1 gram{% endif %}<br>{{ baz_metin }}</div>
+      yil_alanlari) eski düzen: rozet yalnız, altında "Türk lirası · 1 gram". #60: "Son 1 yıl"ın altında artık
+      kendi bazı ("28 Kasım 2025'e göre"); aylık baz yukarıda, rozetin yanında. -#}
+    <div class="soluk" style="font-size: 30px; line-height: 1.25">{% if yil_deg %}<span id="yil-satiri" style="white-space: nowrap; font-size: 38px"><span style="color: var(--yazi); font-weight: 600">Son 1 yıl</span>&nbsp;{{ degisim(yil_deg, 42, 30) }}</span><br><span id="yil-baz">{{ yil_baz_metin or yil_baz }}</span>{% else %}Türk lirası · 1 gram<br>{{ baz_metin }}{% endif %}</div>
   </div>
 
   {% set gr = grafik %}
@@ -72,7 +81,11 @@
     <line x1="0" x2="{{ gr.gen }}" y1="{{ gr.taban }}" y2="{{ gr.taban }}" stroke="var(--cizgi)" stroke-width="2"></line>
     {% if gr.onceki_y is not none %}
     <line x1="0" x2="{{ gr.gen }}" y1="{{ gr.onceki_y }}" y2="{{ gr.onceki_y }}" stroke="var(--cizgi)" stroke-width="3" stroke-dasharray="12 12"></line>
-    <text x="{{ gr.gen }}" y="{{ gr.onceki_y - 12 }}" text-anchor="end" class="grafik-etiket">geçen ay sonu</text>
+    {#- #60: etiket değeriyle, yeri bot/main.py → onceki_etiketi_yerlestir (çizgiyle, noktalarla, değerlerle,
+      tarihlerle çakışmayan aday) -#}
+    {% set oe = gr.onceki_etiket %}
+    {% if oe %}<text x="{{ oe.x }}" y="{{ oe.y }}" text-anchor="{{ oe.yan }}" class="grafik-etiket">{{ oe.metin }}</text>
+    {% else %}<text x="{{ gr.gen }}" y="{{ gr.onceki_y - 12 }}" text-anchor="end" class="grafik-etiket">geçen ay sonu</text>{% endif %}
     {% endif %}
     <polyline id="grafik-cizgi" points="{{ gr.cizgi }}" fill="none" stroke="var(--{{ gr.yon }})" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"></polyline>
     {% for m in gr.isaretler %}
