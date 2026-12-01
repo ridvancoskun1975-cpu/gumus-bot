@@ -45,14 +45,15 @@
       <div class="kahraman-sayi-kolon" style="gap: 7px">
         {#- #60 (1 Aralık 2026: "önceki ayın son değerine göre" "Son 1 yıl"ın altında kalınca yıllık değişimin bazı
           gibi okunuyordu): aylık baz yüzde rozetinin hemen sağında, iki kısa satır. Satır rozetten yüksek değil
-          (kahraman uzamaz, grafik küçülmez: iki satır -3 px payla rozetin yüksekliğinde) ve sağdaki gorile (~600 px)
+          (kahraman uzamaz, grafik küçülmez: iki satır -8 px payla rozetin yüksekliğinde; 30 px = eski baz satırı,
+          Rıdvan 1 Aralık 2026 20:31 "yazıyı biraz büyüt") ve sağdaki gorile (~600 px)
           erişmez. Satır fiyat sütununu genişletmez (width: 0; min-width: 100%): fiyat yerinde kalır; fiyat dar olunca
           satır sağa taşar (rozet "1 gram"ın hemen yanına gelir), genişken rozet eskisi gibi fiyatın sağ ucuna yaslanır. -#}
         {% if yil_deg %}<div style="display: flex; width: 0; min-width: 100%; justify-content: space-between; align-items: center; gap: 20px">
           <span class="soluk" style="font-size: 30px; flex: none; white-space: nowrap">1 gram</span>
           <span style="display: inline-flex; flex: none; align-items: center; gap: 12px">
             <span id="fiyat-deg" style="display: inline-flex; transform-origin: 100% 100%">{{ degisim(gram_deg, 42, 30) }}</span>
-            <span id="ay-baz" class="soluk" style="font-size: 25px; line-height: 1.02; max-width: 8em; margin: -3px 0">{{ baz_metin | replace(" bu yana", " bu yana") }}</span>
+            <span id="ay-baz" class="soluk" style="font-size: 30px; line-height: 1; max-width: 8em; margin: -8px 0">{{ baz_metin | replace(" bu yana", " bu yana") }}</span>
           </span>
         </div>{% else %}
         <span id="fiyat-deg" style="display: inline-flex; transform-origin: 100% 100%">{{ degisim(gram_deg, 42, 30) }}</span>{% endif %}
