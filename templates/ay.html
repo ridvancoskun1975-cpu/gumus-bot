@@ -52,7 +52,7 @@
           <span class="soluk" style="font-size: 30px; flex: none; white-space: nowrap">1 gram</span>
           <span style="display: inline-flex; flex: none; align-items: center; gap: 12px">
             <span id="fiyat-deg" style="display: inline-flex; transform-origin: 100% 100%">{{ degisim(gram_deg, 42, 30) }}</span>
-            <span id="ay-baz" class="soluk" style="font-size: 25px; line-height: 1.02; max-width: 8em; margin: -3px 0">{{ baz_metin }}</span>
+            <span id="ay-baz" class="soluk" style="font-size: 25px; line-height: 1.02; max-width: 8em; margin: -3px 0">{{ baz_metin | replace(" bu yana", " bu yana") }}</span>
           </span>
         </div>{% else %}
         <span id="fiyat-deg" style="display: inline-flex; transform-origin: 100% 100%">{{ degisim(gram_deg, 42, 30) }}</span>{% endif %}
