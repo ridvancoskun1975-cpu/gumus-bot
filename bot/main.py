@@ -1129,7 +1129,8 @@ def yil_alanlari(f):
 
 # "Geçen ay sonu" etiketinin yerleşimi (#60; 1 Ara 2026 Kasım özetinde etiket sağ uçta son noktanın "70,16" değer
 # etiketiyle üst üste düştü, "geçen ay sonu 70,16" gibi okunuyordu). Etiket değeriyle yazılır ve aday konumlardan
-# (sağ uç / sol uç × kesikli çizginin üstü / altı) ilk çakışmasızına konur; hepsi çakışırsa en az çakışanına.
+# (sağ uç / sol uç × kesikli çizginin üstü / altı; hepsi çakışırsa ortası) ilk çakışmasızına konur; hepsi
+# çakışırsa en az çakışanına.
 # Yazı kutuları Chromium'da ölçülen genişliklerden (Archivo 26 px: harf başına ~0,46–0,52 em; JetBrains Mono
 # 0,6 em) payla tahmin edilir. Ölçüler templates/ay.html → .grafik-etiket / .grafik-deger ile aynı.
 GRAFIK_ETIKET_PUNTO, GRAFIK_ETIKET_EM = 26, 0.54
@@ -1167,10 +1168,11 @@ def _kutu_dogru_kesisim(k, p, q, kalinlik):
     return alan
 
 
-def onceki_etiketi_yerlestir(metin, onceki_y, gen, yuk, noktalar, isaretler, etiketler, taban=None):
+def onceki_etiketi_yerlestir(metin, onceki_y, gen, yuk, noktalar, isaretler, etiketler, taban=None, hepsi=False):
     """Kesikli çizginin etiketi için {"x", "y", "yan", "metin", "konum", "cakisma"} döndürür.
     noktalar: çizginin (x, y) noktaları; isaretler: {"x","y","tx","ty","deger"} (nokta + değer etiketi);
-    etiketler: alttaki tarih etiketleri {"x","metin","yan"} (taban çizgisi yuk - 9). cakisma 0 ise hiçbir şeye değmez."""
+    etiketler: alttaki tarih etiketleri {"x","metin","yan"} (taban çizgisi yuk - 9). cakisma 0 ise hiçbir şeye değmez.
+    hepsi=True: bütün adaylar puanlarıyla, sırayla (sınama için)."""
     p, fs = GRAFIK_PAY, GRAFIK_ETIKET_PUNTO
     engeller = []
     for m in isaretler:
@@ -1184,9 +1186,12 @@ def onceki_etiketi_yerlestir(metin, onceki_y, gen, yuk, noktalar, isaretler, eti
     engeller = [(a - p, b - p, c + p, d + p) for a, b, c, d in engeller]
     ust_y = round(onceki_y - GRAFIK_ETIKET_ARALIK - 0.22 * fs, 1)
     alt_y = round(onceki_y + GRAFIK_ETIKET_ARALIK + 0.78 * fs, 1)
+    # Orta adaylar yalnız dört uç adayı da çakışırsa denenir (çizgi iki uçta da kesikli çizginin üstündeyse: V ya da
+    # tepe biçimli ay)
     adaylar = [("sağ üst", gen, ust_y, "end"), ("sağ alt", gen, alt_y, "end"),
-               ("sol üst", 0, ust_y, "start"), ("sol alt", 0, alt_y, "start")]
-    en_iyi = None
+               ("sol üst", 0, ust_y, "start"), ("sol alt", 0, alt_y, "start"),
+               ("orta üst", gen / 2, ust_y, "middle"), ("orta alt", gen / 2, alt_y, "middle")]
+    en_iyi, tum = None, []
     for konum, x, y, yan in adaylar:
         k = _yazi_kutusu(x, y, metin, yan, fs, GRAFIK_ETIKET_EM)
         puan = sum(_kesisim(k, e) for e in engeller)
@@ -1195,11 +1200,12 @@ def onceki_etiketi_yerlestir(metin, onceki_y, gen, yuk, noktalar, isaretler, eti
         disari = (k[2] - k[0]) * (k[3] - k[1]) - _kesisim(k, (0, 0, gen, yuk))   # grafiğin dışına taşan
         puan += disari * 10
         aday = {"x": x, "y": y, "yan": yan, "metin": metin, "konum": konum, "cakisma": round(puan, 1)}
-        if puan == 0:
+        tum.append(aday)
+        if puan == 0 and not hepsi:
             return aday
         if en_iyi is None or puan < en_iyi["cakisma"]:
             en_iyi = aday
-    return en_iyi
+    return tum if hepsi else en_iyi
 
 
 def aylik_veri_hazirla(f, hesap):

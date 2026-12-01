@@ -1,5 +1,6 @@
 # © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE
-"""Aylık özetin "Son 1 yıl" satırı (Rıdvan, 1 Kasım 2026: "3 Uygun bence").
+"""Aylık özetin "Son 1 yıl" satırı (Rıdvan, 1 Kasım 2026: "3 Uygun bence"); #60: baz metinlerinin yeri ve
+"geçen ay sonu" etiketinin yerleşimi.
 
 Çalıştırma: python bot/test_aylik.py
 Ağ kullanmaz: MetalCharts ve ECB geçmişi sınamada elle verilir.
@@ -90,6 +91,135 @@ os.environ.pop("ORNEK_YIL")
 kontrol("Son 1 yıl" not in ack0 and not v0.get("yil_deg"), "yıl yoksa açıklamada ve görselde yok")
 kontrol(ack.replace(v["yil_satiri"] + "\n", "").replace(" " + v["yil_notu"], "") == ack0,
         "yıl satırı ve notu dışında açıklama aynı")
+
+# 5) #60: baz metinleri kendi rakamının yanında (1 Aralık 2026 Kasım özetinde "önceki ayın son değerine göre"
+#    "Son 1 yıl"ın altında kalıyordu)
+for yil_, ek in [(2025, "e"), (2026, "ya"), (2027, "ye"), (2029, "a"), (2030, "a"), (2020, "ye"), (2000, "e"),
+                 (2023, "e"), (2050, "ye"), (2070, "e")]:
+    kontrol(main.yonelme_eki(yil_) == ek, f"yönelme eki {yil_}'{ek}", main.yonelme_eki(yil_))
+a = main.yil_alanlari({"gram": 70.16, "yil": {"tarih": "2025-11-28", "gram": 77.18, "kaynak": "metalcharts"}})
+kontrol(a["yil_baz_metin"] == "28 Kasım 2025'e göre" and a["yil_deg"]["metin"] == "%9,1", "yıl bazı: 28 Kasım 2025'e göre",
+        a)
+
+from jinja2 import Environment, FileSystemLoader  # noqa: E402
+
+ENV = Environment(loader=FileSystemLoader(str(main.SABLONLAR)), autoescape=True)
+
+
+def kasim(yil=True):
+    """Kasım 2026 aylık özetinin gerçek günlük değerleri (1 Aralık 2026 paylaşımı; geçen ay sonu 30 Ekim: 79,07)."""
+    f = main.ornek_fiyatlar()
+    gun = [2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 16, 17, 18, 19, 20, 23, 24, 25, 26, 27, 30]
+    gram = [81.89, 79.94, 83.99, 85.1, 83.75, 84.88, 82.81, 84.05, 81.01, 79.32, 76.19, 77.04, 73.11, 72.29, 67.08,
+            70.82, 66.59, 62.92, 67.77, 71.14, 70.16]
+    f.update({"gram": 70.16, "gram_once": 79.0677, "ay": "2026-11-01", "kismi": False, "baz_tarih": "2026-10-30",
+              "son_saat": "19:55", "gunluk": [{"tarih": f"2026-11-{g:02d}", "gram": x} for g, x in zip(gun, gram)],
+              "donem_kayit": {}, "yil": ({"tarih": "2025-11-28", "gram": 77.18, "kaynak": "metalcharts"} if yil else None)})
+    return f
+
+
+def ciz(v):
+    return ENV.get_template("ay.html").render(**{**v, **main.GORIL_YOK})
+
+
+v = main.aylik_veri_hazirla(kasim(), "@gunlukgumus")
+kontrol(v["baz_metin"] == "önceki ayın son değerine göre", "baz_metin anlamı ve sözü aynı (ozet_sayfa)", v["baz_metin"])
+h = ciz(v)
+i_rozet, i_aybaz, i_fiyat = h.find('id="fiyat-deg"'), h.find('id="ay-baz"'), h.find('id="fiyat"')
+kontrol(0 < i_rozet < i_aybaz < i_fiyat and "önceki ayın son değerine göre</span>" in h[i_aybaz:i_fiyat],
+        "aylık baz yüzde rozetinin hemen yanında, fiyattan önce")
+i_yil = h.find('id="yil-satiri"')
+yil_blok = h[i_yil:h.find("</div>", i_yil)]
+kontrol("28 Kasım 2025&#39;e göre" in yil_blok and "önceki ayın" not in yil_blok,
+        "'Son 1 yıl'ın altında yalnız kendi bazı", yil_blok[-200:])
+v0 = main.aylik_veri_hazirla(kasim(yil=False), "@gunlukgumus")
+h0 = ciz(v0)
+kontrol('id="ay-baz"' not in h0 and "Türk lirası · 1 gram<br>önceki ayın son değerine göre" in h0,
+        "yıl yoksa eski düzen: 'Türk lirası · 1 gram' + baz")
+fk = main.ornek_aylik(kismi=True)
+vk = main.aylik_veri_hazirla(fk, "@gunlukgumus")
+hk = ciz(vk)
+kontrol(vk["baz_metin"] == "13 Ekim'den bu yana" and "13 Ekim&#39;den bu yana</span>" in hk[hk.find('id="ay-baz"'):],
+        "kısmi ayda rozetin yanında 'X bu yana'", vk["baz_metin"])
+kontrol(vk["grafik"]["onceki_y"] is None and vk["grafik"]["onceki_etiket"] is None and "geçen ay sonu" not in hk,
+        "kısmi ayda kesikli çizgi ve etiketi yok")
+
+# 6) #60: "geçen ay sonu" etiketi değeriyle ve çakışmasız yerde
+gr = v["grafik"]
+e = gr["onceki_etiket"]
+kontrol(e["metin"] == "geçen ay sonu · 79,07", "etiket değeriyle", e)
+kontrol(e["cakisma"] == 0 and e["konum"] != "sağ üst", "Kasım 2026: çakışmasız aday (eski sağ üst yer değil)", e)
+kontrol(f'>{e["metin"]}</text>' in h and f'x="{e["x"]}" y="{e["y"]}" text-anchor="{e["yan"]}"' in h,
+        "şablon hesaplanan yeri kullanır")
+
+
+def kutu(e_):
+    return main._yazi_kutusu(e_["x"], e_["y"], e_["metin"], e_["yan"], main.GRAFIK_ETIKET_PUNTO, main.GRAFIK_ETIKET_EM)
+
+
+son = gr["isaretler"][-1]
+eski = main._yazi_kutusu(gr["gen"], gr["onceki_y"] - 12, "geçen ay sonu", "end", 26, main.GRAFIK_ETIKET_EM)
+deger_kutusu = main._yazi_kutusu(son["tx"], son["ty"], son["deger"], "middle", 28, main.GRAFIK_DEGER_EM)
+kontrol(main._kesisim(eski, deger_kutusu) > 0, "sınama ölçüsü eski hatayı görüyor (sağ üstte '70,16'ya biniyordu)")
+
+
+def cakismasiz(gr_, e_):
+    k = kutu(e_)
+    for m in gr_["isaretler"]:
+        if main._kesisim(k, main._yazi_kutusu(m["tx"], m["ty"], m["deger"], "middle", 28, main.GRAFIK_DEGER_EM)):
+            return f"değer etiketi {m['deger']}"
+        r = main.GRAFIK_NOKTA_YARICAP
+        if main._kesisim(k, (m["x"] - r, m["y"] - r, m["x"] + r, m["y"] + r)):
+            return f"nokta {m['deger']}"
+    for t in gr_["etiketler"]:
+        if main._kesisim(k, main._yazi_kutusu(t["x"], gr_["yuk"] - 9, t["metin"], t["yan"], 26, main.GRAFIK_ETIKET_EM)):
+            return f"tarih {t['metin']}"
+    nok = [tuple(map(float, p.split(","))) for p in gr_["cizgi"].split()]
+    if any(main._kutu_dogru_kesisim(k, a_, b_, main.GRAFIK_CIZGI_KALINLIK) for a_, b_ in zip(nok, nok[1:])):
+        return "çizgi"
+    if k[1] <= gr_["onceki_y"] <= k[3]:
+        return "kesikli çizgi"
+    if k[0] < 0 or k[1] < 0 or k[2] > gr_["gen"] or k[3] > gr_["yuk"]:
+        return "grafik dışı"
+    return None
+
+
+import math  # noqa: E402
+
+senaryolar = {"Kasım 2026": kasim()}
+for ad, fn in [("yükselen", lambda i: 70 + 0.9 * i + 1.2 * math.sin(i)), ("düşen", lambda i: 90 - 0.9 * i),
+               ("yatay", lambda i: 80 + 0.3 * math.sin(i * 1.3)), ("V", lambda i: 80 - 1.6 * min(i, 20 - i)),
+               ("tepe", lambda i: 70 + 1.6 * min(i, 20 - i))]:
+    f_ = kasim()
+    for i, g in enumerate(f_["gunluk"]):
+        g["gram"] = round(fn(i), 2)
+    f_["gram"] = f_["gunluk"][-1]["gram"]
+    f_["gram_once"] = f_["gunluk"][0]["gram"] - 0.4
+    senaryolar[ad] = f_
+for ad, f_ in senaryolar.items():
+    gr_ = main.aylik_veri_hazirla(f_, "@gunlukgumus")["grafik"]
+    e_ = gr_["onceki_etiket"]
+    neden = cakismasiz(gr_, e_)
+    kontrol(e_["cakisma"] == 0 and neden is None, f"{ad}: etiket hiçbir şeye değmiyor ({e_['konum']})", (e_, neden))
+
+# Bütün adaylar çakışırsa en az çakışan seçilir
+noktalar = [(0, 60), (800, 60)]                     # çizgi kesikli çizginin hemen üstünde: üst adaylar çizgiye değer
+isaret = [{"x": 798, "y": 100, "tx": 732, "ty": 125, "deger": "70,16"},   # sağ alt: değer etiketi
+          {"x": 16, "y": 100, "tx": 300, "ty": 125, "deger": "99,99"},   # sol alt: daha az binen değer etiketi
+          {"x": 407, "y": 100, "tx": 407, "ty": 125, "deger": "88,88"}]  # orta alt
+args = ("geçen ay sonu · 79,07", 75, 814, 226, noktalar, isaret, [])
+e_ = main.onceki_etiketi_yerlestir(*args)
+tum = main.onceki_etiketi_yerlestir(*args, hepsi=True)
+kontrol([a_["konum"] for a_ in tum] == ["sağ üst", "sağ alt", "sol üst", "sol alt", "orta üst", "orta alt"],
+        "aday sırası (uçlar, sonra orta)", tum)
+kontrol(all(a_["cakisma"] > 0 for a_ in tum), "bu düzende bütün adaylar çakışıyor", tum)
+kontrol(e_["cakisma"] == min(a_["cakisma"] for a_ in tum) and e_ in tum, "en az çakışan aday seçilir", (e_, tum))
+tum_k = main.onceki_etiketi_yerlestir(gr["onceki_etiket"]["metin"], gr["onceki_y"], gr["gen"], gr["yuk"],
+                                      [tuple(map(float, p_.split(","))) for p_ in gr["cizgi"].split()],
+                                      gr["isaretler"], gr["etiketler"], taban=gr["taban"], hepsi=True)
+ilk = next(a_ for a_ in tum_k if a_["cakisma"] == 0)
+kontrol(ilk["konum"] == gr["onceki_etiket"]["konum"] and tum_k[0]["cakisma"] > 0,
+        "Kasım 2026: ilk çakışmasız aday seçilir, sağ üst çakışıyor", [(a_["konum"], a_["cakisma"]) for a_ in tum_k])
 
 print(f"\ntest_aylik: {sum(sonuc)}/{len(sonuc)} sınama geçti")
 sys.exit(0 if all(sonuc) else 1)
