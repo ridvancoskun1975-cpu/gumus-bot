@@ -7,5 +7,3 @@ paylaşım türünde başka bir iş yazılıysa Rıdvan'a sorar (CLAUDE.md → "
 | Başladı | Konu | Dokunduğu dosyalar | Dal / durum |
 |---|---|---|---|
 | 12 Kas 2026 18:12 | Rehber kuyruğunu uzatma #39–#62 (6 parti, 2028 kitabı) | bot/bilgi.py, bot/ses.py, rehber_pdf/bolum-39…62, rehber_pdf/DURUM.md | konu listesi onaylandı (Rıdvan 12 Kas 18:57: "sen kontrol et … bilgiler doğru ise uygula"); **ertelendi** (Rıdvan 12 Kas 22:24 "bu işi ertele"); #39–#42 denetimli, dal rehber-p7-p8'de (main'e alınmadı); kalanlar yarım |
-| 30 Kas 2026 20:16 | #57 seslendirmede para tutarı ("yetmiş bir lira kırk dört kuruş"; Rıdvan 29 Kas 11:30) | bot/ses.py, bot/test_para_okunus.py, bot/test_ses.py, .github/workflows/ses-ornek.yml | dal ses-para-okunus-57; ses örneği Rıdvan'da, main onaydan sonra |
-| 30 Kas 2026 20:16 | #58 pazar yorumunda Türkiye maddesi İ+ (Rıdvan 30 Kas 19:04 "onaylıyorum") | bot/yorum.py, bot/test_pazar.py, README.md, CLAUDE.md | dal turkiye-maddesi-58-arti; main 2 Ara gündüz |
