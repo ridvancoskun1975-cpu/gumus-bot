@@ -6,6 +6,8 @@ assets/muzik.mp3
 # Günlük fiyat kayıtları GitHub önbelleğinde saklanır, depoya girmez
 veri/
 assets/muzik-tanitim.mp3
+# Müzik havuzu (#65): Meta Sound Collection parçaları yalnız özel gumus-kayit deposunda; iş akışı buraya indirir
+assets/muzik-meta-*
 # Üretim sırasında yazılan geçici şablonlar (bot/main.py siler)
 templates/_hareket_*.html
 templates/_goril_denetim_*.html

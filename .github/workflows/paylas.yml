@@ -275,6 +275,33 @@ jobs:
             echo "::warning::Tanıtım müziği indirilemedi; Reels her zamanki müzikle üretilecek."
           fi
 
+      # Müzik havuzu (#65; Rıdvan, 6 Aralık 2026 09:10: "autumn piano ek olarak ekteki müzikler de dönüşümlü olarak
+      # paylaşımlarda random kullanılsın"): Meta Sound Collection parçaları (lisans: yalnız Facebook/Instagram içeriğinde,
+      # tek başına dağıtılamaz) yalnız özel gumus-kayit deposunda (muzik/meta-*.m4a) durur, KAYIT_PAT ile assets/ altına
+      # iner. Hangi türlerin havuzu kullandığı ve parça listesi bot/main.py → MUZIK_HAVUZU, MUZIK_HAVUZU_TURLERI,
+      # MUZIK_PARCALARI (kapsam dışı türde liste boş, adım hiçbir şey indirmez). İndirilemeyen parça havuzdan düşer;
+      # hiçbiri yoksa videolar bugünkü gibi Autumn Piano ile üretilir. Hiçbir hata paylaşımı durdurmaz.
+      - name: Müzik havuzu
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          KAYIT_PAT: ${{ secrets.KAYIT_PAT }}
+          TUR: ${{ needs.kontrol.outputs.tur }}
+        run: |
+          liste=$(python bot/main.py muzik-havuzu --tur "$TUR") || { echo "::warning::Müzik havuzu listesi okunamadı; Autumn Piano."; exit 0; }
+          if [ -z "$liste" ]; then echo "Müzik havuzu bu türde yok ($TUR)."; exit 0; fi
+          while IFS=$'\t' read -r yol yerel; do
+            [ -n "$yol" ] && [ -n "$yerel" ] || continue
+            if curl -fsS --max-time 60 -H "Authorization: Bearer $KAYIT_PAT" -H "Accept: application/vnd.github.raw" \
+                 "https://api.github.com/repos/ridvancoskun1975-cpu/gumus-kayit/contents/$yol" -o "$yerel" \
+               && [ -s "$yerel" ]; then
+              echo "Müzik havuzu: $yol hazır"
+            else
+              rm -f "$yerel"
+              echo "::warning::Müzik havuzu: $yol indirilemedi; bu parça bugün havuzdan düşer."
+            fi
+          done <<< "$liste"
+
       # Hedef saat (Rıdvan, 28 Ekim 2026): GitHub zamanlı işi 20–50 dk geç başlattığı için cron hedeften ~45 dk
       # öncedir; kurulum bitince burada hedef saate kadar beklenir (bot/program.py → HEDEF_SAATLERI: sabah 09:55,
       # rehber 13:55, akşam 19:55, cumartesi 09:55, pazar 10:55), fiyat ve kayıtlar ondan sonra alınır. Hedef

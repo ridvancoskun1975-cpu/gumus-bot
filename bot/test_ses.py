@@ -46,9 +46,13 @@ for no, b in enumerate(bilgi.BOLUMLER, 1):
 # Instagram açıklaması: her bölümün kaydırmalı ve sesli Reels açıklaması 2.200 karakteri aşmamalı; aşarsa o gün
 # bilgi_hazirla hata verir ve paylaşım hiç yapılmaz. En uzun hâl (seslendirme notu + müzik künyesi) ölçülür; son bölümde
 # henüz "Sıradaki bölüm" satırı yok, sonra eklenecek o satıra pay bırakılır.
-_kunye = main.muzik_kunyesi() or "x" * 60
+# Müzik havuzu (#65): en uzun künye ölçülür (hangi parça çalarsa çalsın sığsın). Son bölümün payı sonra eklenecek
+# " Sıradaki bölüm: <başlık>" kadar: en uzun başlık + 10 (önce sabit 90; en uzun künyeyle #38'de 3 karakter aşıyordu,
+# gerçek satır 17 + başlık ≤ 50 karakter).
+_kunye = max((main.muzik_kunyesi(p) for p in main.MUZIK_PARCALARI), key=len) or "x" * 60
+_SON_PAY = len(" Sıradaki bölüm: ") + max(len(b_["baslik"]) for b_ in bilgi.BOLUMLER) + 10
 for no in range(1, len(bilgi.BOLUMLER) + 1):
-    _pay = 90 if no == len(bilgi.BOLUMLER) else 0
+    _pay = _SON_PAY if no == len(bilgi.BOLUMLER) else 0
     for _reels in (False, True):
         _a = bilgi.aciklama(no, reels=_reels, ek=[ses.ACIKLAMA_SATIRI] if _reels else (),
                             muzik=_kunye if _reels else None)

@@ -935,11 +935,134 @@ def degisim(simdi, once):
             "isaret": "▼" if yon == "dusus" else "▲"}
 
 
-def muzik_kunyesi():
+# ---------------------------------------------------------------- müzik havuzu (#65)
+# Rıdvan, 6 Aralık 2026 09:10: "müzikler autumn piano ek olarak ekteki müzikler de dönüşümlü olarak paylaşımlarda random
+# kullanılsın" (5 Aralık: haftalık, aylık, pazar analizi ve rehber müziği değişsin). Seçim kuralı bot/muzik_havuzu.py:
+# takvim sırasına göre, art arda aynı parça yok, aynı tarih + tür hep aynı parça. Meta Sound Collection parçalarının
+# lisansı yalnız Facebook/Instagram içeriğinde kullanıma izin verir, tek başına dağıtılamaz: herkese açık bu depoya
+# konmaz, yalnız özel gumus-kayit deposunda durur; paylas.yml "Müzik havuzu" adımı KAYIT_PAT ile assets/ altına indirir.
+# İndirilemeyen parça havuzdan düşer; hiçbiri yoksa bugünkü gibi Autumn Piano. Hiçbir hata paylaşımı durdurmaz.
+MUZIK_HAVUZU = True   # False: bugünkü düzen (her video Autumn Piano)
+# Sıra sabit: seçim bu sırayla hesaplanır (parça eklemek/çıkarmak bundan sonraki dağılımı değiştirir).
+# kunye None → assets/muzik-kunye.txt. kayit_yolu None → depoda (şifreli; "Müziği aç" adımı).
+MUZIK_PARCALARI = (
+    {"anahtar": "autumn", "ad": "Autumn Piano", "yerel": KOK / "assets" / "muzik.mp3", "kunye": None,
+     "kayit_yolu": None},
+    {"anahtar": "daybreak", "ad": "Daybreak", "yerel": KOK / "assets" / "muzik-meta-daybreak.m4a",
+     "kunye": '"Daybreak" (Meta Sound Collection)', "kayit_yolu": "muzik/meta-daybreak.m4a"},
+    {"anahtar": "pearl", "ad": "Pearl of Wisdom", "yerel": KOK / "assets" / "muzik-meta-pearl-of-wisdom.m4a",
+     "kunye": '"Pearl of Wisdom" (Meta Sound Collection)', "kayit_yolu": "muzik/meta-pearl-of-wisdom.m4a"},
+)
+# Havuzu kullanan türler (kapsam; tek ayar). TUM: bütün müzikli paylaşımlar — sabah Reels'i ve hikâyesi, akşam özeti ve
+# hikâyesi, haftalık, aylık (özel gün görseli dahil: aynı türler), pazar Reels'i (sesli + müzikli kısa sürüm), rehber
+# sesli Reels'i ve müzikli hikâye videosu (hikaye türü dahil), rehber arşivi Reels'i. DAR: yalnız haftalık, aylık, pazar
+# ve rehber (Rıdvan'ın 5 Aralık isteği). Dışarıda kalan: tanıtım Reels'i (kendi müziği), deneme Reels'i (vitrin) ve kart:
+# Autumn Piano.
+MUZIK_HAVUZU_TUM = ("reels", "post", "hafta", "ay", "yorum", "bilgi", "kisa")
+MUZIK_HAVUZU_DAR = ("hafta", "ay", "yorum", "bilgi")
+MUZIK_HAVUZU_TURLERI = MUZIK_HAVUZU_TUM
+# Havuzun ilk günü: bundan önceki paylaşımlar Autumn Piano'ydu (geçmiş yeniden üretilirse yine Autumn Piano). Sıra bu
+# günden sayılır; main'e alınan günden sonraya konmalı (önceki günler zaten Autumn Piano ile gitti).
+MUZIK_HAVUZU_BASLANGIC = date(2026, 12, 13)
+_MUZIK = {"parca": None}   # bu çalıştırmanın parçası (muzik_sec); None = Autumn Piano
+
+
+def _muzik_parcasi():
+    return _MUZIK["parca"] or MUZIK_PARCALARI[0]
+
+
+def muzik_yolu():
+    """Bu çalıştırmanın müzik dosyası (muzik_sec seçmediyse assets/muzik.mp3)."""
+    return _muzik_parcasi()["yerel"]
+
+
+def muzik_kunyesi(parca=None):
+    """Açıklamadaki "Müzik: …" satırının künyesi: bu çalıştırmanın parçası (ya da verilen parça)."""
+    parca = parca or _muzik_parcasi()
+    if parca.get("kunye"):
+        return parca["kunye"]
     try:
         return MUZIK_KUNYE.read_text(encoding="utf-8").strip()
     except FileNotFoundError:
         return ""
+
+
+def muzik_adi():
+    """meta.json'daki "muzik": çalan parçanın adı; dosyası yoksa (video müziksiz) None."""
+    p = _muzik_parcasi()
+    return p["ad"] if Path(p["yerel"]).exists() else None
+
+
+def _muzik_gunu(tur, konu):
+    """Seçimin tarihi: rehber/hikâye/arşiv bölümü verilmişse o bölümün takvim günü (geçmiş paylaşım yeniden üretilirse
+    aynı parça), pazar önizlemesinde ORNEK_GUN, yoksa bugün (TR)."""
+    import bilgi
+    if konu and tur in ("bilgi", "hikaye"):
+        gunler = {no: g for g, no in bilgi.takvim().items()}
+        gunler.update({no: g for no, g in bilgi.ONCEDEN_YAYIMLANAN.items()})
+        if konu in gunler:
+            return date.fromisoformat(gunler[konu])
+    if konu and tur == "kisa":
+        gunler = {no: g for g, no in bilgi.arsiv_takvim().items()}
+        if konu in gunler:
+            return date.fromisoformat(gunler[konu])
+    if tur == "yorum" and os.environ.get("ORNEK_GUN"):
+        try:
+            return date.fromisoformat(os.environ["ORNEK_GUN"].strip())
+        except ValueError:
+            pass
+    return datetime.now(TR_SAAT).date()
+
+
+def muzik_sec(tur, konu=None, gun=None):
+    """Bu çalıştırmanın parçasını seçer (bot/muzik_havuzu.py) ve günlüğe yazar; parça sözlüğünü döndürür.
+    Havuz kapalıysa, tür kapsam dışındaysa ya da herhangi bir hatada Autumn Piano (bugünkü düzen); paylaşım durmaz.
+    MUZIK_PARCA (anahtar ya da ad; yalnız yerel önizleme): parçayı zorlar."""
+    _MUZIK["parca"] = None
+    try:
+        import muzik_havuzu as mh
+        zorla = os.environ.get("MUZIK_PARCA", "").strip().lower()
+        if zorla:
+            p = next((p for p in MUZIK_PARCALARI if zorla in (p["anahtar"], p["ad"].lower())), None)
+            if p and Path(p["yerel"]).exists():
+                _MUZIK["parca"] = p
+                print(f"Müzik: {p['ad']} (MUZIK_PARCA ile zorlandı)")
+                return p
+            print(f"::warning::MUZIK_PARCA={zorla}: parça ya da dosyası yok; havuz kuralı uygulanıyor.")
+        htur = mh.havuz_turu(tur)
+        if not MUZIK_HAVUZU or htur not in MUZIK_HAVUZU_TURLERI:
+            print(f"Müzik: {MUZIK_PARCALARI[0]['ad']} (havuz {'kapalı' if not MUZIK_HAVUZU else 'bu türde yok'})")
+            return _muzik_parcasi()
+        gun = gun or _muzik_gunu(tur, konu)
+        if gun < MUZIK_HAVUZU_BASLANGIC:
+            print(f"Müzik: {MUZIK_PARCALARI[0]['ad']} (havuz {MUZIK_HAVUZU_BASLANGIC.isoformat()}'de başlıyor; {gun})")
+            return _muzik_parcasi()
+        secim = mh.ideal(gun, htur, MUZIK_HAVUZU_TURLERI, MUZIK_HAVUZU_BASLANGIC, len(MUZIK_PARCALARI))
+        mevcut = [i for i, p in enumerate(MUZIK_PARCALARI) if Path(p["yerel"]).exists()]
+        i = mh.uygula(secim, mevcut, f"{gun.isoformat()}|{htur}")
+        if i is None:
+            print("Müzik: havuzda dosya yok; bugünkü gibi (assets/muzik.mp3 yoksa müziksiz)")
+            return _muzik_parcasi()
+        if i != secim["parca"]:
+            print(f"::warning::Müzik havuzu: {MUZIK_PARCALARI[secim['parca']]['ad']} dosyası yok; "
+                  f"yerine {MUZIK_PARCALARI[i]['ad']} çalıyor.")
+        _MUZIK["parca"] = MUZIK_PARCALARI[i]
+        yer = f"sıra {secim['sira']}" if secim["takvimde"] else "takvim dışı"
+        print(f"Müzik: {MUZIK_PARCALARI[i]['ad']} (havuz; {gun.isoformat()} {htur}, {yer}; "
+              f"havuzda {len(mevcut)}/{len(MUZIK_PARCALARI)} parça)")
+    except Exception as e:
+        _MUZIK["parca"] = None
+        print(f"::warning::Müzik havuzu seçimi yapılamadı ({type(e).__name__}: {str(e)[:160]}); Autumn Piano.")
+    return _muzik_parcasi()
+
+
+def muzik_indirilecekler(tur):
+    """[(kayit_yolu, yerel)] — bu türde havuz için özel depodan indirilecek parçalar (paylas.yml "Müzik havuzu")."""
+    import muzik_havuzu as mh
+    if not MUZIK_HAVUZU or mh.havuz_turu(tur) not in MUZIK_HAVUZU_TURLERI:
+        return []
+    return [(p["kayit_yolu"], Path(p["yerel"]).relative_to(KOK).as_posix())
+            for p in MUZIK_PARCALARI if p["kayit_yolu"]]
 
 
 def veri_hazirla(f, hesap, tur=None):
@@ -1611,7 +1734,7 @@ def video_suresi(tur, sablon=None):
 
 def _ses_girdisi(sure, muzik=None, baslangic=0.0):
     """Müzik girdisi. muzik/baslangic: başka bir parça ve parçanın kaçıncı saniyesinden başlanacağı (tanıtım Reels'i)."""
-    muzik = Path(muzik) if muzik else KOK / "assets" / "muzik.mp3"
+    muzik = Path(muzik) if muzik else muzik_yolu()   # #65: bu çalıştırmanın parçası (müzik havuzu)
     if muzik.exists():
         bas = ["-ss", f"{baslangic:.2f}"] if baslangic else []
         return ([*bas, "-stream_loop", "-1", "-i", str(muzik)],
@@ -1641,7 +1764,7 @@ def _seslendirme_girdisi(sure, wav):
     (sidechain), konuşma araları müzikle dolar. Video girdisi 0. sıradadır."""
     kazanc = _ses_kazanci(wav)
     ses_zinciri = f"aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume={kazanc:.2f}dB"
-    muzik = KOK / "assets" / "muzik.mp3"
+    muzik = muzik_yolu()   # #65: bu çalıştırmanın parçası (müzik havuzu)
     son = f"alimiter=limit=0.89,afade=t=out:st={sure - 1.5}:d=1.5[a]"
     if not muzik.exists():
         print("Uyarı: assets/muzik.mp3 yok, video yalnızca seslendirmeyle üretiliyor", file=sys.stderr)
@@ -1754,7 +1877,7 @@ def video_uret(png_yolu, mp4_yolu, sure=7):
     Müzik dosyası depoda şifreli durur (assets/muzik.mp3.enc); iş akışı MUZIK_ANAHTAR ile
     assets/muzik.mp3 olarak açar. Dosya yoksa video sessiz üretilir.
     """
-    muzik = KOK / "assets" / "muzik.mp3"
+    muzik = muzik_yolu()   # #65: bu çalıştırmanın parçası (müzik havuzu)
     if muzik.exists():
         ses = ["-stream_loop", "-1", "-i", str(muzik)]
         ses_filtre = ["-af", f"loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:d=0.5,afade=t=out:st={sure - 1.5}:d=1.5,aresample=44100"]
@@ -2665,7 +2788,7 @@ def _rehber_reels_sesi(sure, wav):
     kazanc = _ses_kazanci(wav)
     ses_zinciri = f"aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume={kazanc:.2f}dB"
     son = f"alimiter=limit=0.89,afade=t=out:st={sure - 1.5}:d=1.5[a]"
-    muzik = KOK / "assets" / "muzik.mp3"
+    muzik = muzik_yolu()   # #65: bu çalıştırmanın parçası (müzik havuzu)
     if not muzik.exists():
         print("Uyarı: assets/muzik.mp3 yok, rehber Reels'i yalnızca seslendirmeyle üretiliyor", file=sys.stderr)
         return ["-i", str(wav)], f"[1:a]{ses_zinciri},apad,{son}"
@@ -2825,7 +2948,7 @@ def _hikaye_sesi(sure):
     """Rehber hikâye videosunun ses girdileri ve filtresi ([a] çıkışı). Depodaki müzik parçanın ilk 30 sn'si;
     hikâye videosu daha uzun olabildiği için parça düz döngüyle değil, kendi üstüne 2 sn bindirilerek
     uzatılır (döngü yerinde kesik duyulmasın). Müzik yoksa sessiz."""
-    muzik = KOK / "assets" / "muzik.mp3"
+    muzik = muzik_yolu()   # #65: bu çalıştırmanın parçası (müzik havuzu)
     if not muzik.exists():
         print("Uyarı: assets/muzik.mp3 yok, video müziksiz üretiliyor", file=sys.stderr)
         return ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"], "[1:a]aresample=44100[a]"
@@ -3561,6 +3684,21 @@ def hazirla(tur, cikti, ornek, konu=None):
     butce.baslat(tur)   # süre bütçesi: takılan üretim adım sınırını beklemez, yedek yola geçer (bot/butce.py)
     cikti.mkdir(parents=True, exist_ok=True)
     (cikti / "meta.json").unlink(missing_ok=True)   # eski bir paylaşım yanlışlıkla tekrar gitmesin
+    # Müzik havuzu (#65): parça çalıştırma başında bir kez seçilir; Reels, hikâyesi ve rehber hikâye videosu aynı parça.
+    muzik_sec(tur, konu)
+    _hazirla(tur, cikti, ornek, konu)
+    if tur not in ("yasal", "tanitim"):   # tanıtım kendi müziğiyle; yasal müziksiz
+        try:
+            meta_yolu = cikti / "meta.json"
+            if meta_yolu.exists():
+                meta = json.loads(meta_yolu.read_text(encoding="utf-8"))
+                meta["muzik"] = muzik_adi()
+                meta_yolu.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception as e:
+            print(f"::warning::meta.json'a müzik adı yazılamadı ({type(e).__name__}: {e}); paylaşım etkilenmez.")
+
+
+def _hazirla(tur, cikti, ornek, konu=None):
     if tur == "yasal":
         yasal_hazirla(cikti)
         return
@@ -3721,6 +3859,8 @@ def main():
     gc = alt.add_parser("goril-ciz", help="iç kullanım: gorilli görseli ayrı süreçte üretir (goril_ile_uret)")
     gc.add_argument("--girdi", required=True)
     gc.add_argument("--sonuc", required=True)
+    mh = alt.add_parser("muzik-havuzu", help="bu türde özel depodan indirilecek havuz parçaları (paylas.yml \"Müzik havuzu\")")
+    mh.add_argument("--tur", required=True)
     a = ap.parse_args()
 
     if a.komut == "hazirla":
@@ -3743,6 +3883,10 @@ def main():
                 Path(os.environ["GORUNEN_DOSYA"]).write_text(str(_GORUNEN[0]), encoding="utf-8")
     elif a.komut == "goril-ciz":
         goril_ciz(a.girdi, a.sonuc)
+    elif a.komut == "muzik-havuzu":
+        # satır başına "<gumus-kayit'teki yol>\t<assets/ altındaki yerel yol>"; kapsam dışı türde boş
+        for kayit_yolu, yerel in muzik_indirilecekler(a.tur):
+            print(f"{kayit_yolu}\t{yerel}")
     elif a.komut == "gecmis-kontrol":
         # MetalCharts planında 1 yıllık geçmiş var mı (Starter, 17 Ekim 2026; Ocak 2027'de iptal edilince 403 beklenir)
         g = metal_gecmisi()
