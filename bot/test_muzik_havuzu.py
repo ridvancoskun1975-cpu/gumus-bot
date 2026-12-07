@@ -197,6 +197,39 @@ try:
     kontrol(sec("hafta", date(2026, 12, 19)) is None and main.muzik_adi() is None
             and main.muzik_yolu() == main.MUZIK_PARCALARI[0]["yerel"],
             "hiç dosya yok: bugünkü gibi (assets/muzik.mp3 yolu, video müziksiz)")
+    # Gorilli üretim ayrı süreçte (goril_ile_uret → goril-ciz): parça o sürece de geçer (yoksa video Autumn Piano çalardı)
+    import pickle
+    parcalar_kur({"autumn", "daybreak", "pearl"})
+    main._MUZIK["parca"] = main.MUZIK_PARCALARI[2]
+    giden = {}
+
+    class SahteSurec:
+        def __init__(self, komut, **k):
+            giden.update(pickle.loads(Path(komut[komut.index("--girdi") + 1]).read_bytes()))
+            self.pid = 0
+
+        def wait(self, timeout=None):
+            return 1
+
+    eski_popen, main.subprocess.Popen = main.subprocess.Popen, SahteSurec
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            main.goril_ile_uret("hafta", {}, gecici / "g.png", gecici / "g.mp4", 13)
+    finally:
+        main.subprocess.Popen = eski_popen
+    kontrol(giden.get("muzik") == "pearl", f"goril sürecine parça gider: {giden.get('muzik')}")
+    main._MUZIK["parca"] = None
+    pk = gecici / "g.pkl"
+    pk.write_bytes(pickle.dumps({"sablon": "yok-boyle-sablon", "veri": {}, "png": str(gecici / "g.png"),
+                                 "mp4": str(gecici / "g.mp4"), "sure": 13, "muzik": "daybreak"}))
+    try:
+        main.goril_ciz(pk, gecici / "g.json")
+    except Exception:
+        pass   # sahte şablon: çizim düşer; önemli olan parçanın süreç başında kurulması
+    kontrol(main._MUZIK["parca"] is not None and main._MUZIK["parca"]["anahtar"] == "daybreak",
+            "goril süreci ana süreçteki parçayı kullanır")
+    main._MUZIK["parca"] = None
+
     # Seçim hatası paylaşımı durdurmaz
     parcalar_kur({"autumn", "daybreak", "pearl"})
     eski_ideal = mh.ideal

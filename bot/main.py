@@ -2097,6 +2097,7 @@ def goril_ciz(girdi, sonuc):
     import pickle
     d = pickle.loads(Path(girdi).read_bytes())
     png, mp4 = Path(d["png"]), Path(d["mp4"])
+    _MUZIK["parca"] = next((p for p in MUZIK_PARCALARI if p["anahtar"] == d.get("muzik")), None)   # #65: ana süreçteki parça
     balon_dustu = None
     if d["veri"].get("goril_balon"):
         # Balon bir yazıya binerse ya da ölçülemezse düşer; goril ve paylaşım olduğu gibi kalır (bot/insan.py).
@@ -2138,7 +2139,9 @@ def goril_ile_uret(sablon, veri, png, mp4, sure):
     girdi, sonuc = png.with_suffix(".goril.pkl"), png.with_suffix(".goril.json")
     kod = None
     try:
-        girdi.write_bytes(pickle.dumps({"sablon": sablon, "veri": veri, "png": str(png), "mp4": str(mp4), "sure": sure}))
+        # muzik: bu çalıştırmanın parçası (#65); ayrı süreç muzik_sec'i görmez, aynı parçayı buradan alır
+        girdi.write_bytes(pickle.dumps({"sablon": sablon, "veri": veri, "png": str(png), "mp4": str(mp4), "sure": sure,
+                                        "muzik": _muzik_parcasi()["anahtar"]}))
         p = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "goril-ciz",
                               "--girdi", str(girdi), "--sonuc", str(sonuc)], start_new_session=True)
         try:
