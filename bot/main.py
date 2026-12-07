@@ -1035,7 +1035,8 @@ def muzik_sec(tur, konu=None, gun=None):
             return _muzik_parcasi()
         gun = gun or _muzik_gunu(tur, konu)
         if gun < MUZIK_HAVUZU_BASLANGIC:
-            print(f"Müzik: {MUZIK_PARCALARI[0]['ad']} (havuz {MUZIK_HAVUZU_BASLANGIC.isoformat()}'de başlıyor; {gun})")
+            print(f"Müzik: {MUZIK_PARCALARI[0]['ad']} (havuzun ilk günü {MUZIK_HAVUZU_BASLANGIC.isoformat()}, "
+                  f"bu paylaşımın günü {gun.isoformat()})")
             return _muzik_parcasi()
         secim = mh.ideal(gun, htur, MUZIK_HAVUZU_TURLERI, MUZIK_HAVUZU_BASLANGIC, len(MUZIK_PARCALARI))
         mevcut = [i for i, p in enumerate(MUZIK_PARCALARI) if Path(p["yerel"]).exists()]
@@ -3693,8 +3694,8 @@ def hazirla(tur, cikti, ornek, konu=None):
     if tur not in ("yasal", "tanitim"):   # tanıtım kendi müziğiyle; yasal müziksiz
         try:
             meta_yolu = cikti / "meta.json"
-            if meta_yolu.exists():
-                meta = json.loads(meta_yolu.read_text(encoding="utf-8"))
+            meta = json.loads(meta_yolu.read_text(encoding="utf-8")) if meta_yolu.exists() else None
+            if meta is not None and not meta.get("reels_tekrar"):   # yeniden gönderilen pazar Reels'i eski videodur
                 meta["muzik"] = muzik_adi()
                 meta_yolu.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception as e:
