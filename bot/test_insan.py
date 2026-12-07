@@ -81,10 +81,14 @@ bekle(insan.goril_balonu(veri(0.7, "gezinen", gun_baslik=HAFTA_ART), g, "reels",
 bekle(insan.goril_balonu(veri(-0.3, "istif", gun_baslik=HAFTA_DUS), g, "reels", PZT) is None, "#67 hafta-düşüş başlığında yok")
 bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=dict(HAFTA_ART, yon="dusus")), g, "reels", PZT) is None,
       "#67 hafta kuralı düşüş yönünde yok")
-for kural in ("esik", "zirve", "seri", "donus", "dip"):
+for kural in ("esik", "pencere", "seri", "donus"):   # baslik.py'deki öbür kurallar
     bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=dict(HAFTA_ART, kural=kural)), g, "reels", PZT) is None,
           f"#67 öbür başlıkta ({kural}) yok")
 bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik={"metin": "x"}), g, "reels", PZT) is None, "#67 kuralsız başlıkta yok")
+bekle(insan.goril_balonu(veri(-0.01, "istif", gun_baslik=HAFTA_ART), g, "reels", PZT) is None,
+      "#67 başlık artış ama görselde ▼: balon yok")
+bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik="Haftaya yükselişle başladı"), g, "reels", PZT) is None,
+      "#67 başlık sözlük değilse balon yok, hata yok")
 bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=HAFTA_ART), g, "post", PZT) is None, "#67 pzt akşam yok")
 bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=HAFTA_ART), g, "reels", SAL) is None, "#67 salı yok")
 bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=HAFTA_ART, ozel={"x": 1}), g, "reels", PZT) is None, "#67 özel günde yok")

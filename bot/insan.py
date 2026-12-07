@@ -26,7 +26,9 @@ istiyorum"; 10:23: "1 2 3 görelim. Ama çok sık olmamalı." Karar notu Projede
    çıkmaması lazım. morali bozuk bir insana espiri yapamayız. !!! dalga geçiyor gibi anlaşılabilir."): gram önceki iş
    gününe göre en küçük düşüşte bile; cuma akşamı haftalık değişim düşüşteyse de (cuma cümleleri haftadan söz ediyor).
    Manşetli, günün başlıklı ya da özel gün paylaşımında, sevinen/üzülen gorilde balon yok (yüzdenin ve başlığın
-   üstüne biniyor). Goril yoksa balon da yok (şablon `maskot and goril_balon`).
+   üstüne biniyor). #67 istisnası (Rıdvan, 7 Aralık 2026 "a"): pazartesi sabahı "Haftaya yükselişle başladı" gününde
+   balon başlığın yerini alır (balon_baslik_yerine, reels.html); açıklamada ve kapakta başlık kalır; balon düşerse
+   başlık geri gelir. Goril yoksa balon da yok (şablon `maskot and goril_balon`).
 
 Hiçbir hata paylaşımı durdurmaz: main.insan_alanlari her hatada eklemesiz devam eder. Kapatmak için ACIK = False.
 Yalnızca standart kütüphane (neden kartı anthropic'i yalnız gerektiğinde yükler). Sınama: python bot/test_insan.py
@@ -407,7 +409,8 @@ def balon_baslik_yerine(v, tur, gun):
     """#67 (Rıdvan, 7 Aralık 2026 18:29: "a"): pazartesi sabahı yalnız "Haftaya yükselişle başladı" başlığı (baslik.py,
     kural "hafta", yön artış) balonu kapatmaz; balon çıkarsa Reels görselinde başlığın yerini alır (reels.html). Öbür
     başlıklar, manşet, özel gün ve düşüş balonu yine kapatır. Balon düşerse (yerleşim, gorilsiz yol) başlık geri gelir."""
-    b = v.get("gun_baslik") or {}
+    b = v.get("gun_baslik")
+    b = b if isinstance(b, dict) else {}
     return tur == "reels" and gun.weekday() == 0 and b.get("kural") == "hafta" and b.get("yon") == "artis"
 
 

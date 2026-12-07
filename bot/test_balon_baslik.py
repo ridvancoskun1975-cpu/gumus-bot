@@ -67,6 +67,9 @@ for hal in ("istif", "gezinen"):
     eski = {k: d for k, d in dict(v, gun_baslik=HAFTA_ART, goril_balon=None).items() if k != "balon_baslik_yerine"}
     yeni = dict(eski, **main.INSAN_YOK)
     bekle(ciz(eski) == ciz(yeni), f"{hal}: bayraksız çıktı INSAN_YOK ile aynı")
+    # 6) balon var ama bayrak anahtarı hiç gelmiyor: başlık gizlenmez (ikinci denetim bulgusu 3b)
+    h = ciz({k: d for k, d in a.items() if k != "balon_baslik_yerine"})
+    bekle('id="gun-baslik"' in h and "Haftaya yükselişle başladı" in h, f"{hal}: bayraksız balonda başlık kalır")
 
 bekle(main.INSAN_YOK["balon_baslik_yerine"] is False, "INSAN_YOK bayrağı kapalı")
 for k in ("ORNEK_SENARYO", "GORIL_ZORLA"):
