@@ -28,7 +28,10 @@
     {#- Goril maskotu (bot/goril.py): fiyatın sağında, alt satırın üstünde; Reels düğmeleri sağdaki 170 px'te -#}
     {% if maskot %}<div class="maskot" aria-hidden="true" style="position: absolute; right: -12px; bottom: 30px; width: 226px; height: 246px">{% include maskot %}</div>{% endif %}
     {% if maskot and goril_balon %}{{ goril_balonu(goril_balon, 30, 30, 274, 330) }}{% endif %}
-    {% if buyuk_hareket %}{{ manset(buyuk_hareket, 46, 34) }}{% elif gun_baslik %}{{ gun_basligi(gun_baslik, 42, 28) }}{% else %}
+    {#- #67: pazartesi sabahı "Haftaya yükselişle başladı" günü balon başlığın yerini alır (bot/insan.py → balon_baslik_yerine);
+        balon düşerse (yerleşim, gorilsiz yol) başlık geri gelir -#}
+    {% set baslik_goster = gun_baslik and not (maskot and goril_balon and balon_baslik_yerine) %}
+    {% if buyuk_hareket %}{{ manset(buyuk_hareket, 46, 34) }}{% elif baslik_goster %}{{ gun_basligi(gun_baslik, 42, 28) }}{% else %}
     <div class="kahraman-baslik" style="font-size: 40px">GRAM GÜMÜŞ</div>
     {% endif %}
     <div class="kahraman-satir" style="gap: 20px">
@@ -40,7 +43,7 @@
       <span class="kahraman-birim" style="font-size: 64px; padding-bottom: 18px">₺</span>
     </div>
     {#- Gorilli günde "Türk lirası" düşer (₺ zaten fiyatın yanında): uzun satır sağdaki gorille çakışmasın -#}
-    <div class="soluk" style="font-size: 38px">{% if gun_baslik and not buyuk_hareket %}Gram gümüş · {% if not maskot %}Türk lirası · {% endif %}önceki güne göre{% else %}{% if not maskot %}Türk lirası · {% endif %}1 gram · önceki güne göre{% endif %}</div>
+    <div class="soluk" style="font-size: 38px">{% if baslik_goster and not buyuk_hareket %}Gram gümüş · {% if not maskot %}Türk lirası · {% endif %}önceki güne göre{% else %}{% if not maskot %}Türk lirası · {% endif %}1 gram · önceki güne göre{% endif %}</div>
   </div>
 
   <div style="display: flex; flex-direction: column">

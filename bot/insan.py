@@ -40,7 +40,7 @@ ACIK = True
 # Canlıya alma: Rıdvan, 12 Kasım 2026 00:33: "ilk paylaşımda başla" (Claude 16 Kasım raporundan sonrasını önermişti).
 BASLANGIC = date(2026, 11, 12)
 
-YOK = {"gunun_notu": None, "goril_balon": None}
+YOK = {"gunun_notu": None, "goril_balon": None, "balon_baslik_yerine": False}
 
 # ---------------------------------------------------------------- 1. hesap kartı
 
@@ -403,6 +403,14 @@ def balon_cumlesi(an, hal, gun):
     return liste[(gun.toordinal() // 7) % len(liste)] if liste else None
 
 
+def balon_baslik_yerine(v, tur, gun):
+    """#67 (Rıdvan, 7 Aralık 2026 18:29: "a"): pazartesi sabahı yalnız "Haftaya yükselişle başladı" başlığı (baslik.py,
+    kural "hafta", yön artış) balonu kapatmaz; balon çıkarsa Reels görselinde başlığın yerini alır (reels.html). Öbür
+    başlıklar, manşet, özel gün ve düşüş balonu yine kapatır. Balon düşerse (yerleşim, gorilsiz yol) başlık geri gelir."""
+    b = v.get("gun_baslik") or {}
+    return tur == "reels" and gun.weekday() == 0 and b.get("kural") == "hafta" and b.get("yon") == "artis"
+
+
 def goril_balonu(v, gecmis_gram, tur, gun, zorla=None):
     if zorla != "balon":
         if not aktif_mi(gun):
@@ -417,7 +425,8 @@ def goril_balonu(v, gecmis_gram, tur, gun, zorla=None):
     hal = v.get("goril")
     if hal not in ("istif", "gezinen"):
         return None
-    if v.get("buyuk_hareket") or v.get("gun_baslik") or v.get("ozel"):
+    baslik_engel = v.get("gun_baslik") and not balon_baslik_yerine(v, tur, gun)
+    if v.get("buyuk_hareket") or baslik_engel or v.get("ozel"):
         return None
     # Düşüş günü: espri yok (Rıdvan, 11 Kasım 2026 14:18). En küçük düşüş de sayılır: görseldeki ok kırmızı ▼ ise
     # (main.degisim: yüzde < 0, "%0,00" yazsa bile) balon yok.
@@ -445,4 +454,6 @@ def sablon_verisi(v, gecmis_gram, tur, gun, ornek=False, kalan_sn=None, ons=None
         kart = gecmis_karti(v, gecmis_gram, tur, gun, zorla=z, ons=ons)
     if kart is None and z in (None, "hesap"):
         kart = hesap_karti(v, gecmis_gram, tur, gun, zorla=z)
-    return {"gunun_notu": kart, "goril_balon": goril_balonu(v, gecmis_gram, tur, gun, zorla=z)}
+    balon = goril_balonu(v, gecmis_gram, tur, gun, zorla=z)
+    return {"gunun_notu": kart, "goril_balon": balon,
+            "balon_baslik_yerine": bool(balon) and balon_baslik_yerine(v, tur, gun)}

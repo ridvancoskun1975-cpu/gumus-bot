@@ -1944,7 +1944,7 @@ def goril_alanlari(veri, tur, ornek=False):
         return dict(GORIL_YOK)
 
 
-INSAN_YOK = {"gunun_notu": None, "goril_balon": None}
+INSAN_YOK = {"gunun_notu": None, "goril_balon": None, "balon_baslik_yerine": False}
 
 
 def bugunku_ons(f):

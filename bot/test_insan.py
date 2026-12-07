@@ -71,6 +71,34 @@ bekle(insan.goril_balonu(veri(3.0, "sevinen", buyuk_hareket={"yon": "artis"}), g
 bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik={"metin": "x"}), g, "reels", PZT) is None, "başlıkta yok")
 bekle(insan.goril_balonu(veri(0.3, "istif", ozel={"x": 1}), g, "reels", PZT) is None, "özel günde yok")
 bekle(insan.goril_balonu(veri(0.3, None), g, "reels", PZT) is None, "gorilsiz balon yok")
+# #67 (Rıdvan 7 Ara 2026 "a"): pazartesi sabahı yalnız "Haftaya yükselişle başladı" başlığı balonu kapatmaz
+HAFTA_ART = {"metin": "Haftaya yükselişle başladı", "kural": "hafta", "yon": "artis"}
+HAFTA_DUS = {"metin": "Haftaya düşüşle başladı", "kural": "hafta", "yon": "dusus"}
+bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=HAFTA_ART), g, "reels", PZT) in insan.BALON[("pazartesi", "istif")],
+      "#67 pzt sabah hafta-artış başlığında balon var")
+bekle(insan.goril_balonu(veri(0.7, "gezinen", gun_baslik=HAFTA_ART), g, "reels", PZT) in insan.BALON[("pazartesi", "gezinen")],
+      "#67 pzt sabah hafta-artış başlığında balon var (gezinen)")
+bekle(insan.goril_balonu(veri(-0.3, "istif", gun_baslik=HAFTA_DUS), g, "reels", PZT) is None, "#67 hafta-düşüş başlığında yok")
+bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=dict(HAFTA_ART, yon="dusus")), g, "reels", PZT) is None,
+      "#67 hafta kuralı düşüş yönünde yok")
+for kural in ("esik", "zirve", "seri", "donus", "dip"):
+    bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=dict(HAFTA_ART, kural=kural)), g, "reels", PZT) is None,
+          f"#67 öbür başlıkta ({kural}) yok")
+bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik={"metin": "x"}), g, "reels", PZT) is None, "#67 kuralsız başlıkta yok")
+bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=HAFTA_ART), g, "post", PZT) is None, "#67 pzt akşam yok")
+bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=HAFTA_ART), g, "reels", SAL) is None, "#67 salı yok")
+bekle(insan.goril_balonu(veri(0.3, "istif", gun_baslik=HAFTA_ART, ozel={"x": 1}), g, "reels", PZT) is None, "#67 özel günde yok")
+bekle(insan.goril_balonu(veri(3.0, "sevinen", gun_baslik=HAFTA_ART, buyuk_hareket={"yon": "artis"}), g, "reels", PZT) is None,
+      "#67 manşette yok")
+s67 = insan.sablon_verisi(veri(0.3, "istif", gun_baslik=HAFTA_ART), g, "reels", PZT)
+bekle(s67["goril_balon"] and s67["balon_baslik_yerine"] is True, "#67 şablon: balon başlığın yerine")
+s67 = insan.sablon_verisi(veri(0.3, "istif"), g, "reels", PZT)
+bekle(s67["goril_balon"] and s67["balon_baslik_yerine"] is False, "#67 şablon: başlıksız pazartesi bayrak yok")
+s67 = insan.sablon_verisi(veri(-0.3, "istif", gun_baslik=HAFTA_DUS), g, "reels", PZT)
+bekle(s67["goril_balon"] is None and s67["balon_baslik_yerine"] is False, "#67 şablon: düşüşte bayrak yok")
+s67 = insan.sablon_verisi(veri(0.7, "sevinen", gun_baslik=HAFTA_ART), g, "reels", PZT)
+bekle(s67["goril_balon"] is None and s67["balon_baslik_yerine"] is False, "#67 şablon: sevinen gorilde balon yok, başlık kalır")
+bekle(insan.YOK["balon_baslik_yerine"] is False, "#67 YOK bayrağı kapalı")
 # cuma: gün ve hafta artıda olmalı
 hafta_arti = seri(CUM, [100.0, 100.0, 100.0, 100.0, 98.0, 98.0])      # geçen cuma 98 → bugün 100
 hafta_eksi = seri(CUM, [100.0, 100.0, 100.0, 100.0, 103.0, 103.0])    # geçen cuma 103 → bugün 100
