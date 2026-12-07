@@ -283,7 +283,7 @@ jobs:
       # hiçbiri yoksa videolar bugünkü gibi Autumn Piano ile üretilir. Hiçbir hata paylaşımı durdurmaz.
       - name: Müzik havuzu
         continue-on-error: true
-        timeout-minutes: 2
+        timeout-minutes: 3
         env:
           KAYIT_PAT: ${{ secrets.KAYIT_PAT }}
           TUR: ${{ needs.kontrol.outputs.tur }}
@@ -292,12 +292,14 @@ jobs:
           if [ -z "$liste" ]; then echo "Müzik havuzu bu türde yok ($TUR)."; exit 0; fi
           while IFS=$'\t' read -r yol yerel; do
             [ -n "$yol" ] && [ -n "$yerel" ] || continue
-            if curl -fsS --max-time 60 -H "Authorization: Bearer $KAYIT_PAT" -H "Accept: application/vnd.github.raw" \
-                 "https://api.github.com/repos/ridvancoskun1975-cpu/gumus-kayit/contents/$yol" -o "$yerel" \
-               && [ -s "$yerel" ]; then
+            # Önce .part'a iner, tamamlanınca adı verilir: adım süre sınırında kesilse de yarım dosya parça sayılmaz.
+            rm -f "$yerel" "$yerel.part"
+            if curl -fsS --max-time 45 -H "Authorization: Bearer $KAYIT_PAT" -H "Accept: application/vnd.github.raw" \
+                 "https://api.github.com/repos/ridvancoskun1975-cpu/gumus-kayit/contents/$yol" -o "$yerel.part" \
+               && [ -s "$yerel.part" ] && mv -f "$yerel.part" "$yerel"; then
               echo "Müzik havuzu: $yol hazır"
             else
-              rm -f "$yerel"
+              rm -f "$yerel" "$yerel.part"
               echo "::warning::Müzik havuzu: $yol indirilemedi; bu parça bugün havuzdan düşer."
             fi
           done <<< "$liste"

@@ -37,7 +37,10 @@ KOK = main.KOK
 BAS = main.MUZIK_HAVUZU_BASLANGIC
 N = len(main.MUZIK_PARCALARI)
 ADLAR = [p["ad"] for p in main.MUZIK_PARCALARI]
-ESKI = {"parcalar": main.MUZIK_PARCALARI, "acik": main.MUZIK_HAVUZU, "turler": main.MUZIK_HAVUZU_TURLERI}
+ESKI = {"parcalar": main.MUZIK_PARCALARI, "acik": main.MUZIK_HAVUZU, "turler": main.MUZIK_HAVUZU_TURLERI,
+        "cozulur": main._muzik_cozulur}
+BOZUK = set()   # çözülemez sayılacak parça dosyaları (sınamada sahte dosyalar "x" baytıdır; gerçek denetim 7. bölümde)
+main._muzik_cozulur = lambda yol: Path(yol).name not in BOZUK
 
 # --- 1) Ayarlar ----------------------------------------------------------------------------------------------
 kontrol(ADLAR == ["Autumn Piano", "Daybreak", "Pearl of Wisdom"], f"havuz: {ADLAR}")
@@ -323,7 +326,31 @@ try:
     kontrol(not [f for f in izli if f.endswith((".m4a", ".mp3"))], f"depoda açık müzik dosyası yok: {izli}")
     vitrin_yml = (KOK / ".github" / "workflows" / "vitrin.yml").read_text(encoding="utf-8")
     kontrol("muzik-havuzu" not in vitrin_yml, "vitrin.yml havuzu indirmez (deneme Reels'i Autumn Piano)")
+    # --- 7) Yarım ya da bozuk indirme -----------------------------------------------------------------------------
+    gercek = ESKI["cozulur"]
+    bos = gecici / "bozuk.m4a"
+    bos.write_bytes(b"x" * 2000)
+    kontrol(gercek(bos) is False, "bozuk/yarım m4a çözülemez sayılır")
+    if shutil.which("ffmpeg"):
+        iyi = gecici / "iyi.m4a"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+                        "-c:a", "aac", str(iyi)], check=True)
+        kontrol(gercek(iyi) is True, "sağlam m4a çözülür")
+        yarim = gecici / "yarim.m4a"
+        yarim.write_bytes(iyi.read_bytes()[: iyi.stat().st_size // 2])
+        kontrol(gercek(yarim) is False, "yarısı inmiş m4a çözülemez sayılır")
+    parcalar_kur({"autumn", "daybreak", "pearl"})
+    meta = [p for p in main.MUZIK_PARCALARI if p["kayit_yolu"]]
+    BOZUK.update(Path(p["yerel"]).name for p in meta)
+    try:
+        gunler = [g for g, t, _ in mh.takvim_tablosu(BAS, BAS + timedelta(weeks=2), main.MUZIK_HAVUZU_TUM, BAS, ADLAR)]
+        kontrol(all(sec("reels", g) in (None, main.MUZIK_PARCALARI[0]["ad"]) for g in gunler[:10]),
+                "Meta parçaları bozuksa yalnız Autumn Piano çalar (video düşmez)")
+    finally:
+        BOZUK.clear()
+        main._MUZIK["parca"] = None
 finally:
+    main._muzik_cozulur = ESKI["cozulur"]
     main.MUZIK_PARCALARI, main.MUZIK_HAVUZU, main.MUZIK_HAVUZU_TURLERI = ESKI["parcalar"], ESKI["acik"], ESKI["turler"]
     main._MUZIK["parca"] = None
     shutil.rmtree(gecici, ignore_errors=True)

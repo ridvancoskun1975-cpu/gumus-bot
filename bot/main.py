@@ -1039,7 +1039,8 @@ def muzik_sec(tur, konu=None, gun=None):
                   f"bu paylaşımın günü {gun.isoformat()})")
             return _muzik_parcasi()
         secim = mh.ideal(gun, htur, MUZIK_HAVUZU_TURLERI, MUZIK_HAVUZU_BASLANGIC, len(MUZIK_PARCALARI))
-        mevcut = [i for i, p in enumerate(MUZIK_PARCALARI) if Path(p["yerel"]).exists()]
+        mevcut = [i for i, p in enumerate(MUZIK_PARCALARI)
+                  if Path(p["yerel"]).exists() and (not p["kayit_yolu"] or _muzik_cozulur(p["yerel"]))]
         i = mh.uygula(secim, mevcut, f"{gun.isoformat()}|{htur}")
         if i is None:
             print("Müzik: havuzda dosya yok; bugünkü gibi (assets/muzik.mp3 yoksa müziksiz)")
@@ -1055,6 +1056,21 @@ def muzik_sec(tur, konu=None, gun=None):
         _MUZIK["parca"] = None
         print(f"::warning::Müzik havuzu seçimi yapılamadı ({type(e).__name__}: {str(e)[:160]}); Autumn Piano.")
     return _muzik_parcasi()
+
+
+def _muzik_cozulur(yol):
+    """İndirilen havuz parçası baştan sona çözülebiliyor mu (yarım ya da bozuk dosya videoyu düşürmesin). Çözülemezse
+    parça o gün havuzdan düşer; ffmpeg yoksa ya da denetim yapılamazsa parça kullanılmaz (Autumn Piano güvenli yol)."""
+    try:
+        r = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(yol), "-vn", "-f", "null", "-"],
+                           capture_output=True, text=True, timeout=60)
+        if r.returncode == 0 and not r.stderr.strip():
+            return True
+        print(f"::warning::Müzik havuzu: {Path(yol).name} çözülemedi (rc {r.returncode}: "
+              f"{r.stderr.strip()[:160]}); bu parça bugün havuzdan düşer.")
+    except Exception as e:
+        print(f"::warning::Müzik havuzu: {Path(yol).name} denetlenemedi ({type(e).__name__}); bu parça bugün düşer.")
+    return False
 
 
 def muzik_indirilecekler(tur):
