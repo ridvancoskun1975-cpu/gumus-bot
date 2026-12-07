@@ -963,7 +963,7 @@ MUZIK_HAVUZU_DAR = ("hafta", "ay", "yorum", "bilgi")
 MUZIK_HAVUZU_TURLERI = MUZIK_HAVUZU_TUM
 # Havuzun ilk günü: bundan önceki paylaşımlar Autumn Piano'ydu (geçmiş yeniden üretilirse yine Autumn Piano). Sıra bu
 # günden sayılır; main'e alınan günden sonraya konmalı (önceki günler zaten Autumn Piano ile gitti).
-MUZIK_HAVUZU_BASLANGIC = date(2026, 12, 13)
+MUZIK_HAVUZU_BASLANGIC = date(2026, 12, 8)
 _MUZIK = {"parca": None}   # bu çalıştırmanın parçası (muzik_sec); None = Autumn Piano
 
 

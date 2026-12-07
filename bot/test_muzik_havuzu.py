@@ -130,8 +130,9 @@ try:
     tablo = mh.takvim_tablosu(BAS, BAS + timedelta(weeks=8), main.MUZIK_HAVUZU_TUM, BAS, ADLAR)
     kontrol(all(sec(t, g) == ad for g, t, ad in tablo), "muzik_sec takvim tablosuyla aynı (8 hafta, her paylaşım)")
     kontrol(all(sec(t, g) == sec(t, g) for g, t, _ in tablo[:15]), "aynı tarih + tür hep aynı parça")
-    sec("yorum", date(2026, 12, 13))
-    kontrol(GUNLUK[-1].startswith(f"Müzik: {tablo[0][2]} (havuz; 2026-12-13 yorum, sıra 0;"), f"günlük satırı: {GUNLUK[-1]}")
+    sec(tablo[0][1], tablo[0][0])
+    kontrol(GUNLUK[-1].startswith(f"Müzik: {tablo[0][2]} (havuz; {tablo[0][0].isoformat()} {tablo[0][1]}, sıra 0;"),
+            f"günlük satırı: {GUNLUK[-1]}")
     ad_ = sec("hafta", date(2026, 12, 19))
     kontrol(main.muzik_adi() == ad_ and main.muzik_yolu() == main._MUZIK["parca"]["yerel"]
             and main.muzik_kunyesi() == main.muzik_kunyesi(main._MUZIK["parca"]),

@@ -18,7 +18,7 @@ Kural (durumsuz ve tekrar üretilebilir; CLAUDE.md → "Geçmiş paylaşımlar")
    önceki paylaşımınki olmayan bir parça seçilir; hiçbir dosya yoksa main bugünkü gibi Autumn Piano yolunu kullanır.
 
 Ayarlar bot/main.py'de (MUZIK_HAVUZU, MUZIK_HAVUZU_TURLERI, MUZIK_HAVUZU_BASLANGIC, MUZIK_PARCALARI); bu modül yalnız
-hesaplar. Takvim tablosu: python bot/muzik_havuzu.py takvim 2026-12-13 2027-01-10
+hesaplar. Takvim tablosu: python bot/muzik_havuzu.py takvim 2026-12-08 2027-01-10
 """
 import hashlib
 import itertools
