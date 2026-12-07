@@ -276,6 +276,11 @@ HABER_KONU_BASLIK = {"Gümüş": "GÜMÜŞ", "Dolar ve faiz": "DOLAR VE FAİZ", 
 # İç konu adı "Siyaset" (model kuralları ve denetimler bununla çalışır); okura görünen ve okunan ad "Gündem"
 # (Rıdvan, 9 Kasım 2026 19:10: "siyaset kelimesi beni de rahatsız etti. aslında bu sadece bir haber"; 19:12 "gündem").
 HABER_KONU_OKUMA = {"Siyaset": "Gündem"}
+# Sesli okumada konu adı cümleye katılır (#66; Rıdvan, 6 Aralık 2026 11:11: pazar Reels'i "Gündem:" başlığını
+# "gerilim" diye okudu; 11:19 "A"): tek kelime + iki nokta, ardından gelen "gerginlik" ile karışmasın diye
+# "Gündemde, Hürmüz Boğazı'ndaki …". Yalnız ses; ekrandaki GÜNDEM başlığı ve öbür konuların okunuşu ("Gümüş: …")
+# değişmez. Kapatmak için kaydı silin: o konu yine "Gündem: …" diye okunur.
+HABER_OKUMA_ONEK = {"Siyaset": "Gündemde, "}
 HABER_SINIRI = 14
 HABER_PAY = 3
 HABER_EN_AZ, HABER_EN_COK = 3, 4
@@ -1508,7 +1513,8 @@ def haber_okuma(v):
         return []
     sahne = [("baslik", HABER_OKUMA_BASLIK.format(hafta=v.get("hafta_araligi") or "bu hafta"))]
     for i, h in enumerate(haberler):
-        sahne.append((f"haber-{i}", f"{HABER_KONU_OKUMA.get(h['konu'], h['konu'])}: {h['metin'].rstrip('.')}."))
+        onek = HABER_OKUMA_ONEK.get(h["konu"]) or f"{HABER_KONU_OKUMA.get(h['konu'], h['konu'])}: "
+        sahne.append((f"haber-{i}", f"{onek}{h['metin'].rstrip('.')}."))
     sahne.append(("haber-not", HABER_OKUMA_NOT))
     return sahne
 

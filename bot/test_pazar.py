@@ -282,8 +282,13 @@ kontrol(not any(h["kaynak"] in m for h in hb for _, m in p[-2]), "kaynak alan ad
 hs = [{"konu": "Siyaset", "baslik": yorum.HABER_KONU_BASLIK["Siyaset"], "metin": "ABD ara seçimlerinin ardından dolar zayıfladı",
        "kaynak": "ornek.com"}] + hb[:2]
 ps = yorum.haber_okuma({**v, "haberler": hs, "hafta_araligi": "2–6 Kasım"})
-kontrol(yorum.HABER_KONU_BASLIK["Siyaset"] == "GÜNDEM" and ps[1][1].startswith("Gündem: ABD ara seçimlerinin")
-        and not any("siyaset" in m.lower() for _, m in ps), "Siyaset maddesi GÜNDEM başlığıyla, 'Gündem' diye okunur")
+kontrol(yorum.HABER_KONU_BASLIK["Siyaset"] == "GÜNDEM" and ps[1][1].startswith("Gündemde, ABD ara seçimlerinin")
+        and not any("siyaset" in m.lower() for _, m in ps), "Siyaset maddesi GÜNDEM başlığıyla, 'Gündemde, …' diye okunur")
+# 5d) #66 (Rıdvan, 6 Aralık 2026 11:19 "A"): "Gündem:" + "gerginlik" ses modelinde "gerilim" okundu → yalnız Gündem
+#     cümleye katılır; öbür konular "Konu: …" kalır.
+kontrol(not any(m.startswith("Gündem:") for _, m in ps) and ps[2][1].startswith(f"{hb[0]['konu']}: ")
+        and ps[1][1] == "Gündemde, ABD ara seçimlerinin ardından dolar zayıfladı.",
+        "#66: Gündem cümleye katılır (\"Gündemde, …\"), öbür konular \"Konu: …\" kalır")
 kontrol(len(yorum.seslendirme_parcalari(v)) == len(yorum.VADELER) + 2 and yorum.haber_okuma({"haberler": []}) == [],
         "haber sayfası yoksa haber sahnesi yok")
 r4 = env.get_template("yorum-reels.html").render(**{**ortak, "haberler": hb, "hafta_araligi": "26–30 Ekim"},
