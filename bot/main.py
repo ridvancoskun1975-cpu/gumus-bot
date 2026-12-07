@@ -1062,7 +1062,7 @@ def _muzik_cozulur(yol):
     """İndirilen havuz parçası baştan sona çözülebiliyor mu (yarım ya da bozuk dosya videoyu düşürmesin). Çözülemezse
     parça o gün havuzdan düşer; ffmpeg yoksa ya da denetim yapılamazsa parça kullanılmaz (Autumn Piano güvenli yol)."""
     try:
-        r = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(yol), "-vn", "-f", "null", "-"],
+        r = subprocess.run([ffmpeg_yolu(), "-v", "error", "-nostdin", "-i", str(yol), "-vn", "-f", "null", "-"],
                            capture_output=True, text=True, timeout=60)
         if r.returncode == 0 and not r.stderr.strip():
             return True

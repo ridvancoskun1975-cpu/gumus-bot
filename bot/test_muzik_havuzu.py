@@ -331,9 +331,9 @@ try:
     bos = gecici / "bozuk.m4a"
     bos.write_bytes(b"x" * 2000)
     kontrol(gercek(bos) is False, "bozuk/yarım m4a çözülemez sayılır")
-    if shutil.which("ffmpeg"):
+    if True:   # proje ffmpeg'i (sistemde yoksa imageio_ffmpeg), çözme denetimiyle aynı
         iyi = gecici / "iyi.m4a"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+        subprocess.run([main.ffmpeg_yolu(), "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
                         "-c:a", "aac", str(iyi)], check=True)
         kontrol(gercek(iyi) is True, "sağlam m4a çözülür")
         yarim = gecici / "yarim.m4a"
