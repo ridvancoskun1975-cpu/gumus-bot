@@ -239,7 +239,7 @@
   madde varsa (`yorum.siyasi_maddeler`: "Siyaset" bölümünün "bulunamadı" demeyen satırları, "Türkiye" bölümünün siyasi
   sözlü satırları) modele `siyasi_gelisme_var: true` gider ve yazması zorunludur (istem kuralı 9c): en az bir vadede
   etkisi (sesli Reels okur) ve "Haftanın gelişmeleri" sayfasında bu gelişmenin maddesi (kırpmada korunur, `haber_kirp`).
-  Maddenin iç konu adı "Siyaset", okura görünen başlığı **GÜNDEM**, Reels'te "Gündem" diye okunur (Rıdvan, 9 Kasım 2026
+  Maddenin iç konu adı "Siyaset", okura görünen başlığı **GÜNDEM**, Reels'te "Gündemde, …" diye okunur (#66; Rıdvan 6 Aralık 2026 11:19 "A": "Gündem:" "gerilim" diye okunmuştu; `yorum.HABER_OKUMA_ONEK`) (Rıdvan, 9 Kasım 2026
   19:10: "siyaset kelimesi beni de rahatsız etti. aslında bu sadece bir haber"; 19:12 "gündem"; `yorum.HABER_KONU_BASLIK`,
   `HABER_KONU_OKUMA`); "siyaset" kelimesini okura gösterme. Yine
   çıkmazsa yalnız `::warning::` yazılır; paylaşım durmaz, yeniden istek açılmaz (kredi). Oy gününde zorunluluk yok.
