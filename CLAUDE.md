@@ -189,7 +189,9 @@
   ticari olmayan amaçla paylaşılabilir; sayfalarda model ya da şirket adı yok. Kitap yalnız sitede (rehber sayfası, ana sayfa)
   ve site tanıtım Reels'inde tanıtılır: rehber Reels'inin site kartı ve okuması, sitenin tanıtım kartı ve özet/rehber
   açıklamalarındaki site satırı için Rıdvan 19 Ekim 2026'da "gerek yok" dedi ("her yere kitap yazmak bana biraz garip
-  geldi"; 22:44 "karar değiştirdim"); ekleme, Aralık geri sayımı da önerme.
+  geldi"; 22:44 "karar değiştirdim"); ekleme, Aralık geri sayımı da önerme. Tek istisna: baskı günü akşam özeti
+  açıklamasında tek satır çıkış duyurusu (Rıdvan, 9 Aralık 2026 13:37 "3A"; sitedeki kart "Çıktığı gün Instagram'da
+  duyuracağız" diyordu; `main.KITAP_DUYURU`, yalnız baskı o gün yayındaysa).
   - **Kitabın tanıtım dili kapsamla birlikte büyür** (Rıdvan, 21 Ekim 2026: "Şimdilik en kapsamlı demeyelim. Ama kapsam
     genişlettikçe kitabın kalitesine uygun bir şeyler seçmeliyiz."): "en kapsamlı", "tek", "en iyi" gibi kanıtlanamayan
     üstünlük iddiası yazılmaz. Tanıtım doğrulanabilir özelliklere dayanır: bölüm sayısı, her rakamın iki bağımsız

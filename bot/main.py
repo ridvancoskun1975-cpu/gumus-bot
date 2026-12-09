@@ -1576,6 +1576,30 @@ def site_satiri():
     return f"📊 Grafik ve geçmiş fiyatlar: {bilgi.SITE} ({bilgi.LINK_BIO})"
 
 
+# Kitap çıkış günü duyurusu (Rıdvan, 9 Aralık 2026 13:37 "3A"; sitedeki kart "Çıktığı gün Instagram'da duyuracağız."
+# diyordu): yalnız baskı günü, yalnız akşam özeti açıklamasında tek satır; yeni paylaşım yok. 19 Ekim 2026'daki
+# "paylaşım açıklamalarına kitap satırı eklenmez" kararının tek istisnası. Baskı o gün gerçekten yayındaysa çıkar
+# (rehber_pdf.yayindaki_baski); her hata satırsız açıklamaya düşer.
+KITAP_DUYURU = {
+    date(2027, 1, 1): "📘 Gümüş uzmanlık kitabının 2027 baskısı çıktı: 13 bölüm, 76 sayfa, ücretsiz PDF · "
+                      "gunlukgumus.com (link bio'da)",
+}
+
+
+def kitap_duyuru_satiri(bugun=None):
+    try:
+        bugun = bugun or datetime.now(TR_SAAT).date()
+        metin = KITAP_DUYURU.get(bugun)
+        if not metin:
+            return ""
+        import rehber_pdf
+        b = rehber_pdf.yayindaki_baski(bugun)
+        return metin if b and b["tarih"] == bugun else ""
+    except Exception as e:   # duyuru paylaşımı hiçbir zaman durdurmaz
+        print(f"::warning::Kitap duyurusu satırı eklenemedi: {e}")
+        return ""
+
+
 def aciklama_yaz(v, tur):
     # İlk satır aranan kelimeyle ("gram gümüş fiyatı") ve rakamla başlar: Instagram araması ve
     # Google ilk satıra en çok ağırlığı verir, akışta da "devamı"ndan önce yalnızca o görünür.
@@ -1635,6 +1659,7 @@ def aciklama_yaz(v, tur):
         f"{_ilk_satir(v, 'bugün')}\n"
         f"{v.get('goril_satiri', '') if tur in ('post', 'reels') else ''}"
         f"{site_satiri() + chr(10) if tur in ('post', 'reels') else ''}"
+        f"{(lambda k: k + chr(10) if k else '')(kitap_duyuru_satiri()) if tur == 'post' else ''}"
         f"{baslik} · {v['tarih']} · {v['saat']}\n"
         f"{_ozet_ek(v) if tur == 'post' else ''}"
         f"{v['gunun_notu']['aciklama'] + chr(10) if tur == 'post' and (v.get('gunun_notu') or {}).get('aciklama') else ''}\n"
