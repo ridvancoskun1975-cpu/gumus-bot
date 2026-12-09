@@ -322,7 +322,7 @@ jobs:
           done <<< "$liste"
 
       # Kitap tanıtımının videosu ve görselleri hedef saati BEKLERKEN üretilir (olağan paylaşımı geciktirmez); hedefe
-      # 6 dk'dan az kaldıysa hiç üretilmez (Öncelik kuralı). Ses canlı üretilmez: Rıdvan'ın onayladığı kayıt özel
+      # 10 dk'dan az kaldıysa (adım sınırı 8 dk) hiç üretilmez; denetim indirmeden önce ve sonra (Öncelik kuralı). Ses canlı üretilmez: Rıdvan'ın onayladığı kayıt özel
       # gumus-kayit'ten iner (kitap-tanitim/ses-YYYY-AA-GG.wav + .json); yoksa ya da bozuksa video yalnız müzikle.
       - name: Kitap tanıtımı · üret
         if: steps.kitap.outputs.n != ''
@@ -333,6 +333,8 @@ jobs:
           TUR: ${{ needs.kontrol.outputs.tur }}
           PYTHONUNBUFFERED: "1"
         run: |
+          # hedefe URETIM_PAYI_DK'dan az kaldıysa indirme bile yapılmaz (olağan paylaşım hiçbir koşulda gecikmesin)
+          python bot/kitap_tanitim.py zaman-var --tur "$TUR" || exit 0
           mkdir -p kitap-ses
           liste=$(python bot/kitap_tanitim.py indirilecekler) || liste=""
           while IFS=$'\t' read -r yol yerel; do
@@ -722,7 +724,7 @@ jobs:
           retention-days: 3
 
       # Kitap tanıtımı (bot/kitap_tanitim.py): olağan paylaşım GİTTİKTEN sonra kitap Reels'i → hikâyesi → akış gönderisi,
-      # her biri ayrı korumalı; hata yalnız uyarı. Olağan paylaşım düşmüşse kitap da gitmez. Sayısı ayrı eserde
+      # her biri ayrı korumalı; hata yalnız uyarı. Olağan paylaşım düşmüşse ya da hedeften 60 dk sonra bittiyse kitap gitmez. Sayısı ayrı eserde
       # ("kitap-gorunen-…"); o günlerde günlük sınıra sayılmaz (bot/sinir.py → KITAP_TANITIM_MUAF).
       - name: Kitap tanıtımı · paylaş (Reels, hikâye, gönderi)
         if: needs.uret.outputs.kitap == 'true' && (steps.paylas.outcome == 'success' || steps.paylas2.outcome == 'success')

@@ -15,6 +15,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 os.environ["KITAP_ARA_SN"] = "0"
+os.environ["KITAP_YENIDEN_SN"] = "0"
+os.environ["KITAP_OKUMA_ARA_SN"] = "0"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kitap_tanitim as kt  # noqa: E402
 import main  # noqa: E402
@@ -199,11 +201,18 @@ with tempfile.TemporaryDirectory() as d:
 
 # ---------------------------------------------------------------- paylaşım: sıra, AI etiketi, hata yolları
 class Sahte:
-    def __init__(self, bozuk=(), var=()):
+    """Instagram sahtesi. bozuk: kap kurulamayan türler; engel: media_publish'i yapıp ErisimEngeli dönen türler (içerik
+    yine de çıkar); engel_cikmaz: ErisimEngeli dönen ve çıkmayan türler; okuma_hata: me/media'nın ilk kaç okuması hata."""
+    def __init__(self, bozuk=(), var=(), engel=(), engel_cikmaz=(), okuma_hata=0):
         self.olay, self.bozuk, self.var = [], set(bozuk), list(var)
+        self.engel, self.engel_cikmaz, self.okuma_hata = set(engel), set(engel_cikmaz), okuma_hata
+        self.yayim, self.okuma = [], 0
 
     def __call__(self, yontem, yol, **p):
         if yol == "me/media":
+            self.okuma += 1
+            if self.okuma <= self.okuma_hata:
+                raise RuntimeError("okunamadı")
             return {"data": self.var}
         if yol.endswith("/media"):
             tur = "hikaye" if p.get("media_type") == "STORIES" else ("reels" if p.get("media_type") == "REELS" else "gonderi")
@@ -212,7 +221,16 @@ class Sahte:
             self.olay.append((tur, p))
             return {"id": tur}
         if yol.endswith("media_publish"):
-            return {"id": "m-" + p["creation_id"]}
+            tur = p["creation_id"]
+            self.yayim.append(tur)
+            if tur in self.engel or tur in self.engel_cikmaz:
+                if tur in self.engel:   # Instagram paylaştı ama hata döndü
+                    self.var.append({"id": "x", "caption": META["aciklama"], "timestamp": "2026-12-12T07:06:00+0000",
+                                     "media_product_type": "REELS" if tur == "reels" else "FEED",
+                                     "media_type": "VIDEO" if tur == "reels" else "IMAGE"})
+                    self.engel.discard(tur)
+                raise main.ErisimEngeli("API access blocked")
+            return {"id": "m-" + tur}
         return {}
 
 
@@ -258,6 +276,28 @@ s = Sahte()
 esit((paylas(META, s, datetime(2026, 12, 13, 10, 0, tzinfo=TR)), s.olay), (0, []), "başka gün paylaşılmaz")
 esit((paylas(META, s, datetime(2026, 12, 12, 18, 30, tzinfo=TR)), s.olay), (0, []), "18:00'den sonra paylaşılmaz")
 esit(kt.yayinla("/olmayan-klasor", "https://x"), 0, "kitap.json yoksa hiçbir şey yapmaz")
+# Bağımsız denetim (9 Aralık 2026): geçici engelde çift paylaşım olmasın
+s = Sahte(engel={"reels", "gonderi"})
+esit(paylas(META, s, SAAT), 3, "publish hata döndü ama çıktı: sayılır, hikâye gider")
+esit(s.yayim, ["reels", "hikaye", "gonderi"], "hata dönüp çıkan Reels ve gönderi ikinci kez yayımlanmadı")
+s = Sahte(engel_cikmaz={"reels"})
+esit(paylas(META, s, SAAT), 1, "Reels iki kez engel, çıkmadı: hikâye yok, gönderi gider")
+esit(s.yayim, ["reels", "reels", "gonderi"], "Reels çıkmadığı görülünce yalnız bir kez daha denendi")
+s = Sahte(engel_cikmaz={"hikaye"})
+esit((paylas(META, s, SAAT), s.yayim.count("hikaye")), (2, 1), "hikâye engelde yeniden denenmez")
+s = Sahte(okuma_hata=3)
+esit((paylas(META, s, SAAT), s.olay, s.okuma), (0, [], 3), "bugünkü gönderiler 3 denemede okunamazsa kitap paylaşılmaz")
+s = Sahte(okuma_hata=2)
+esit(paylas(META, s, SAAT), 3, "2 okuma hatası sonra okununca paylaşılır")
+s = Sahte(engel_cikmaz={"gonderi"})
+esit(paylas(META, s, SAAT), 2, "gönderi iki kez engel: Reels + hikâye kalır")
+s = Sahte()
+esit((paylas(META, s, datetime(2026, 12, 12, 10, 56, tzinfo=TR)), s.olay), (0, []),
+     "olağan paylaşım hedeften 60 dk sonra bittiyse kitap gitmez")
+esit(paylas(META, Sahte(), datetime(2026, 12, 12, 10, 54, tzinfo=TR)), 3, "hedeften 59 dk sonra gider")
+esit(kt.zaman_var("hafta", datetime(2026, 12, 12, 9, 44, tzinfo=TR)), True, "09:44: hedefe 11 dk, üretilir")
+esit(kt.zaman_var("hafta", datetime(2026, 12, 12, 9, 46, tzinfo=TR)), False, "09:46: hedefe 9 dk, üretilmez")
+esit(kt.URETIM_PAYI_DK > 8, True, "üretim payı adım sınırından (8 dk) büyük")
 esit(kt.zaman_var("hafta", datetime(2026, 12, 12, 9, 15, tzinfo=TR)), True, "09:15: üretime vakit var")
 esit(kt.zaman_var("hafta", datetime(2026, 12, 12, 9, 52, tzinfo=TR)), False, "09:52: olağan paylaşım öne")
 
@@ -326,6 +366,10 @@ esit(yay.index("Kitap tanıtımı · paylaş (Reels, hikâye, gönderi)") > yay.
 paylas_adim = next(a for a in akis["jobs"]["yayinla"]["steps"] if a.get("name", "").startswith("Kitap tanıtımı · paylaş"))
 esit("steps.paylas.outcome == 'success'" in paylas_adim["if"], True, "olağan paylaşım gitmediyse kitap da gitmez")
 esit("onay" in json.dumps(kitap_adim), False, "kitap adımları onay işaretini kullanmaz")
+uret_adim = next(a for a in akis["jobs"]["uret"]["steps"] if a.get("name") == "Kitap tanıtımı · üret")
+esit(0 <= uret_adim["run"].find("zaman-var") < uret_adim["run"].find("indirilecekler"), True,
+     "zaman denetimi indirmeden önce")
+esit(uret_adim["timeout-minutes"] < kt.URETIM_PAYI_DK, True, "üret adımının sınırı üretim payından kısa")
 esit(any("kitap" in (c.get("cron") or "") for c in akis[True]["schedule"]), False, "yeni cron yok")
 
 # ---------------------------------------------------------------- telif

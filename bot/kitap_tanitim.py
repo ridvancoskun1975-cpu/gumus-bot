@@ -1,10 +1,11 @@
 # © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE
-"""Kitap tanıtımı: Gümüş uzmanlık kitabının 2027 baskısı için geri sayım (Rıdvan, 9 Aralık 2026 14:23–14:36).
+"""Kitap tanıtımı: Gümüş uzmanlık kitabının 2027 baskısı için geri sayım (Rıdvan, 9 Aralık 2026 14:23–14:46).
 
 Rıdvan: "son 4 gün kala kitap tanıtım reklamı yapalım . post olarak ve instagram reklamı olarak"; "bu hafta ve gelecek hafta
 bir beklenti postu paylaşalım"; "müziği seçelim ve sesli olsun . otomatik paylaşım olsun. ön izleme göreyim onay vereyim";
 "yapmışken son haftaya da 1 tane koyalım"; 14:33 "sayılar artabilir sorun yok. reels, hikaye ve post olarak çıkacak hepsi";
-14:35 "ses ve müzik kullandığımız ses ve müzikler den random seçebilirsin"; 14:36 "ama okuma saçma olmasın … önlem alalım".
+14:35 "ses ve müzik kullandığımız ses ve müzikler den random seçebilirsin"; 14:36 "ama okuma saçma olmasın … önlem alalım";
+14:46 "PDF pi di ef okunuyor genelde".
 
 Her kitap gününde (GUNLER) üç içerik gider: sesli, müzikli dikey Reels (templates/kitap.html), aynı videonun hikâyesi ve akış
 gönderisi (templates/kitap-gonderi.html, 1080×1350; sessiz görsel: yapay zekâ satırı ve AI etiketi yok). Sıra: o günün olağan
@@ -43,7 +44,7 @@ import sys
 import tempfile
 import time
 import wave
-from datetime import date, datetime, time as saat
+from datetime import date, datetime, time as saat, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -66,10 +67,14 @@ CIKIS = date(2027, 1, 1)
 BOLUM, SAYFA = 13, 76            # 2027 baskısı (rehber_pdf/yayin/gumus-rehberi-2027.pdf: 13 bölüm, 76 sayfa)
 KAPAK = KOK / "assets" / "kitap-kapak-2027.png"   # baskının kapak sayfası (PDF'in 1. sayfası, 150 dpi)
 SON_SAAT = saat(18, 0)           # bundan sonra kitap içeriği paylaşılmaz (akşam özetinin önüne geçmesin)
-URETIM_PAYI_DK = 6               # olağan paylaşımın hedef saatine bundan az kaldıysa kitap üretilmez (gecikmesin)
+URETIM_PAYI_DK = 10              # olağan paylaşımın hedef saatine bundan az kaldıysa kitap üretilmez (adım sınırı 8 dk;
+                                 # hedef saat hiçbir koşulda gecikmesin; denetim indirmelerden önce ve sonra)
+OLAGAN_GEC_DK = 60               # olağan paylaşım hedef saatten bu kadar sonra bittiyse kitap o gün paylaşılmaz (uyarı)
 URETIM_BUTCE_SN = 300            # video üretimi süre bütçesi (bot/butce.py)
 ROZET_Y = 190                    # "Sesi açın" rozeti: başlık satırı (110) ile kapak (300) arasında
 ARA_SN = int(os.environ.get("KITAP_ARA_SN", "20"))   # iki paylaşım arası
+YENIDEN_SN = int(os.environ.get("KITAP_YENIDEN_SN", "120"))   # geçici engelde yeniden denemeden önce
+OKUMA_ARA_SN = int(os.environ.get("KITAP_OKUMA_ARA_SN", "10"))   # Instagram okunamazsa iki okuma arası (×1, ×2)
 
 KAYIT_KLASORU = "kitap-tanitim"  # özel gumus-kayit deposunda onaylı ses kayıtları
 PLAN_SESLER = ("Sulafat", "Orus")                         # rehber sesi, pazar sesi
@@ -151,7 +156,7 @@ def uslup(ses_adi):
 
 def okuma(n):
     """Sahne başına okunan metin (14:36 önlemi): iki nokta üst üste ve etiket yok, sayılar yazıyla, site "günlük gümüş
-    nokta kom", PDF "pi di ef", "link bio" okunmaz; kısa, düz cümleler."""
+    nokta kom", PDF "pi di ef" (14:46), "link bio" okunmaz; kısa, düz cümleler."""
     import ses
     return [f"Gümüş uzmanlık kitabının iki bin yirmi yedi baskısına {ses.sayi_yazi(n)} gün kaldı.",
             f"{ses.sayi_yazi(BOLUM).capitalize()} bölüm, {ses.sayi_yazi(SAYFA)} sayfa. Ücretsiz pi di ef.",
@@ -409,17 +414,23 @@ def hazirla(cikti, gun, ses_klasor):
 # ---------------------------------------------------------------- paylaşım
 
 def _bugun_instagramda(simdi=None, istek=None):
-    """Bugün (TR) Instagram'da kitap içeriği var mı: {"reels": bool, "gonderi": bool}. Okunamazsa ikisi de False
-    (paylaşım kilidi bu durumda yalnız iş akışının çift paylaşım kilidine dayanır)."""
+    """Bugün (TR) Instagram'da kitap içeriği var mı: {"reels": bool, "gonderi": bool}. 3 kez dener (main'in ikinci çift
+    paylaşım kilidi gibi); yine okunamazsa None: çağıran kitap içeriğini PAYLAŞMAZ (bağımsız denetim, 9 Aralık 2026)."""
     import main
     istek = istek or main._istek
     bugun_ = (simdi or datetime.now(TR)).astimezone(TR).date()
     var = {"reels": False, "gonderi": False}
-    try:
-        veri = istek("GET", "me/media", fields="id,caption,timestamp,media_type,media_product_type", limit=15)
-    except Exception as e:
-        print(f"::warning::Kitap tanıtımı: bugünkü gönderiler okunamadı ({type(e).__name__}); kilit atlandı.")
-        return var
+    veri = None
+    for deneme in range(3):
+        try:
+            veri = istek("GET", "me/media", fields="id,caption,timestamp,media_type,media_product_type", limit=15)
+            break
+        except Exception as e:
+            if deneme == 2:
+                print(f"::warning::Kitap tanıtımı: bugünkü gönderiler 3 denemede okunamadı ({type(e).__name__}: "
+                      f"{str(e)[:150]}); çift paylaşım olmasın diye kitap içeriği paylaşılmıyor.")
+                return None
+            time.sleep(OKUMA_ARA_SN * (deneme + 1))
     for m in veri.get("data", []):
         try:
             zaman = datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z").astimezone(TR)
@@ -434,23 +445,44 @@ def _bugun_instagramda(simdi=None, istek=None):
     return var
 
 
-def _tek(ne, is_):
-    """Bir paylaşımı dener; geçici engelde 2 dk bekleyip bir kez daha. Hata yalnız uyarı. Döner: başarılı mı."""
+def _tek(ne, is_, kilit=None, simdi=None):
+    """Bir paylaşımı dener; hata yalnız uyarı. Döner: içerik Instagram'da mı (bu çalıştırmada gitti ya da çıkmış).
+    Geçici engelde (ErisimEngeli) YENIDEN_SN bekler; Instagram media_publish'i yapıp hata dönebildiği için yeniden
+    denemeden önce bugün o tür kitap içeriği (kilit: "reels" ya da "gonderi") Instagram'da var mı bakar: varsa
+    yeniden paylaşmaz, okunamazsa da paylaşmaz. kilit None (hikâye): yeniden deneme hiç yok (main.hikaye_paylas gibi)."""
     import main
     for deneme in range(2):
         try:
             is_()
             return True
         except main.ErisimEngeli as e:
-            if deneme == 0:
-                print(f"::warning::Kitap tanıtımı ({ne}): Instagram geçici engel ({e}); 2 dk sonra bir kez daha.")
-                time.sleep(120)
-                continue
-            print(f"::warning::Kitap tanıtımı ({ne}) paylaşılamadı: {e}")
+            if deneme == 1 or kilit is None:
+                print(f"::warning::Kitap tanıtımı ({ne}) paylaşılamadı (geçici engel: {str(e)[:200]}).")
+                return False
+            print(f"::warning::Kitap tanıtımı ({ne}): Instagram geçici engel ({str(e)[:200]}); {YENIDEN_SN} sn sonra "
+                  "Instagram'a bakılıp gerekirse bir kez daha denenecek.")
+            time.sleep(YENIDEN_SN)
+            var = _bugun_instagramda(simdi)
+            if var is None:
+                return False
+            if var[kilit]:
+                main._GORUNEN[0] += 1   # hata dönse de çıkmış: takipçi görüyor
+                print(f"Kitap tanıtımı ({ne}): hata dönmesine rağmen Instagram'da çıkmış; yeniden paylaşılmadı.")
+                return True
         except Exception as e:
             print(f"::warning::Kitap tanıtımı ({ne}) paylaşılamadı ({type(e).__name__}: {str(e)[:200]}).")
             return False
     return False
+
+
+def olagan_hedef(gun):
+    """O günün olağan paylaşımının hedef saati (TR datetime) ya da None (bot/program.py → HEDEF_SAATLERI)."""
+    import program
+    tur = OLAGAN_TUR.get(gun.weekday())
+    if tur not in program.HEDEF_SAATLERI:
+        return None
+    s, d = program.HEDEF_SAATLERI[tur]
+    return datetime(gun.year, gun.month, gun.day, s, d, tzinfo=TR)
 
 
 def yayinla(cikti, taban_url, simdi=None):
@@ -470,10 +502,17 @@ def yayinla(cikti, taban_url, simdi=None):
     if simdi.time() > SON_SAAT:
         print(f"::warning::Kitap tanıtımı: saat {simdi:%H:%M} ({SON_SAAT:%H:%M}'den sonra); paylaşılmadı.")
         return 0
+    hedef = olagan_hedef(gun)
+    if hedef and simdi > hedef + timedelta(minutes=OLAGAN_GEC_DK):
+        print(f"::warning::Kitap tanıtımı: olağan paylaşım geç bitti (saat {simdi:%H:%M}, hedef {hedef:%H:%M} + "
+              f"{OLAGAN_GEC_DK} dk); kitap içeriği bugün paylaşılmadı. Elle göndermek için Claude'a yaz.")
+        return 0
     taban = taban_url.rstrip("/")
     video_url = f"{taban}/{meta['dosya']}"
     once = main._GORUNEN[0]
     var = _bugun_instagramda(simdi)
+    if var is None:
+        return 0
     kid = main.hesap_bilgisi()["user_id"]
 
     # 1. Reels (sesliyse yapay zekâ etiketiyle; main._reels_konteyneri reddedilirse etiketsiz dener)
@@ -488,7 +527,7 @@ def yayinla(cikti, taban_url, simdi=None):
             main._GORUNEN[0] += 1
             print(f"Paylaşıldı: kitap Reels'i ({meta['sayi']} gün kaldı; medya id {sonuc.get('id')})")
             main._ai_etiketi_bildir(sonuc.get("id"), meta)
-        reels_tamam = _tek("Reels", reels)
+        reels_tamam = _tek("Reels", reels, kilit="reels", simdi=simdi)
 
     # 2. Hikâye: aynı video (Reels bu çalıştırmada gittiyse)
     if reels_tamam:
@@ -499,7 +538,7 @@ def yayinla(cikti, taban_url, simdi=None):
             sonuc = main._istek("POST", f"{kid}/media_publish", creation_id=k["id"])
             main._GORUNEN[0] += 1
             print(f"Paylaşıldı: kitap hikâyesi (medya id {sonuc.get('id')})")
-        _tek("hikâye", hikaye)
+        _tek("hikâye", hikaye)   # yeniden deneme yok (çift hikâye olmasın)
 
     # 3. Akış gönderisi (sessiz görsel: yapay zekâ satırı ve etiketi yok)
     if var["gonderi"]:
@@ -515,7 +554,7 @@ def yayinla(cikti, taban_url, simdi=None):
             sonuc = main._istek("POST", f"{kid}/media_publish", creation_id=k["id"])
             main._GORUNEN[0] += 1
             print(f"Paylaşıldı: kitap gönderisi (medya id {sonuc.get('id')})")
-        _tek("gönderi", gonderi)
+        _tek("gönderi", gonderi, kilit="gonderi", simdi=simdi)
     n = main._GORUNEN[0] - once
     print(f"Kitap tanıtımı: takipçiye gösterilen içerik {n} (günlük sınıra sayılmaz: sinir.KITAP_TANITIM_MUAF)")
     return n
@@ -535,6 +574,8 @@ def main_():
     s.add_argument("--cikti", required=True)
     s.add_argument("--gun", action="append")
     s.add_argument("--yedek", action="store_true", help="yalnız yedek model (ses.modeller deneme)")
+    z = alt.add_parser("zaman-var", help="çıkış 0: olağan paylaşımın hedefine URETIM_PAYI_DK'dan çok var")
+    z.add_argument("--tur", required=True)
     h = alt.add_parser("hazirla")
     h.add_argument("--cikti", required=True)
     h.add_argument("--ses-klasor", required=True)
@@ -559,6 +600,11 @@ def main_():
         if gunun_sayisi(g) is not None:
             for yol, yerel in indirilecekler(g):
                 print(f"{yol}\t{yerel}")
+    elif a.komut == "zaman-var":
+        if not zaman_var(a.tur, simdi):
+            print(f"::warning::Kitap tanıtımı üretilmedi: olağan paylaşımın ({a.tur}) hedef saatine {URETIM_PAYI_DK} dk'dan "
+                  "az kaldı; olağan paylaşım gecikmesin (Öncelik kuralı). Elle göndermek için Claude'a yaz.")
+            sys.exit(1)
     elif a.komut == "ses-uret":
         ses_uret(a.cikti, [date.fromisoformat(x) for x in a.gun] if a.gun else None, deneme=a.yedek)
     elif a.komut == "hazirla":

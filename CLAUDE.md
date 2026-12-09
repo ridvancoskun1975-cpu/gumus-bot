@@ -193,11 +193,11 @@
   ticari olmayan amaçla paylaşılabilir; sayfalarda model ya da şirket adı yok. Kitap yalnız sitede (rehber sayfası, ana sayfa)
   ve site tanıtım Reels'inde tanıtılır: rehber Reels'inin site kartı ve okuması, sitenin tanıtım kartı ve özet/rehber
   açıklamalarındaki site satırı için Rıdvan 19 Ekim 2026'da "gerek yok" dedi ("her yere kitap yazmak bana biraz garip
-  geldi"; 22:44 "karar değiştirdim"); ekleme, Aralık geri sayımı da önerme. İstisna: Rıdvan 9 Aralık 2026 14:23–14:3x:
+  geldi"; 22:44 "karar değiştirdim"); ekleme, Aralık geri sayımı da önerme. İstisna: Rıdvan 9 Aralık 2026 14:23–14:46:
   12, 19, 26 ve 28 Aralık'ta otomatik sesli kitap tanıtım Reels'i + hikâyesi + akış gönderisi (`bot/kitap_tanitim.py`;
   kapatma `KITAP_TANITIM = False`; README → "Kitap tanıtımı"). Ses önceden kaydedilir, Rıdvan dinleyip onaylar, onaylı
   kayıt gumus-kayit/kitap-tanitim/'de durur; paylaşım günü canlı seslendirme yok, kayıt yoksa yalnız müzik (14:36
-  "okuma saçma olmasın … önlem alalım"). Metin, ses ya da gün değişecekse önce önizleme ve onay.
+  "okuma saçma olmasın … önlem alalım"; 14:46 PDF "pi di ef" okunur). Metin, ses ya da gün değişecekse önce önizleme ve onay.
   - **Kitabın tanıtım dili kapsamla birlikte büyür** (Rıdvan, 21 Ekim 2026: "Şimdilik en kapsamlı demeyelim. Ama kapsam
     genişlettikçe kitabın kalitesine uygun bir şeyler seçmeliyiz."): "en kapsamlı", "tek", "en iyi" gibi kanıtlanamayan
     üstünlük iddiası yazılmaz. Tanıtım doğrulanabilir özelliklere dayanır: bölüm sayısı, her rakamın iki bağımsız
