@@ -1,6 +1,6 @@
 # PDF Gümüş Rehberi: durum
 
-Kitabın tek takip yeri (Rıdvan, 20 Ekim 2026). Kitaba dokunan her iş (sohbetler, aylık rehber paketi, 25 Aralık baskı
+Kitabın tek takip yeri (Rıdvan, 20 Ekim 2026). Kitaba dokunan her iş (sohbetler, aylık rehber paketi, Aralık baskı
 önizlemesi) önce bu dosyayı okur, durum değişince günceller. `python bot/rehber_pdf.py denetle` bu dosyayı gerçek
 durumla karşılaştırır; uyuşmazlık hatadır. Yazım kuralları: `YAZIM.md`.
 
@@ -9,14 +9,15 @@ durumla karşılaştırır; uyuşmazlık hatadır. Yazım kuralları: `YAZIM.md`
   onayla main'e alınırken `onaylandı`.
   **Ön paket istisnası** (Rıdvan, 20 Ekim 2026: "benim kontrol etmem gerek yok … sen kontrol edersin"): 2026 Ekim–Kasım
   ön paketinin 6 partisinde (#14 uzun metni ve #15'ten itibaren 24 yeni bölüm) önizleme ve 7 gün beklenmez;
-  `onaylandı` = iki kontrol (yazar + bağımsız denetçi) yapıldı, bulgular düzeltildi, main'e alındı. 25 Aralık baskı
+  `onaylandı` = iki kontrol (yazar + bağımsız denetçi) yapıldı, bulgular düzeltildi, main'e alındı. Aralık baskı
   önizlemesinin kuralı değişmez.
 - **Kontrol:** `kaynak ✓` = her rakam iki bağımsız kaynaktan doğrulandı, adresler dosyanın sonunda `<!-- KAYNAK: -->`
   yorumlarında. `denetle ✓` = `rehber_pdf.py denetle` hatasız. Dosya o dalda yoksa ikisi de `—`.
 - **Instagram / baskı:** `bot/bilgi.py` takviminden; bölüm, Instagram tarihinden sonraki ilk 1 Ocak baskısına girer.
   Takvim değişirse bu sütunlar da değişir (denetim söyler).
-- **2027 baskısı:** bulut görevleri "Kitap 2027 baskısı: hazırla ve önizle" (21 Ara 2026 17:17), "…: yayına al" (28 Ara
-  12:17), "…: son kontrol" (31 Ara 12:17), "…: site kontrolü" (1 Oca 00:47). Kaynak 21 Ara ön denetim dalı olabilir.
+- **2027 baskısı:** önizleme 9 Ara 2026 (Günlük Gümüş sohbeti; Rıdvan 9 Ara 08:15 "uygun");
+  bulut görevleri "Kitap 2027 baskısı: yayına al" (14 Ara 2026 14:47), "…: son kontrol" (31 Ara 12:17), "…: site
+  kontrolü" (1 Oca 00:47). Kaynak origin/main (10e62e9).
   Rıdvan cevap vermezse 1 Ocak'ta kendiliğinden yayımlanır (27 Kas 2026 13:16 "1 ocak kitap otomatik çıksın"); yalnız
   açıkça "dur"/"iptal" derse çıkmaz (son an 31 Ara 12:00). Ortak defter: `gumus-kayit/rehber-paket.md` → "## 2027 baskısı".
 

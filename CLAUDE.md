@@ -181,7 +181,7 @@
   `templates/rehber-pdf.html`, bölüm metinleri `rehber_pdf/bolum-NN.html` (kurallar `rehber_pdf/YAZIM.md`; her rakam iki
   kaynaktan, fiyat ve yatırım tavsiyesi yok). Baskı yılda bir, 1 Ocak ("2027 baskısı"); baskıya yalnız o güne kadar
   Instagram'da yayımlanmış bölümler girer. Yeni bölümün uzun hâli aylık rehber paketiyle birlikte yazılır ve aynı iki
-  kontrolden geçer; yeni yılın baskısı 25 Aralık'ta pakete ek önizleme olarak gider, aynı 7 gün kuralı. Onaylanan PDF `rehber_pdf/yayin/` altına konur ve `BASKILAR`'a eklenir; site baskı günü kendiliğinden
+  kontrolden geçer; yeni yılın baskısı Aralık'ta pakete ek önizleme olarak gider (2027 baskısı: 9 Ara 2026), aynı 7 gün kuralı. Onaylanan PDF `rehber_pdf/yayin/` altına konur ve `BASKILAR`'a eklenir; site baskı günü kendiliğinden
   yayınlar (gunlukgumus.com/rehber.pdf; `sayfa.yml` o gece çalışır). Baskı yokken sitede "Yakında · 1 Ocak 2027" kartı
   (`ILK_BASKI`). Dil (Rıdvan, 22:21; "Ücretsiz PDF rehber" fazla basitti): sitede "Gümüşte uzmanlaşmanın kısa yolu ·
   ücretsiz PDF kitap", Reels'te "Gümüş uzmanlık kitabı · ücretsiz PDF, 1 Ocak 2027'den itibaren", kapakta "Gümüş uzmanlık
@@ -194,11 +194,11 @@
     genişlettikçe kitabın kalitesine uygun bir şeyler seçmeliyiz."): "en kapsamlı", "tek", "en iyi" gibi kanıtlanamayan
     üstünlük iddiası yazılmaz. Tanıtım doğrulanabilir özelliklere dayanır: bölüm sayısı, her rakamın iki bağımsız
     kaynaktan doğrulanması, kaynakların kitapta yazılı olması, ücretsiz ve her yıl büyümesi. Her yeni baskının
-    önizlemesiyle (25 Aralık) birlikte o baskıya uygun 2–3 tanıtım metni önerisi sunulur; site ve tanıtım Reels'i
+    önizlemesiyle (Aralık) birlikte o baskıya uygun 2–3 tanıtım metni önerisi sunulur; site ve tanıtım Reels'i
     metni yalnız önizleme ve Rıdvan'ın onayıyla değişir.
   - **Kitabın tek takip yeri `rehber_pdf/DURUM.md`** (Rıdvan, 20 Ekim 2026): her bölüm ve ek için Instagram tarihi,
     uzun metin durumu (yok / yazılıyor · dal / önizlemede · dal / onaylandı), kontrol (kaynak · denetle) ve baskı yılı.
-    Kitaba dokunan her iş (sohbetler, aylık rehber paketi, 25 Aralık baskı önizlemesi) işe başlamadan DURUM.md'yi okur
+    Kitaba dokunan her iş (sohbetler, aylık rehber paketi, Aralık baskı önizlemesi) işe başlamadan DURUM.md'yi okur
     ve durum her değiştiğinde günceller: başlarken main'de `yazılıyor · <dal>`, önizleme gidince `önizlemede`, onayla
     main'e alınırken `onaylandı`. `python bot/rehber_pdf.py denetle` dosyayı gerçek durumla karşılaştırır; hata
     verirken önizleme gösterme, main'e alma. GitHub'da `rehber-durum.yml` aynı denetimi bu dosyalara dokunan her itmede
