@@ -413,7 +413,7 @@ def hazirla(cikti, gun, ses_klasor):
 # Okuma bu önizleme için canlı üretilir ve dosyayla birlikte saklanır (Rıdvan dinleyip onaylar).
 REKLAM_SES = "Orus"
 REKLAM_MUZIK = "motivate"
-REKLAM_ROZET_Y_45 = 105        # 4:5 sürümde rozet: başlık satırı (50) ile kapak (205) arasında
+REKLAM_ROZET_Y_45 = 124        # 4:5 sürümde rozet: başlık satırı (36; yazı ~80–104) ile kapak (215) arasında
 DIKEY_PAY = (1920 - 1350) // 2   # main.hareketli_video_uret 1080×1350'yi 1080×1920'ye ortalayarak doldurur
 
 

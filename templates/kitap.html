@@ -44,9 +44,9 @@
 {% endif %}
 {% if reklam and gonderi %}
   {#- reklam 4:5 videosu: rozet için başlık ile kapak arasında yer (bot/kitap_tanitim.py → REKLAM_ROZET_Y_45) -#}
-  {% set Y = {"ust": 50, "kapak_x": 80, "kapak_y": 205, "kapak_w": 340, "sayac_x": 470, "sayac_y": 235, "n": 170, "kaldi": 64, "tarih": 34,
-              "baslik": 715, "h1": 74, "baski": 40, "cip": 860, "cip_boy": 34, "cumle": 955, "cumle_boy": 40, "tik_boy": 32,
-              "cagri": 1095, "cagri_boy": 36, "alt": 44} %}
+  {% set Y = {"ust": 36, "kapak_x": 80, "kapak_y": 215, "kapak_w": 340, "sayac_x": 470, "sayac_y": 245, "n": 170, "kaldi": 64, "tarih": 34,
+              "baslik": 725, "h1": 74, "baski": 40, "cip": 870, "cip_boy": 34, "cumle": 965, "cumle_boy": 40, "tik_boy": 32,
+              "cagri": 1105, "cagri_boy": 36, "alt": 44} %}
 {% elif reklam %}
   {% set Y = dict(Y, n=175, cumle=1300, cagri=1550) %}
 {% endif %}
