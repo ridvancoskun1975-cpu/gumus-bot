@@ -229,6 +229,8 @@ def aciklamadan_ad(m):
         return "Pazar yorumu Reels"
     if "gümüş rehberinden kısa bir bilgi" in a:      # bot/vitrin.py → ACIKLAMA_ISARETI (yalnız takip etmeyenlere)
         return "Deneme Reels'i"
+    if "gümüş uzmanlık kitabının 2027 baskısı" in a:   # bot/kitap_tanitim.py → IMZA (Reels, gönderi)
+        return "Kitap tanıtımı"
     for anahtar, ad in (("haftalık gümüş özeti", "Haftalık özet"), ("aylık gümüş özeti", "Aylık özet"),
                         ("günün gümüş özeti", "Günlük özet"), ("güncel gümüş fiyatları", "Fiyat Reels'i"),
                         ("yasal bilgilendirme", "Yasal bilgilendirme"),

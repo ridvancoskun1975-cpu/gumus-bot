@@ -151,10 +151,10 @@ def uslup(ses_adi):
 
 def okuma(n):
     """Sahne başına okunan metin (14:36 önlemi): iki nokta üst üste ve etiket yok, sayılar yazıyla, site "günlük gümüş
-    nokta kom", PDF "pe de fe", "link bio" okunmaz; kısa, düz cümleler."""
+    nokta kom", PDF "pi di ef", "link bio" okunmaz; kısa, düz cümleler."""
     import ses
     return [f"Gümüş uzmanlık kitabının iki bin yirmi yedi baskısına {ses.sayi_yazi(n)} gün kaldı.",
-            f"{ses.sayi_yazi(BOLUM).capitalize()} bölüm, {ses.sayi_yazi(SAYFA)} sayfa. Ücretsiz pe de fe.",
+            f"{ses.sayi_yazi(BOLUM).capitalize()} bölüm, {ses.sayi_yazi(SAYFA)} sayfa. Ücretsiz pi di ef.",
             "Onstan pariteye, külçeden kuyumcu fiyatına. Her rakam iki bağımsız kaynaktan doğrulandı.",
             "Bir Ocak'ta, günlük gümüş nokta kom adresinde. Bağlantı profilde."]
 
@@ -473,7 +473,7 @@ def yayinla(cikti, taban_url, simdi=None):
     taban = taban_url.rstrip("/")
     video_url = f"{taban}/{meta['dosya']}"
     once = main._GORUNEN[0]
-    var = _bugun_instagramda()
+    var = _bugun_instagramda(simdi)
     kid = main.hesap_bilgisi()["user_id"]
 
     # 1. Reels (sesliyse yapay zekâ etiketiyle; main._reels_konteyneri reddedilirse etiketsiz dener)

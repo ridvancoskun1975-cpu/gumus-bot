@@ -737,11 +737,13 @@ jobs:
         id: kitap_n
         if: always() && needs.uret.outputs.kitap == 'true'
         continue-on-error: true
+        timeout-minutes: 1
         run: echo "n=$(tr -dc '0-9' < "$RUNNER_TEMP/kitap-gorunen.txt" 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
 
       - name: Kitap tanıtımı · içerik sayısını sakla
         if: always() && steps.kitap_n.outputs.n != ''
         continue-on-error: true
+        timeout-minutes: 2
         uses: actions/upload-artifact@v6
         with:
           name: kitap-gorunen-${{ github.run_attempt }}-${{ steps.kitap_n.outputs.n }}
