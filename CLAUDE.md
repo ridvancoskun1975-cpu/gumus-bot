@@ -217,6 +217,8 @@
   kapatma `KITAP_TANITIM = False`; README → "Kitap tanıtımı"). Ses önceden kaydedilir, Rıdvan dinleyip onaylar, onaylı
   kayıt gumus-kayit/kitap-tanitim/'de durur; paylaşım günü canlı seslendirme yok, kayıt yoksa yalnız müzik (14:36
   "okuma saçma olmasın … önlem alalım"; 14:46 PDF "pi di ef" okunur). Metin, ses ya da gün değişecekse önce önizleme ve onay.
+  İkinci istisna: baskı günü akşam özeti açıklamasında tek satır çıkış duyurusu (Rıdvan, 9 Aralık 2026 13:37 "3A";
+  sitedeki kart "Çıktığı gün Instagram'da duyuracağız" diyordu; `main.KITAP_DUYURU`, yalnız baskı o gün yayındaysa).
   - **Kitabın tanıtım dili kapsamla birlikte büyür** (Rıdvan, 21 Ekim 2026: "Şimdilik en kapsamlı demeyelim. Ama kapsam
     genişlettikçe kitabın kalitesine uygun bir şeyler seçmeliyiz."): "en kapsamlı", "tek", "en iyi" gibi kanıtlanamayan
     üstünlük iddiası yazılmaz. Tanıtım doğrulanabilir özelliklere dayanır: bölüm sayısı, her rakamın iki bağımsız
