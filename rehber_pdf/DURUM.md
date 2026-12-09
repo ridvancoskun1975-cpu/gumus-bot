@@ -21,6 +21,12 @@ durumla karşılaştırır; uyuşmazlık hatadır. Yazım kuralları: `YAZIM.md`
   Rıdvan cevap vermezse 1 Ocak'ta kendiliğinden yayımlanır (27 Kas 2026 13:16 "1 ocak kitap otomatik çıksın"); yalnız
   açıkça "dur"/"iptal" derse çıkmaz (son an 31 Ara 12:00). Ortak defter: `gumus-kayit/rehber-paket.md` → "## 2027 baskısı".
 
+## Baskılar
+
+| Baskı | Tarih | Dosya | Bölümler |
+|---|---|---|---|
+| 2027 | 1 Ocak 2027 | yayin/gumus-rehberi-2027.pdf | #1–#13 |
+
 ## Bölümler
 
 | No | Başlık | Instagram | Uzun metin | Kontrol | Baskı |

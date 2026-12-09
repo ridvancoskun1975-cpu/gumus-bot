@@ -45,7 +45,9 @@ BASKI_AYLARI = (1,)   # yılda bir, 1 Ocak (Rıdvan, 19 Ekim 2026 22:34: "1 yıl
 # Onaylanmış baskılar, eskiden yeniye. Rıdvan onaylayınca (ya da paketteki 7 gün sessiz kabulden sonra) eklenir:
 #   {"tarih": date(2027, 1, 1), "dosya": "gumus-rehberi-2027.pdf"}
 # Dosya rehber_pdf/yayin/ altında durur; site, tarihi gelmiş en yeni baskıyı rehber.pdf olarak yayınlar.
-BASKILAR = []
+BASKILAR = [
+    {"tarih": date(2027, 1, 1), "dosya": "gumus-rehberi-2027.pdf"},
+]
 
 # Bölüm metinlerinde izin verilen yapı taşları (rehber_pdf/YAZIM.md). Şablonda stili olmayan sınıf kullanılmasın.
 IZINLI = {
