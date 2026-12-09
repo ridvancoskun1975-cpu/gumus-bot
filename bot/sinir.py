@@ -91,6 +91,14 @@ SABAH_HIKAYE = True
 # hikâyesi 5. yeri alır, akşam özeti hikâyesiz gider (sabah_5e_izin). A düzenine (gün 4, iki hikâye de düşer) dönüş
 # ayarı yok; gerekirse Rıdvan'ın kararıyla ayrıca eklenir. CLAUDE.md → "Günlük sınır" istisnası.
 FIYAT_HIKAYESI_MUAF = True
+# Kitap tanıtımı muaf (Rıdvan, 9 Aralık 2026 14:33: "sayılar artabilir sorun yok. reels, hikaye ve post olarak çıkacak
+# hepsi"): 2027 kitap baskısının geri sayım içerikleri (bot/kitap_tanitim.py → GUNLER: 12, 19, 26 ve 28 Aralık 2026; her
+# gün sesli Reels + aynı videonun hikâyesi + akış gönderisi) günlük sınıra sayılmaz ve olağan paylaşımlardan hiçbiri
+# (hikâyeler dahil) bunlar yüzünden düşmez. Kitap içeriklerinin sayısı ayrı "kitap-gorunen-<deneme>-<sayı>" eserinde
+# durur; yalnız o günlerde sayıma katılmaz (başka gün olursa katılır). GUN_SINIRI ve onay işareti değişmez; başka hiçbir
+# içerik bu muafiyeti kullanamaz. False: kitap içerikleri o günün sayısına eklenir (olağan kurallar).
+KITAP_TANITIM_MUAF = True
+KITAP_ESER_ONEKI = "kitap-gorunen-"
 # Bir çalıştırmanın takipçiye gösterdiği içerik sayısı (gerçek sayı eserde yoksa ve bu çalıştırma için):
 # reels sabah Reels'i + sabah hikâyesi (SABAH_HIKAYE, #56; önce hikâyesiz 1); post akşam özeti + hikâyesi;
 # hafta / ay özet + hikâyesi; yorum kaydırmalı +
@@ -253,6 +261,31 @@ def _eserden(adlar):
     return gorunen, tur
 
 
+def _kitap_eserden(adlar):
+    """Kitap tanıtımının (bot/kitap_tanitim.py) bu çalıştırmada takipçiye gösterdiği içerik sayısı (eser yoksa 0)."""
+    n = 0
+    for a in adlar:
+        if a.startswith(KITAP_ESER_ONEKI):
+            try:
+                n += int(a.rsplit("-", 1)[1])
+            except ValueError:
+                pass
+    return n
+
+
+def kitap_muaf(gun):
+    """KITAP_TANITIM_MUAF: bu gün (TR) kitap tanıtımı günü mü; öyleyse kitap içerikleri günlük sınıra sayılmaz."""
+    if not KITAP_TANITIM_MUAF:
+        return False
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import kitap_tanitim
+        return gun in kitap_tanitim.GUNLER
+    except Exception as e:   # takvim okunamadı: güvenli taraf, sayılır
+        print(f"::warning::Kitap tanıtımı takvimi okunamadı ({type(e).__name__}: {e}); kitap içerikleri sayılıyor.")
+        return False
+
+
 def paylasim_sayisi(calistirmalar, isler, simdi, bu_calistirma, eserler=None):
     """Bugün (TR) bot takipçiye kaç içerik gösterdi ya da göstermek üzere.
     calistirmalar: [{"id": ...}], isler: {calistirma_id: [iş sözlükleri]} (GitHub API biçimi),
@@ -266,6 +299,7 @@ def paylasim_sayisi(calistirmalar, isler, simdi, bu_calistirma, eserler=None):
         if c["id"] == bu_calistirma:
             continue
         gercek, tur = _eserden(eserler.get(c["id"], []))
+        kitap = _kitap_eserden(eserler.get(c["id"], []))
         for i in isler.get(c["id"], []):
             if i.get("name") != YAYIN_ISI:
                 continue
@@ -276,12 +310,14 @@ def paylasim_sayisi(calistirmalar, isler, simdi, bu_calistirma, eserler=None):
                 zaman = _zaman(i.get("completed_at"))
                 if not zaman or zaman.astimezone(TR).date() != bugun:
                     continue
+                # Kitap tanıtımı (KITAP_TANITIM_MUAF): o günlerde sayılmaz, başka gün olursa çalıştırmanın sayısına eklenir
+                ek = 0 if not kitap or kitap_muaf(zaman.astimezone(TR).date()) else kitap
                 if i.get("conclusion") == "success":
                     # gerçek sayı 0 olabilir (ikinci kilit paylaşmadan bitirdi: tür zaten paylaşılmış, gün artmaz)
                     sayilan.append((c["id"], zaman, "paylaşıldı", tur,
-                                    gercek if gercek is not None else TAHMIN.get(tur, 2)))
-                elif gercek:
-                    sayilan.append((c["id"], zaman, "yarım", tur, gercek))
+                                    (gercek if gercek is not None else TAHMIN.get(tur, 2)) + ek))
+                elif gercek or ek:
+                    sayilan.append((c["id"], zaman, "yarım", tur, (gercek or 0) + ek))
     return sorted(sayilan, key=lambda x: x[1])
 
 

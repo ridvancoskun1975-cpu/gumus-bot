@@ -7,14 +7,17 @@ name: Ses örneği
 # metin girdisi (#57): verilen metin pazar Reels'indeki yoldan geçer (okunur → para_oku), ses boşsa Orus;
 # Gemini'ye giden son metin günlükte ve eserde (metin.txt). Dolar tutarı varsayılan olarak yazıyla okunur
 # (ses.DOLAR_YAZIYLA); dolar_yaziyla: false yalnız o çalıştırmada dolar rakamla gider.
+# kitap (bot/kitap_tanitim.py; Rıdvan 9 Aralık 2026): kitap tanıtımının dört gününün sesini planındaki sesle üretir
+# (ses-YYYY-AA-GG.wav + .json; Rıdvan dinleyip onaylayınca özel gumus-kayit/kitap-tanitim/ altına konur) ve her gün için
+# sesli, müzikli önizleme videosunu, Reels kapağını ve akış görselini üretir. Paylaşım yapmaz; sonuç "kitap-onizleme" eseri.
 # Kendi eşzamanlılık grubu var: paylaşım kuyruğunu (gumus-paylasim) bekletmez, iptal etmez.
 on:
   workflow_dispatch:
     inputs:
       komut:
-        description: "ornek: seçilen sesler örnek metni okur · sesler: Türkçe ses listesi (okuma harcamaz)"
+        description: "ornek: seçilen sesler örnek metni okur · sesler: Türkçe ses listesi (okuma harcamaz) · kitap: kitap tanıtımı sesleri ve önizleme videoları"
         type: choice
-        options: [ornek, sesler]
+        options: [ornek, sesler, kitap]
         default: ornek
       sesler:
         description: "ornek: virgülle ses adları, ör. Charon,Orus,Sadaltager"
@@ -47,6 +50,7 @@ concurrency:
 
 jobs:
   ornek:
+    if: inputs.komut != 'kitap'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -105,4 +109,97 @@ jobs:
         with:
           name: ses-ornek
           path: ses-ornek
+          retention-days: 7
+
+  # Kitap tanıtımı önizlemesi (paylaşım yok, Instagram'a istek yok). Ses ana modelle üretilir: bu kayıtlar onaylanınca
+  # aynen yayımlanır (paylaşım günü canlı seslendirme yapılmaz).
+  kitap:
+    if: inputs.komut == 'kitap'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Gerekenleri kur
+        timeout-minutes: 6
+        run: |
+          pip install -q -r requirements.txt
+          python -m playwright install chromium
+
+      - name: Müziği aç
+        env:
+          MUZIK_ANAHTAR: ${{ secrets.MUZIK_ANAHTAR }}
+        run: |
+          if [ -n "$MUZIK_ANAHTAR" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+              -in assets/muzik.mp3.enc -out assets/muzik.mp3 -pass env:MUZIK_ANAHTAR
+          else
+            echo "::warning::MUZIK_ANAHTAR yok; Autumn Piano olmadan."
+          fi
+
+      # paylas.yml'deki "Tanıtım müziği" ve "Müzik havuzu" adımları gibi (özel gumus-kayit, KAYIT_PAT)
+      - name: Tanıtım müziği ve müzik havuzu
+        continue-on-error: true
+        env:
+          KAYIT_PAT: ${{ secrets.KAYIT_PAT }}
+        run: |
+          yol=$(python -c "import sys; sys.path.insert(0, 'bot'); import main; print(main.TANITIM_MUZIK['kayit_yolu'])")
+          curl -fsS -H "Authorization: Bearer $KAYIT_PAT" -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/ridvancoskun1975-cpu/gumus-kayit/contents/$yol" -o assets/muzik-tanitim.mp3 \
+            || { rm -f assets/muzik-tanitim.mp3; echo "::warning::Tanıtım müziği indirilemedi."; }
+          python bot/main.py muzik-havuzu --tur hafta | while IFS=$'\t' read -r yol yerel; do
+            [ -n "$yol" ] || continue
+            curl -fsS --max-time 45 -H "Authorization: Bearer $KAYIT_PAT" -H "Accept: application/vnd.github.raw" \
+              "https://api.github.com/repos/ridvancoskun1975-cpu/gumus-kayit/contents/$yol" -o "$yerel" \
+              || { rm -f "$yerel"; echo "::warning::$yol indirilemedi."; }
+          done
+          ls -la assets/
+
+      - name: Seslendirme anahtarı
+        timeout-minutes: 1
+        env:
+          GEMINI_SIRRI: ${{ secrets.GEMINI_API_KEY }}
+          KAYIT_PAT: ${{ secrets.KAYIT_PAT }}
+        run: |
+          a=$(printf '%s' "$GEMINI_SIRRI" | tr -d '[:space:]')
+          if [ -z "$a" ]; then
+            a=$(curl -fsS -H "Authorization: Bearer $KAYIT_PAT" -H "Accept: application/vnd.github.raw" \
+                  "https://api.github.com/repos/ridvancoskun1975-cpu/gumus-kayit/contents/anahtarlar/gemini.txt" \
+                  2>/dev/null | tr -d '[:space:]') || a=""
+          fi
+          if [ -z "$a" ]; then
+            echo "::error::Seslendirme anahtarı alınamadı."
+            exit 1
+          fi
+          echo "::add-mask::$a"
+          echo "GEMINI_API_KEY=$a" >> "$GITHUB_ENV"
+
+      - name: Sesler (dört gün)
+        timeout-minutes: 10
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python bot/kitap_tanitim.py plan
+          python bot/kitap_tanitim.py ses-uret --cikti kitap-onizleme/ses
+
+      - name: Önizleme videoları ve görseller
+        timeout-minutes: 12
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          for g in $(python bot/kitap_tanitim.py plan | cut -f1); do
+            python bot/kitap_tanitim.py hazirla --gun "$g" --cikti "kitap-onizleme/$g" --ses-klasor kitap-onizleme/ses
+          done
+
+      - name: Önizlemeyi sakla
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: kitap-onizleme
+          path: kitap-onizleme
           retention-days: 7

@@ -230,6 +230,7 @@ jobs:
       devam: ${{ steps.uret.outputs.devam }}
       tur: ${{ needs.kontrol.outputs.tur }}
       hikaye: ${{ needs.kontrol.outputs.hikaye }}
+      kitap: ${{ steps.kitap_koy.outputs.var }}   # true: sitede kitap tanıtımı var (bot/kitap_tanitim.py)
     steps:
       - uses: actions/checkout@v5
 
@@ -243,6 +244,22 @@ jobs:
         run: |
           pip install -q -r requirements.txt
           python -m playwright install chromium
+
+      # Kitap tanıtımı (bot/kitap_tanitim.py; Rıdvan, 9 Aralık 2026 14:23–14:36): 12, 19, 26 ve 28 Aralık 2026'da olağan
+      # paylaşımdan (cumartesi haftalık özet, 28 Aralık sabah Reels'i) SONRA kitap Reels'i + hikâyesi + akış gönderisi gider.
+      # Yalnız paylaşan çalıştırmada; günlük sınıra sayılmaz (bot/sinir.py → KITAP_TANITIM_MUAF). Bu adım ve aşağıdaki
+      # "Kitap tanıtımı · …" adımlarının hiçbir hatası olağan paylaşımı, hikâyesini ya da siteyi etkilemez.
+      - name: Kitap tanıtımı · bugün mü
+        id: kitap
+        if: github.event_name == 'schedule' || inputs.deneme == false
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          TUR: ${{ needs.kontrol.outputs.tur }}
+        run: |
+          n=$(python bot/kitap_tanitim.py bugun --tur "$TUR")
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+          if [ -n "$n" ]; then echo "Bugün kitap tanıtımı günü: $n gün kaldı."; fi
 
       # Müzik depoda şifreli durur (Pixabay lisansı müziğin tek başına dağıtılmasına izin vermiyor).
       - name: Müziği aç
@@ -259,7 +276,7 @@ jobs:
       # Site tanıtım Reels'inin kendi müziği (Rıdvan, 19 Ekim 2026: "harekete geçirecek bir reklam müziği"; "3" = Motivate):
       # yalnız özel gumus-kayit deposunda durur (Pixabay lisansı), KAYIT_PAT ile indirilir. Olmazsa her zamanki müzik.
       - name: Tanıtım müziği
-        if: needs.kontrol.outputs.tur == 'tanitim'
+        if: needs.kontrol.outputs.tur == 'tanitim' || steps.kitap.outputs.n != ''   # kitap tanıtımı da kullanabilir
         continue-on-error: true
         timeout-minutes: 2
         env:
@@ -303,6 +320,28 @@ jobs:
               echo "::warning::Müzik havuzu: $yol indirilemedi; bu parça bugün havuzdan düşer."
             fi
           done <<< "$liste"
+
+      # Kitap tanıtımının videosu ve görselleri hedef saati BEKLERKEN üretilir (olağan paylaşımı geciktirmez); hedefe
+      # 6 dk'dan az kaldıysa hiç üretilmez (Öncelik kuralı). Ses canlı üretilmez: Rıdvan'ın onayladığı kayıt özel
+      # gumus-kayit'ten iner (kitap-tanitim/ses-YYYY-AA-GG.wav + .json); yoksa ya da bozuksa video yalnız müzikle.
+      - name: Kitap tanıtımı · üret
+        if: steps.kitap.outputs.n != ''
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          KAYIT_PAT: ${{ secrets.KAYIT_PAT }}
+          TUR: ${{ needs.kontrol.outputs.tur }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          mkdir -p kitap-ses
+          liste=$(python bot/kitap_tanitim.py indirilecekler) || liste=""
+          while IFS=$'\t' read -r yol yerel; do
+            [ -n "$yol" ] && [ -n "$yerel" ] || continue
+            curl -fsS --max-time 45 -H "Authorization: Bearer $KAYIT_PAT" -H "Accept: application/vnd.github.raw" \
+              "https://api.github.com/repos/ridvancoskun1975-cpu/gumus-kayit/contents/$yol" -o "kitap-ses/$yerel" \
+              || { rm -f "kitap-ses/$yerel"; echo "::warning::Kitap tanıtımı: $yol indirilemedi (video yalnız müzikle)."; }
+          done <<< "$liste"
+          python bot/kitap_tanitim.py hazirla --cikti kitap --ses-klasor kitap-ses --tur "$TUR" --zaman-denetle
 
       # Hedef saat (Rıdvan, 28 Ekim 2026): GitHub zamanlı işi 20–50 dk geç başlattığı için cron hedeften ~45 dk
       # öncedir; kurulum bitince burada hedef saate kadar beklenir (bot/program.py → HEDEF_SAATLERI: sabah 09:55,
@@ -554,6 +593,16 @@ jobs:
           path: veri/gun_ici.json
           key: gunici-${{ github.run_id }}-${{ github.run_attempt }}
 
+      # Kitap tanıtımının dosyaları siteye (Instagram adresten alır); site kurulduktan sonra eklenir.
+      - name: Kitap tanıtımı · siteye koy
+        id: kitap_koy
+        if: steps.uret.outputs.devam == 'true' && steps.kitap.outputs.n != '' && hashFiles('kitap/kitap.json') != ''
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          cp kitap/* site/
+          echo "var=true" >> "$GITHUB_OUTPUT"
+
       - name: Önizleme olarak sakla
         if: steps.uret.outputs.devam == 'true'
         uses: actions/upload-artifact@v6
@@ -670,6 +719,33 @@ jobs:
         with:
           name: gorunen-${{ github.run_attempt }}-${{ steps.gorunen.outputs.n }}
           path: ${{ runner.temp }}/gorunen.txt
+          retention-days: 3
+
+      # Kitap tanıtımı (bot/kitap_tanitim.py): olağan paylaşım GİTTİKTEN sonra kitap Reels'i → hikâyesi → akış gönderisi,
+      # her biri ayrı korumalı; hata yalnız uyarı. Olağan paylaşım düşmüşse kitap da gitmez. Sayısı ayrı eserde
+      # ("kitap-gorunen-…"); o günlerde günlük sınıra sayılmaz (bot/sinir.py → KITAP_TANITIM_MUAF).
+      - name: Kitap tanıtımı · paylaş (Reels, hikâye, gönderi)
+        if: needs.uret.outputs.kitap == 'true' && (steps.paylas.outcome == 'success' || steps.paylas2.outcome == 'success')
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          KITAP_GORUNEN_DOSYA: ${{ runner.temp }}/kitap-gorunen.txt
+        run: python bot/kitap_tanitim.py yayinla --cikti site --url "${{ steps.yayin.outputs.page_url }}"
+
+      - name: Kitap tanıtımı · içerik sayısı
+        id: kitap_n
+        if: always() && needs.uret.outputs.kitap == 'true'
+        continue-on-error: true
+        run: echo "n=$(tr -dc '0-9' < "$RUNNER_TEMP/kitap-gorunen.txt" 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+
+      - name: Kitap tanıtımı · içerik sayısını sakla
+        if: always() && steps.kitap_n.outputs.n != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: kitap-gorunen-${{ github.run_attempt }}-${{ steps.kitap_n.outputs.n }}
+          path: ${{ runner.temp }}/kitap-gorunen.txt
           retention-days: 3
 
       # Ayrıntılı pazar sayfası (Rıdvan, 16 Kasım 2026 "2- uygun"): paylaşım bittikten sonra her vadeye ayrıntılı

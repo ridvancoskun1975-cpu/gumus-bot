@@ -1665,7 +1665,8 @@ def gorsel_uret(tur, veri, png_yolu):
     boyut = {"reels": (1080, 1920), "kapak": (1080, 1920), "post": (1080, 1920), "hafta": (1080, 1920), "yasal": (1080, 1350),
              "bilgi": (1080, 1350), "yorum": (1080, 1350), "ay": (1080, 1920), "kisa": (1080, 1920), "ozel": (1080, 1920),
              "kart-gram": (1080, 1920), "kart-parite": (1080, 1920), "sayfa-og": (1200, 630),
-             "yorum-reels": (1080, 1920), "site-reels": (1080, 1920)}[tur]
+             "yorum-reels": (1080, 1920), "site-reels": (1080, 1920),
+             "kitap": (1080, 1920), "kitap-gonderi": (1080, 1350)}[tur]   # kitap tanıtımı (bot/kitap_tanitim.py)
     # Instagram görsel gönderilerde yalnızca JPEG kabul ediyor; uzantı .jpg ise JPEG kaydedilir.
     jpeg = {"quality": 92} if Path(png_yolu).suffix.lower() in (".jpg", ".jpeg") else {}
     try:
@@ -1849,7 +1850,7 @@ def hareketli_video_uret(tur, veri, mp4_yolu, sure=7, seslendirme=None, muzik=No
              "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(mp4_yolu)]
     boyut = {"reels": (1080, 1920), "kisa": (1080, 1920), "ozel": (1080, 1920), "hafta": (1080, 1920), "ay": (1080, 1920), "post": (1080, 1920),
              "kart-gram": (1080, 1920), "kart-parite": (1080, 1920), "yorum-reels": (1080, 1920),
-             "site-reels": (1080, 1920)}.get(tur, (1080, 1350))
+             "site-reels": (1080, 1920), "kitap": (1080, 1920)}.get(tur, (1080, 1350))
     try:
         with sync_playwright() as p:
             kwargs = {"executable_path": os.environ["CHROME_YOLU"]} if os.environ.get("CHROME_YOLU") else {}

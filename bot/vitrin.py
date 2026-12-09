@@ -107,10 +107,10 @@ def _seslendirme(konu, bolum, cikti, deneme):
         return None
 
 
-def rozet_ekle(mp4):
+def rozet_ekle(mp4, y=None):
     """Sesli deneme Reels'ine sesli rehber Reels'iyle aynı rozetleri ekler (CLAUDE.md; Rıdvan 17 ve 19 Ekim 2026,
     26 Ekim 2026 "Uygun"): üst ortada hareketli "Sesi açın" rozeti ve yanında "Seslendirme: yapay zekâ" satırı
-    (main.SES_NOTU) videonun tamamında (yeri ROZET_Y); ilk main.SES_ROZETI_ORTA_SN saniye zemin kararır, rozet ortada büyük çıkar.
+    (main.SES_NOTU) videonun tamamında (yeri ROZET_Y; y verilirse o: kitap tanıtımı, bot/kitap_tanitim.py); ilk main.SES_ROZETI_ORTA_SN saniye zemin kararır, rozet ortada büyük çıkar.
     Çizilemezse uyarı yazar, video rozetsiz kalır (paylaşım durmaz; açıklamadaki yapay zekâ satırı ve AI etiketi kalır)."""
     import shutil
     import tempfile
@@ -125,7 +125,7 @@ def rozet_ekle(mp4):
         fps = main.VIDEO_FPS
         acik = f"enable='lt(t,{main.SES_ROZETI_ORTA_SN})'"
         filtre = (f"[0:v]scale=1080:1920,fps={fps}[zemin];[1:v]format=rgba[rozet];"
-                  f"[zemin][rozet]overlay=x=(W-w)/2:y={ROZET_Y}:shortest=1[ust];"
+                  f"[zemin][rozet]overlay=x=(W-w)/2:y={ROZET_Y if y is None else int(y)}:shortest=1[ust];"
                   f"[ust]drawbox=x=0:y=0:w=iw:h=ih:color=black@{main.SES_ROZETI_KARARTMA}:t=fill:{acik}[kara];"
                   f"[2:v]format=rgba[orta];[kara][orta]overlay=x=(W-w)/2:y=(H-h)/2-40:{acik}:shortest=1,"
                   f"format=yuv420p[v]")
