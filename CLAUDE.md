@@ -42,6 +42,10 @@
     kullanamaz. Hafta içi sabah Reels'i hikâyeye de kopyalanır (#56; Rıdvan 30 Kasım 2026 14:32 "1- ön izleme uygun");
     dünkü akşam hikâyesini silmek bizim Instagram girişimizle (Instagram Login) mümkün değil, silme yapılmayacak
     (Rıdvan 14:32 "2- 2 a").
+  - İstisna (kitap tanıtımı; Rıdvan 9 Aralık 2026 14:33: "sayılar artabilir sorun yok. reels, hikaye ve post olarak çıkacak
+    hepsi"): 12, 19, 26 ve 28 Aralık 2026'nın kitap Reels'i, hikâyesi ve gönderisi gün sınırına sayılmaz ve olağan
+    paylaşımlardan hiçbiri (hikâyeler dahil) bunlar yüzünden düşmez (`bot/sinir.py` → `KITAP_TANITIM_MUAF`, yalnız
+    `bot/kitap_tanitim.py` → `GUNLER`). Başka hiçbir içerik bu muafiyeti kullanamaz.
 - **Ortak çalışma: bu depoda aynı anda birden çok sohbet çalışır** (Rıdvan, 17 Ekim 2026 "Ekle"; o gün bir sohbet
   pazar Reels'ini sesli yaparken diğeri eski kopya üstünde aynı şablona önizleme hazırladı):
   1. İşe başlarken, Rıdvan'a önizleme göstermeden önce ve main'e almadan önce `git fetch origin main` ile son hâli çek;
@@ -189,7 +193,11 @@
   ticari olmayan amaçla paylaşılabilir; sayfalarda model ya da şirket adı yok. Kitap yalnız sitede (rehber sayfası, ana sayfa)
   ve site tanıtım Reels'inde tanıtılır: rehber Reels'inin site kartı ve okuması, sitenin tanıtım kartı ve özet/rehber
   açıklamalarındaki site satırı için Rıdvan 19 Ekim 2026'da "gerek yok" dedi ("her yere kitap yazmak bana biraz garip
-  geldi"; 22:44 "karar değiştirdim"); ekleme, Aralık geri sayımı da önerme.
+  geldi"; 22:44 "karar değiştirdim"); ekleme, Aralık geri sayımı da önerme. İstisna: Rıdvan 9 Aralık 2026 14:23–14:3x:
+  12, 19, 26 ve 28 Aralık'ta otomatik sesli kitap tanıtım Reels'i + hikâyesi + akış gönderisi (`bot/kitap_tanitim.py`;
+  kapatma `KITAP_TANITIM = False`; README → "Kitap tanıtımı"). Ses önceden kaydedilir, Rıdvan dinleyip onaylar, onaylı
+  kayıt gumus-kayit/kitap-tanitim/'de durur; paylaşım günü canlı seslendirme yok, kayıt yoksa yalnız müzik (14:36
+  "okuma saçma olmasın … önlem alalım"). Metin, ses ya da gün değişecekse önce önizleme ve onay.
   - **Kitabın tanıtım dili kapsamla birlikte büyür** (Rıdvan, 21 Ekim 2026: "Şimdilik en kapsamlı demeyelim. Ama kapsam
     genişlettikçe kitabın kalitesine uygun bir şeyler seçmeliyiz."): "en kapsamlı", "tek", "en iyi" gibi kanıtlanamayan
     üstünlük iddiası yazılmaz. Tanıtım doğrulanabilir özelliklere dayanır: bölüm sayısı, her rakamın iki bağımsız
