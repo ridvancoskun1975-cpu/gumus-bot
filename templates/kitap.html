@@ -42,6 +42,14 @@
               "baslik": 975, "h1": 80, "baski": 54, "cip": 1180, "cip_boy": 44, "cumle": 1320, "cumle_boy": 50, "tik_boy": 38,
               "cagri": 1545, "cagri_boy": 40, "alt": 110} %}
 {% endif %}
+{% if reklam and gonderi %}
+  {#- reklam 4:5 videosu: rozet için başlık ile kapak arasında yer (bot/kitap_tanitim.py → REKLAM_ROZET_Y_45) -#}
+  {% set Y = {"ust": 50, "kapak_x": 80, "kapak_y": 205, "kapak_w": 340, "sayac_x": 470, "sayac_y": 235, "n": 170, "kaldi": 64, "tarih": 34,
+              "baslik": 715, "h1": 74, "baski": 40, "cip": 860, "cip_boy": 34, "cumle": 955, "cumle_boy": 40, "tik_boy": 32,
+              "cagri": 1095, "cagri_boy": 36, "alt": 44} %}
+{% elif reklam %}
+  {% set Y = dict(Y, n=175, cumle=1300, cagri=1550) %}
+{% endif %}
 <div class="kitap">
   <div class="isik" aria-hidden="true"></div>
   <div class="kenar" style="top: {{ Y.ust }}px">
@@ -53,15 +61,22 @@
        style="left: {{ Y.kapak_x }}px; top: {{ Y.kapak_y }}px; width: {{ Y.kapak_w }}px">
 
   <div class="sayac" id="sayac" style="left: {{ Y.sayac_x }}px; top: {{ Y.sayac_y }}px">
+  {% if reklam %}{#- reklam: geri sayım ve tarih yok; 1 Ocak'tan önce de sonra da doğru -#}
+    <span class="ust-yazi">Ücretsiz PDF kitap</span>
+    <span class="n" id="n" style="font-size: {{ Y.n }}px; letter-spacing: -6px" data-n="">2027</span>
+    <span class="kaldi" id="kaldi" style="font-size: {{ Y.kaldi }}px">baskısı</span>
+    <span class="tarih-yazi" style="font-size: {{ Y.tarih }}px">Her yıl yeni baskı</span>
+  {% else %}
     <span class="ust-yazi">Çıkışına</span>
     <span class="n" id="n" style="font-size: {{ Y.n }}px" data-n="{{ sayi }}">{{ sayi }}</span>
     <span class="kaldi" id="kaldi" style="font-size: {{ Y.kaldi }}px">gün kaldı</span>
     <span class="tarih-yazi" style="font-size: {{ Y.tarih }}px">1 Ocak 2027</span>
+  {% endif %}
   </div>
 
   <div class="blok" id="baslik" style="top: {{ Y.baslik }}px">
     <h1 style="font-size: {{ Y.h1 }}px">Gümüş uzmanlık kitabı</h1>
-    <div class="baski" style="font-size: {{ Y.baski }}px">2027 baskısı</div>
+    <div class="baski" style="font-size: {{ Y.baski }}px">{{ "Gümüşü bir uzman gibi okuyun." if reklam else "2027 baskısı" }}</div>
   </div>
 
   <div class="blok cipler" id="cipler" style="top: {{ Y.cip }}px; font-size: {{ Y.cip_boy }}px">
@@ -77,13 +92,18 @@
   </div>
 
   <div class="blok" id="cagri" style="top: {{ Y.cagri }}px">
+  {% if reklam %}
+    <div style="font-size: {{ Y.cagri_boy }}px; font-weight: 700; margin-bottom: {{ 14 if gonderi else 18 }}px">1 Ocak 2027'den itibaren</div>
+    <span class="cagri" style="font-size: {{ Y.cagri_boy }}px; padding: {{ '16px 28px' if gonderi else '22px 32px' }}">{{ site }}'da <span aria-hidden="true">→</span></span>
+  {% else %}
     <span class="cagri" style="font-size: {{ Y.cagri_boy }}px; padding: {{ '18px 30px' if gonderi else '22px 32px' }}">1 Ocak 2027'de {{ site }}'da <span aria-hidden="true">→</span></span>
     {% if not gonderi %}<div class="bio" style="font-size: 36px">Bağlantı profilde (link bio'da)</div>{% endif %}
+  {% endif %}
   </div>
 
   <div class="kenar" style="bottom: {{ Y.alt }}px">
     <b style="font-size: {{ 32 if gonderi else 36 }}px"><span style="position: relative"><span style="position: absolute; right: 100%; top: .3em; margin-right: .2em; font-size: .62em; line-height: 1">©</span>{{ hesap }}</span></b>
-    <span class="soluk" style="font-size: {{ 24 if gonderi else 26 }}px">{{ "Bağlantı profilde (link bio'da)" if gonderi else "Ücretsiz PDF · her yıl yeni baskı" }}</span>
+    <span class="soluk" style="font-size: {{ 24 if gonderi else 26 }}px">{{ "Ücretsiz PDF · her yıl yeni baskı" if not (reklam or gonderi) else "Bağlantı profilde (link bio'da)" }}</span>
   </div>
 </div>
 <script>
@@ -108,7 +128,7 @@
     const s = ara(t, 0.3, 0.9);
     sayac.style.opacity = s;
     const p = ara(t, 0.4, 1.8);
-    n.textContent = String(hedef + Math.round(9 * (1 - p)));
+    if (!isNaN(hedef)) n.textContent = String(hedef + Math.round(9 * (1 - p)));   // reklamda sayaç yok
     kaldi.style.transform = `scale(${0.9 + 0.1 * ara(t, 1.6, 2.0)})`;
     goster(baslik, ara(t, 1.1, 1.7), 30);
     // 2. sahne: bölüm, sayfa, ücretsiz
@@ -120,7 +140,7 @@
     // 4. sahne: tarih ve site, hafifçe atar
     const g = ara(t, S[3], S[3] + 0.5);
     cagri.style.opacity = g;
-    cagri.firstElementChild.style.transform = `scale(${(0.9 + 0.1 * g) * (1 + (t > S[3] + 0.5 ? 0.03 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (t - S[3] - 0.5) / 1.2)) : 0))})`;
+    cagri.querySelector('.cagri').style.transform = `scale(${(0.9 + 0.1 * g) * (1 + (t > S[3] + 0.5 ? 0.03 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (t - S[3] - 0.5) / 1.2)) : 0))})`;
     if (nokta) nokta.style.opacity = 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(2 * Math.PI * t / 1.2));
     if (isik) {
       const r = (t - S[1] + 0.2) / 1.3;

@@ -310,7 +310,7 @@ def _veri(n):
             "kapak_yolu": os.path.relpath(KAPAK, main.SABLONLAR).replace(os.sep, "/")}
 
 
-def _video(veri, mp4, kayit, muzik, klasor):
+def _video(veri, mp4, kayit, muzik, klasor, tur="kitap"):
     """Hareketli video. kayit varsa onaylı ses + altında müzik; yoksa yalnız müzik. Döner: sesli mi."""
     import butce
     import main
@@ -325,7 +325,7 @@ def _video(veri, mp4, kayit, muzik, klasor):
                 main._MUZIK["parca"] = {"anahtar": "yok", "ad": "yok", "kunye": "", "kayit_yolu": None,
                                         "yerel": Path(klasor) / "_muzik-yok.wav"}
             butce._BUTCE = butce.Butce(URETIM_BUTCE_SN, "kitap")
-            if not main.hareketli_video_uret("kitap", dict(veri, kare_sn=kayit["kare_sn"]), mp4, sure=sure,
+            if not main.hareketli_video_uret(tur, dict(veri, kare_sn=kayit["kare_sn"]), mp4, sure=sure,
                                              seslendirme=kayit["wav"]):
                 raise RuntimeError("şablonda hareket yok")
             return True
@@ -337,7 +337,7 @@ def _video(veri, mp4, kayit, muzik, klasor):
     sure = round(sum(SESSIZ_KARE_SN), 2)
     butce._BUTCE = butce.Butce(URETIM_BUTCE_SN, "kitap")
     m = muzik["yerel"] if muzik else Path(klasor) / "_muzik-yok.mp3"
-    if not main.hareketli_video_uret("kitap", dict(veri, kare_sn=list(SESSIZ_KARE_SN)), mp4, sure=sure, muzik=m,
+    if not main.hareketli_video_uret(tur, dict(veri, kare_sn=list(SESSIZ_KARE_SN)), mp4, sure=sure, muzik=m,
                                      muzik_baslangic=muzik["baslangic"] if muzik else 0.0):
         raise RuntimeError("kitap videosu üretilemedi (şablonda hareket yok)")
     return False
@@ -404,6 +404,83 @@ def hazirla(cikti, gun, ses_klasor):
     print(f"\nKitap tanıtımı hazır: {mp4.name} ({'sesli: ' + kayit['ses'] if sesli else 'yalnız müzik'}; müzik "
           f"{meta['muzik'] or 'yok'}), {kapak.name}, {meta['gonderi']}")
     return meta
+
+
+# ---------------------------------------------------------------- reklam videosu (paylaşım yok)
+# Rıdvan, 9 Aralık 2026 15:18: "reklam bende ama reklam için geri sayım olmayan bir versiyon gerekiyor. istediğim zaman
+# yayınlarım". Geri sayımsız, tarihten bağımsız (1 Ocak'tan önce de sonra da doğru: "1 Ocak 2027'den itibaren", Rıdvan'ın
+# 19 Ekim 2026 kalıbı) tek dosya; bot paylaşmaz, Rıdvan Instagram reklamında kendisi kullanır. Ses Orus, müzik Motivate.
+# Okuma bu önizleme için canlı üretilir ve dosyayla birlikte saklanır (Rıdvan dinleyip onaylar).
+REKLAM_SES = "Orus"
+REKLAM_MUZIK = "motivate"
+REKLAM_ROZET_Y_45 = 105        # 4:5 sürümde rozet: başlık satırı (50) ile kapak (205) arasında
+DIKEY_PAY = (1920 - 1350) // 2   # main.hareketli_video_uret 1080×1350'yi 1080×1920'ye ortalayarak doldurur
+
+
+def reklam_okuma():
+    """Sahne başına okuma (14:36 önlemleri: iki nokta yok, sayılar yazıyla, "pi di ef", "günlük gümüş nokta kom")."""
+    return ["Gümüş uzmanlık kitabı, iki bin yirmi yedi baskısı.",
+            "On üç bölüm, yetmiş altı sayfa. Ücretsiz pi di ef.",
+            "Onstan pariteye, külçeden kuyumcu fiyatına. Her rakam iki bağımsız kaynaktan doğrulandı.",
+            "Bir Ocak iki bin yirmi yediden itibaren günlük gümüş nokta kom adresinde. Bağlantı profilde."]
+
+
+def reklam_uret(cikti, ses_klasor=None, deneme=False, dort_bes=True):
+    """Reklam videosu (dikey 1080×1920; dort_bes: ayrıca 1080×1350). ses_klasor'de reklam-ses.wav + .json varsa o kullanılır,
+    yoksa okunur ve oraya yazılır. Döner: {"dikey", "dort_bes", "ses", "muzik"}."""
+    import main
+    import ses
+    import vitrin
+    cikti = Path(cikti)
+    cikti.mkdir(parents=True, exist_ok=True)
+    ses_klasor = Path(ses_klasor or cikti)
+    ses_klasor.mkdir(parents=True, exist_ok=True)
+    wav, js = ses_klasor / "reklam-ses.wav", ses_klasor / "reklam-ses.json"
+    metin = reklam_okuma()
+    if wav.exists() and js.exists() and json.loads(js.read_text(encoding="utf-8")).get("sha256") == _sha(wav):
+        bilgi = json.loads(js.read_text(encoding="utf-8"))
+        print(f"Reklam: kayıtlı ses kullanılıyor ({bilgi['ses']}, {bilgi['sure']} sn)")
+    else:
+        sl = ses.rehber_seslendir(metin, ses_klasor, "reklam-ses-ham", ses=REKLAM_SES, deneme=deneme,
+                                  uslup=uslup(REKLAM_SES), en_az=list(SAHNE_EN_AZ), en_uzun=SES_EN_UZUN)
+        Path(sl["wav"]).replace(wav)
+        bilgi = {"tur": "reklam", "ses": REKLAM_SES, "model": sl["model"], "metin": metin, "kare_sn": sl["kare_sn"],
+                 "sure": sl["sure"], "parca_sn": sl["parca_sn"], "hiz": ses.HIZ, "sha256": _sha(wav)}
+        js.write_text(json.dumps(bilgi, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Reklam sesi: {REKLAM_SES} ({sl['model']}) · {sl['sure']} sn · sahneler {sl['kare_sn']} · parçalar {sl['parca_sn']}")
+    kayit = dict(bilgi, wav=wav, kare_sn=[float(x) for x in bilgi["kare_sn"]], sure=float(bilgi["sure"]))
+    muzik = None
+    for anahtar in (REKLAM_MUZIK,) + tuple(m for m in PLAN_MUZIKLER if m != REKLAM_MUZIK):
+        p = muzik_parcasi(anahtar)
+        if _kullanilir(p):
+            muzik = p
+            break
+    if not muzik or muzik["anahtar"] != REKLAM_MUZIK:
+        print(f"::warning::Reklam: Motivate yok; müzik {muzik['ad'] if muzik else 'yok'}.")
+    veri = dict(_veri(None), reklam=True)
+    sonuc = {"ses": REKLAM_SES, "muzik": muzik["ad"] if muzik else None, "kunye": muzik["kunye"] if muzik else None}
+    gecici = Path(tempfile.mkdtemp(prefix="kitap-reklam-"))
+    try:
+        dikey = cikti / "kitap-reklam.mp4"
+        if not _video(veri, dikey, kayit, muzik, gecici):
+            raise RuntimeError("reklam videosu sesli üretilemedi")
+        vitrin.rozet_ekle(dikey, y=ROZET_Y)
+        main.gorsel_uret("kitap", veri, cikti / "kitap-reklam-kapak.jpg")
+        sonuc["dikey"] = str(dikey)
+        if dort_bes:
+            ara = gecici / "dikey-dolgulu.mp4"
+            if _video(veri, ara, kayit, muzik, gecici, tur="kitap-gonderi"):
+                vitrin.rozet_ekle(ara, y=DIKEY_PAY + REKLAM_ROZET_Y_45)
+                hedef = cikti / "kitap-reklam-4x5.mp4"
+                subprocess.run([main.ffmpeg_yolu(), "-y", "-loglevel", "error", "-i", str(ara),
+                                "-vf", f"crop=1080:1350:0:{DIKEY_PAY}", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+                                "-c:a", "copy", "-movflags", "+faststart", str(hedef)], check=True, timeout=300)
+                main.gorsel_uret("kitap-gonderi", veri, cikti / "kitap-reklam-4x5-kapak.jpg")
+                sonuc["dort_bes"] = str(hedef)
+    finally:
+        shutil.rmtree(gecici, ignore_errors=True)
+    print(json.dumps(sonuc, ensure_ascii=False))
+    return sonuc
 
 
 # ---------------------------------------------------------------- paylaşım
@@ -541,6 +618,10 @@ def main_():
     h.add_argument("--gun")
     h.add_argument("--tur")
     h.add_argument("--zaman-denetle", action="store_true")
+    r = alt.add_parser("reklam", help="geri sayımsız reklam videosu (paylaşım yok)")
+    r.add_argument("--cikti", required=True)
+    r.add_argument("--ses-klasor")
+    r.add_argument("--dikey-yalniz", action="store_true")
     y = alt.add_parser("yayinla")
     y.add_argument("--cikti", required=True)
     y.add_argument("--url", required=True)
@@ -572,6 +653,8 @@ def main_():
                   "Elle göndermek için Claude'a yaz.")
             return
         hazirla(a.cikti, g, a.ses_klasor)
+    elif a.komut == "reklam":
+        reklam_uret(a.cikti, a.ses_klasor, dort_bes=not a.dikey_yalniz)
     elif a.komut == "yayinla":
         import main
         try:

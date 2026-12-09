@@ -36,6 +36,10 @@ on:
         description: "ornek: okunacak metin (pazar Reels'indeki yoldan: okunur → para_oku); boşsa ses.ORNEK_METIN, sesler boşsa ses.YORUM_SES"
         type: string
         default: ""
+      reklam:
+        description: "kitap: geri sayımsız reklam videosu (Orus + Motivate; dikey ve 4:5) üret, dört günün önizlemesi yerine"
+        type: boolean
+        default: false
       dolar_yaziyla:
         description: "ornek: dolar tutarı yazıyla (varsayılan, ses.DOLAR_YAZIYLA); kapatılırsa yalnız bu çalıştırmada rakamla"
         type: boolean
@@ -179,7 +183,15 @@ jobs:
           echo "::add-mask::$a"
           echo "GEMINI_API_KEY=$a" >> "$GITHUB_ENV"
 
+      - name: Reklam videosu (geri sayımsız)
+        if: inputs.reklam == true
+        timeout-minutes: 15
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python bot/kitap_tanitim.py reklam --cikti kitap-onizleme/reklam --ses-klasor kitap-onizleme/reklam
+
       - name: Sesler (dört gün)
+        if: inputs.reklam != true
         timeout-minutes: 10
         env:
           PYTHONUNBUFFERED: "1"
@@ -188,6 +200,7 @@ jobs:
           python bot/kitap_tanitim.py ses-uret --cikti kitap-onizleme/ses
 
       - name: Önizleme videoları ve görseller
+        if: inputs.reklam != true
         timeout-minutes: 12
         env:
           PYTHONUNBUFFERED: "1"
