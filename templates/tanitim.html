@@ -11,7 +11,11 @@
     Telefonda büyük yazı (Rıdvan, 29 Ekim 2026: "Yazı aşağı kaymış"; Instagram'ın içindeki tarayıcı telefonun yazı
     boyutunu uygular): goril sağa yaslanır, yazı onun yanından akar ve altında kartın tam genişliğini kullanır;
     hizmetler alt alta, aralarında "·" yok (tek başına satıra düşüyordu). Düğmede tarih bölünmez ("25 Ekim"). -#}
-{% macro kart() -%}
+{#- Kitap kartı (Rıdvan, 12 Aralık 2026 19:28: "Kitap linki … ilk girişte görülecek şekilde olmalı."): öbür
+    sayfalarda tanıtım kartının hemen altında küçük kitap kartı (pdf-kart.html). Ana sayfa onu fiyatın altında,
+    fiyat kutularından önce; rehber sayfası tam kartı en üstte gösterir: ikisi kart(kitap=False) çağırır. -#}
+{% from "pdf-kart.html" import pdf_kart, geri_sayim_betigi %}
+{% macro kart(kitap=True) -%}
 {%- if tanitim %}
 <aside class="davet" aria-labelledby="davet-baslik">
   <div class="davet-ust">
@@ -28,6 +32,10 @@
     {%- endif %}
   </div>
 </aside>
+{%- if kitap and rehber_pdf %}
+{{ pdf_kart(rehber_pdf, kok, kucuk=True) }}
+{{ geri_sayim_betigi() }}
+{%- endif %}
 {%- if site_goril %}{{ goril_betik() }}{% endif %}
 {%- endif %}
 {%- endmacro %}

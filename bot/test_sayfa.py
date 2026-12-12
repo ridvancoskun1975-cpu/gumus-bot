@@ -70,6 +70,21 @@ ana = (cikti / "index.html").read_text(encoding="utf-8")
 kontrol("düğme ana sayfada", DUGME_YAZI in ana and 'href="https://i/p/yorum-kay/"' in ana)
 hesap = (cikti / "hesap" / "100-gram-gumus-kac-tl" / "index.html").read_text(encoding="utf-8")
 kontrol("düğme alt sayfalarda da (tanıtım kartı)", DUGME_YAZI in hesap)
+# Kitap ilk ekranda (Rıdvan, 12 Aralık 2026 19:28: "Kitap linki en üstte olmasa bile ilk girişte görülecek şekilde
+# olmalı."): ana sayfada fiyatın altında, fiyat kutularından önce; öbür sayfalarda tanıtım kartının altında;
+# rehber sayfasında yalnız tam kart. Baskı öncesi ("yakında") ve sonrası ("indir") aynı yerde.
+KITAP = '<a class="kart-bag pdf-kucuk"'
+rehber_s = (cikti / "rehber" / "index.html").read_text(encoding="utf-8")
+kontrol("kitap kartı ana sayfada ilk ekranda (kahraman içinde, kutulardan önce)",
+        ana.index('class="kahraman"') < ana.index(KITAP) < ana.index('class="kutular"'))
+kontrol("kitap kartı ana sayfada iki yerde (ilk ekran + rehber bölümü), tanıtım kartının altında değil",
+        ana.count(KITAP) == 2 and KITAP not in ana[ana.index('class="davet"'):ana.index('id="hesap-makinesi"')])
+kontrol("kitap kartı alt sayfalarda tanıtım kartının altında",
+        hesap.count(KITAP) == 1 and hesap.index('class="davet"') < hesap.index(KITAP))
+kontrol("rehber sayfasında küçük kitap kartı yok (tam kart var)",
+        KITAP not in rehber_s and rehber_s.count('class="pdf-kart"') == 1)
+kontrol("geri sayım betiği sayfa başına en çok bir kez",
+        all(s.count("Geri sayım: sayfa") <= 1 for s in (ana, hesap, rehber_s)))
 kontrol("tablolar ve üstteki Hesap makinesi düğmesi yok",
         "Kaç gram eder?</caption>" not in ana and "Kaç lira eder?" not in ana and 'href="#hesap-makinesi"' not in ana)
 kontrol("hesap makinesi ve Bütün hesaplar duruyor", 'id="hesap"' in ana and 'href="hesap/"' in ana)

@@ -21,6 +21,7 @@
 {% endblock %}
 {% block icerik %}
 {% from "tanitim.html" import kart with context %}
+{% from "pdf-kart.html" import pdf_kart, geri_sayim_betigi %}
 {%- macro deg(d, ek="") -%}
 {%- if d -%}<span class="deg {{ d.yon }}"><span aria-hidden="true">{{ d.isaret }}</span> {{ d.metin }}{{ ek }}</span>{%- endif -%}
 {%- endmacro -%}
@@ -30,6 +31,11 @@
     {% if gram_deg %}<div>{{ deg(gram_deg) }} <span class="soluk">önceki iş gününe göre ({{ once_gram }} ₺)</span></div>{% endif %}
     {# Saat ve günler bot/program.py'den: paylas.yml cron satırlarından üretilir, elle yazılmaz #}
     <p class="zaman">Son güncelleme: {{ guncelleme }} (Türkiye saati).{% if site_guncelleme %} Güncelleme saatleri: {{ site_guncelleme | lower }}.{% endif %} Anlık (canlı) fiyat değildir.</p>
+    {#- Kitap ilk ekranda (Rıdvan, 12 Aralık 2026 19:28: "Kitap linki en üstte olmasa bile ilk girişte görülecek
+        şekilde olmalı."): rehber bölümündeki küçük kartın aynısı fiyatın ve güncelleme satırının altında, fiyat kutularının
+        üstünde (kutuların altında telefonda ilk ekranın dibine düşüyordu); telefonda ilk ekran.
+        Baskı yayınlanınca (1 Ocak) kendiliğinden doğrudan PDF indirme olur. -#}
+    {{ pdf_kart(rehber_pdf, kok, kucuk=True) }}
     <div class="kutular">
       <div class="kutu"><span>Ons gümüş</span><b class="sayi">{{ ons }} $</b><small>1 troy ons = 31,1035 g</small></div>
       <div class="kutu"><span>Dolar / TL</span><b class="sayi">{{ dolar }} ₺</b><small>ECB referans kuru · {{ kur_tarihi }}{% if dolar_deg %}{{ deg(dolar_deg) }}{% endif %}</small></div>
@@ -40,7 +46,7 @@
       <a class="dugme ikincil" href="{{ whatsapp }}">WhatsApp'ta paylaş</a>
     </div>
   </section>
-  {{ kart() }}
+  {{ kart(kitap=False) }}
 
   <section id="hesap-makinesi" aria-labelledby="h-hesap">
     <h2 id="h-hesap">Hesap makinesi</h2>
@@ -105,7 +111,6 @@
       <span><b>Rehberi aç</b><small>{% if rehber %}{{ rehber | length }} bölüm{% if ayrintili %} ve ayrıntılı bilgi{% endif %}{% else %}Ayrıntılı bilgi{% endif %}, başlık başlık.</small></span>
       <span class="ok" aria-hidden="true">→</span>
     </a>
-    {% from "pdf-kart.html" import pdf_kart, geri_sayim_betigi %}
     {{ pdf_kart(rehber_pdf, kok, kucuk=True) }}
     {% if rehber_pdf %}{{ geri_sayim_betigi() }}{% endif %}
   </section>
