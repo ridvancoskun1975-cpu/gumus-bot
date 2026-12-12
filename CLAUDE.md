@@ -56,6 +56,19 @@
   3. `CALISMA.md`: işe başlamadan önce oku. İşe başlarken konuyu, dokunacağın dosyaları ve dalı bir satır olarak ekle
      (commit + push); iş bitince ya da bırakılınca satırı sil. Aynı dosyalarda ya da aynı paylaşım türünde başka bir iş
      yazılıysa Rıdvan'a sor. Satır 24 saatten eskiyse Rıdvan'a "hâlâ sürüyor mu" diye sor, kendiliğinden silme.
+- **Main'e almadan önce yalnız ilgili sınamalar** (Rıdvan, 12 Aralık 2026 20:10–20:19: "Bizim yaptığımız değişiklikte
+  sesli bir yer yok ki. Sesle test etmeye ne gerek var?"; "Test kuralını da önerdiğin gibi değiştir. Boşuna vakit
+  kaybetmeyelim."): bütün dizi değil, değişikliğin dokunduğu işin sınamaları koşar; `python bot/test_telif.py` her zaman.
+  - Yalnız site (sitenin şablonları: taban, sayfa, tanitim, pdf-kart, rehber, hesap, gecmis, pazar, ozet, bulunamadi;
+    `bot/sayfa.py`, `dar_sayfalar.py`, `pazar_sayfa.py`, `ozet_sayfa.py`): `test_sayfa`, `test_dar_sayfalar`,
+    `test_pazar_sayfa`, `test_ozet_sayfa`.
+  - Paylaşım görseli ya da şablonu (fiyat, özet, pazar yorumu, goril, kart, balon): o işin sınaması + `test_kucukme`.
+  - Ses ve okunan metin (`bot/ses.py`, okuma metinleri): `test_ses`, `test_para_okunus`, `test_pazar`. `test_ses` ücretli
+    Gemini'yi çağırır; yalnız ses ya da okuma değişince koşar.
+  - Ortak çekirdek (`bot/main.py`, `bot/sinir.py`, `bot/program.py`, `.github/workflows/`) ya da hangi sınamaya bağlı
+    olduğu belirsiz değişiklik: bütün dizi (`bot/test_*.py`). Kuşkuda bütün dizi.
+  - Koşu sessiz (çıktı dosyaya, ekrana yalnız geçti/kaldı) ve tek sıra; Rıdvan beklerken 5 dakikadan uzun koşu başlamaz,
+    önce süresi söylenir.
 - **Telif notu** (Rıdvan, 5 Kasım 2026: "Herkesin görebileceği ve kaçıramayacağı her yere ekle."): depo
   "Tüm hakları saklıdır" (LICENSE, README'nin başı). Her kod ve şablon dosyasının ilk satırında telif yorumu var
   (`bot/telif.py`); yeni dosya ekleyince `python bot/telif.py ekle`, main'e almadan önce `python bot/test_telif.py`.
@@ -197,7 +210,9 @@
   2026 19:28: "Kitap linki en üstte olmasa bile ilk girişte görülecek şekilde olmalı."; 20:04 "Uygun depoya yaz ve
   yayınla."):** küçük kitap kartı ana sayfada fiyatın altında, fiyat kutularından önce (telefonda ilk ekran); öbür
   sayfalarda tanıtım kartının altında (kartın içinde değil; tanıtım kartının metnine kitap yazılmaz); rehber sayfasında
-  tam kart. Yeri değişecekse önce önizleme ve onay. İstisna: Rıdvan 9 Aralık 2026 14:23–14:46:
+  tam kart. Bu bir çıkış duyurusudur, "her yere kitap yazma" kararıyla çelişmez (Rıdvan 20:19: "her yere kitap
+  yazmıyoruz. Sadece kitabın çıkışına az kaldığı için duyuru yapıyoruz. Ayrıca siteye girdim ve kitap bağlantısını
+  göremedim."). Yeri değişecekse önce önizleme ve onay. İstisna: Rıdvan 9 Aralık 2026 14:23–14:46:
   12, 19, 26 ve 28 Aralık'ta otomatik sesli kitap tanıtım Reels'i + hikâyesi + akış gönderisi (`bot/kitap_tanitim.py`;
   kapatma `KITAP_TANITIM = False`; README → "Kitap tanıtımı"). Ses önceden kaydedilir, Rıdvan dinleyip onaylar, onaylı
   kayıt gumus-kayit/kitap-tanitim/'de durur; paylaşım günü canlı seslendirme yok, kayıt yoksa yalnız müzik (14:36
