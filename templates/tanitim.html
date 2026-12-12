@@ -32,11 +32,12 @@
     {%- endif %}
   </div>
 </aside>
+{%- if site_goril %}{{ goril_betik() }}{% endif %}
+{%- endif %}
+{#- tanıtım verisi okunamasa da kitap kartı kalır (ikinci denetim, 12 Aralık 2026) #}
 {%- if kitap and rehber_pdf %}
 {{ pdf_kart(rehber_pdf, kok, kucuk=True) }}
 {{ geri_sayim_betigi() }}
-{%- endif %}
-{%- if site_goril %}{{ goril_betik() }}{% endif %}
 {%- endif %}
 {%- endmacro %}
 

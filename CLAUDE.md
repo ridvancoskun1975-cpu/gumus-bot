@@ -193,7 +193,11 @@
   ticari olmayan amaçla paylaşılabilir; sayfalarda model ya da şirket adı yok. Kitap yalnız sitede (rehber sayfası, ana sayfa)
   ve site tanıtım Reels'inde tanıtılır: rehber Reels'inin site kartı ve okuması, sitenin tanıtım kartı ve özet/rehber
   açıklamalarındaki site satırı için Rıdvan 19 Ekim 2026'da "gerek yok" dedi ("her yere kitap yazmak bana biraz garip
-  geldi"; 22:44 "karar değiştirdim"); ekleme, Aralık geri sayımı da önerme. İstisna: Rıdvan 9 Aralık 2026 14:23–14:46:
+  geldi"; 22:44 "karar değiştirdim"); ekleme, Aralık geri sayımı da önerme. **Sitede kitap kartı (#69; Rıdvan 12 Aralık
+  2026 19:28: "Kitap linki en üstte olmasa bile ilk girişte görülecek şekilde olmalı."; 20:04 "Uygun depoya yaz ve
+  yayınla."):** küçük kitap kartı ana sayfada fiyatın altında, fiyat kutularından önce (telefonda ilk ekran); öbür
+  sayfalarda tanıtım kartının altında (kartın içinde değil; tanıtım kartının metnine kitap yazılmaz); rehber sayfasında
+  tam kart. Yeri değişecekse önce önizleme ve onay. İstisna: Rıdvan 9 Aralık 2026 14:23–14:46:
   12, 19, 26 ve 28 Aralık'ta otomatik sesli kitap tanıtım Reels'i + hikâyesi + akış gönderisi (`bot/kitap_tanitim.py`;
   kapatma `KITAP_TANITIM = False`; README → "Kitap tanıtımı"). Ses önceden kaydedilir, Rıdvan dinleyip onaylar, onaylı
   kayıt gumus-kayit/kitap-tanitim/'de durur; paylaşım günü canlı seslendirme yok, kayıt yoksa yalnız müzik (14:36
