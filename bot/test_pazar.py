@@ -378,8 +378,9 @@ for y in yorum.GECIS_YUVALARI:
     kontrol(all(set(seri[i:i + 3]) == {0, 1, 2} for i in range(len(seri) - 2)), f"#70 {y}: her 3 haftada A, B, C")
 kontrol(all(len(set(sc.values())) > 1 for sc in secimler), "#70 her hafta yuvalar karışık")
 kontrol(secimler[10] == {"ileri": 1, "vade_baslik": 2, "haber_baslik": 0, "haber_konu": 1, "site": 2, "son": 0, "_hafta": 0}
-        and yorum.gecis_secimi(date(2026, 12, 21)) == secimler[10] and yorum.gecis_secimi(date(2026, 12, 19)) == secimler[9],
-        "#70 20 Ara 2026 = 0. hafta; aynı haftanın günleri aynı seçimi alır; önceki tarihler de çalışır")
+        and yorum.gecis_secimi(date(2026, 12, 14)) == secimler[10] and yorum.gecis_secimi(date(2026, 12, 19)) == secimler[10]
+        and yorum.gecis_secimi(date(2026, 12, 21)) == secimler[11] and yorum.gecis_secimi(date(2026, 12, 13)) == secimler[9],
+        "#70 20 Ara 2026 = 0. hafta; pazartesi–pazar gelen pazarın seçimini alır (cumartesi denemesi pazarı gösterir); önceki tarihler de çalışır")
 
 # Örnek seçenekler gerçekten okunur (27 Ara: ileri C, vade A, haber başlığı B, konu C, site A, son B)
 p27 = yorum.seslendirme_parcalari({**vg, "tarih": "27 Aralık 2026"})

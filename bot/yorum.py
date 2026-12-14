@@ -1576,7 +1576,7 @@ KAPANIS_OKUMA = kapanis_okuma()   # geriye uyum: hep bugünkü (A) metin
 # tablodan gelir: model doğaçlama yazmaz, istem değişmez. Kapatmak: GECIS_CUMLELERI = False → hep A (bugünkü okunuş).
 GECIS_CUMLELERI = True
 GECIS_BASLANGIC = date(2026, 12, 20)   # 0. hafta
-# Rıdvan'ın onay tablosu (#70, 14 Ara 2026; ONAY BEKLİYOR). Her yuvada 0 = A = bugünkü metin, birebir.
+# Rıdvan'ın onay tablosu (#70; onay 14 Ara 2026 16:28 "uygun"). Her yuvada 0 = A = bugünkü metin, birebir.
 GECIS_TABLOSU = {
     "ileri": ("Ayrıntılar geliyor.", "Şimdi ayrıntılara geçelim.", "Gelin, ayrıntılara bakalım."),
     "vade_baslik": ("{ad}, {ufuk}.", "{ad}, {ufuk}.", "{ad} görünümü, {ufuk}."),   # B = A (Rıdvan 14 Ara 15:59: "2 kere şimdi demesine gerek yok")
@@ -1627,6 +1627,7 @@ def gecis_secimi(gun):
     Durumsuz: w = (gün − 20 Ara 2026) // 7, yuva k (1..6) için (w + k) % 3."""
     if not GECIS_CUMLELERI or not isinstance(gun, date):
         return None
+    gun = gun + timedelta(days=(6 - gun.weekday()) % 7)   # gelen pazara (cumartesi denemesi pazarın okunuşunu göstersin)
     w = (gun - GECIS_BASLANGIC).days // 7
     secim = {y: (w + k) % 3 for k, y in enumerate(GECIS_YUVALARI, 1)}
     secim["_hafta"] = w   # 3'ten uzun listeler (Gündem) kendi uzunluğuyla döner
@@ -1749,7 +1750,7 @@ def gecis_takvimi(bas, son):
     while gun <= son:
         s = gecis_secimi(gun) or {y: 0 for y in GECIS_YUVALARI}
         gundem = GECIS_TABLOSU["haber_konu"]["Siyaset"]
-        g = gundem[(s["_hafta"] + 4) % len(gundem)].strip(" ,;") if "_hafta" in s else "Gündemde"
+        g = gundem[(s["_hafta"] + 4) % len(gundem)].strip() if "_hafta" in s else "Gündemde,"
         satirlar.append(f"{gun.isoformat()}  " + "  ".join(f"{y}={'ABC'[s[y]]}" for y in GECIS_YUVALARI)
                         + f"  gündem=\"{g}\"")
         gun += timedelta(days=7)
