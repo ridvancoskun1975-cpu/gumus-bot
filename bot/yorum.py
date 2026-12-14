@@ -1521,8 +1521,11 @@ def _haber_onek(h, secim):
         kok = GECIS_KOK.get(h["konu"])
         if kok and ilk and kok in _tr_kucuk(ilk.group(0)):
             return ""
+        secenekler = GECIS_TABLOSU["haber_konu"][h["konu"]]
+        if len(secenekler) > 3:   # uzun liste: haftaya göre kendi sırası (yuva k = 4)
+            return secenekler[(secim["_hafta"] + 4) % len(secenekler)]
         i = secim.get("haber_konu", 0)
-        return _haber_onek_a(h["konu"]) if i == 0 else GECIS_TABLOSU["haber_konu"][h["konu"]][i]
+        return _haber_onek_a(h["konu"]) if i == 0 else secenekler[i]
     except Exception:
         return _haber_onek_a(h.get("konu", ""))
 
@@ -1584,7 +1587,9 @@ GECIS_TABLOSU = {
         "Dolar ve faiz": ("Dolar ve faiz: ", "Dolar ve faiz tarafında, ", "Dolar ve faizde, "),
         "Talep ve arz": ("Talep ve arz: ", "Talep ve arz tarafında, ", "Talep ve arzda, "),
         "Türkiye": ("Türkiye: ", "Türkiye'de, ", "Türkiye cephesinde, "),
-        "Siyaset": ("Gündemde, ", "Bu hafta gündemde, ", "Gündemden, "),   # okunuşu Gündem (#66)
+        "Siyaset": ("Gündemde, ", "Bu hafta gündemde, ", "Bu haftaki gündem, ", "Gündem, ", "Gündem; "),
+        # okunuşu Gündem (#66). Rıdvan 14 Ara 16:15: "Gündemdeki gelişme" olmasın, "Bu haftaki gündem", "Gündem," ve
+        # "Gündem;" kullanılsın; "Bu hafta gündemde" uygun ("Gündemden" çıktı). 5 seçenek kendi sırasıyla döner.
         "Önümüzdeki hafta": ("Önümüzdeki hafta: ", "Takvimde, ", "İleriye bakarsak, "),
     },
     "site": (SITE_OKUMA, "Daha ayrıntılı analizi sitemizde bulabilirsiniz, bağlantı profilde.",
@@ -1623,7 +1628,9 @@ def gecis_secimi(gun):
     if not GECIS_CUMLELERI or not isinstance(gun, date):
         return None
     w = (gun - GECIS_BASLANGIC).days // 7
-    return {y: (w + k) % 3 for k, y in enumerate(GECIS_YUVALARI, 1)}
+    secim = {y: (w + k) % 3 for k, y in enumerate(GECIS_YUVALARI, 1)}
+    secim["_hafta"] = w   # 3'ten uzun listeler (Gündem) kendi uzunluğuyla döner
+    return secim
 
 
 def _gecis(yuva, secim, a_metni, **alan):
@@ -1741,7 +1748,10 @@ def gecis_takvimi(bas, son):
     satirlar = []
     while gun <= son:
         s = gecis_secimi(gun) or {y: 0 for y in GECIS_YUVALARI}
-        satirlar.append(f"{gun.isoformat()}  " + "  ".join(f"{y}={'ABC'[s[y]]}" for y in GECIS_YUVALARI))
+        gundem = GECIS_TABLOSU["haber_konu"]["Siyaset"]
+        g = gundem[(s["_hafta"] + 4) % len(gundem)].strip(" ,;") if "_hafta" in s else "Gündemde"
+        satirlar.append(f"{gun.isoformat()}  " + "  ".join(f"{y}={'ABC'[s[y]]}" for y in GECIS_YUVALARI)
+                        + f"  gündem=\"{g}\"")
         gun += timedelta(days=7)
     return satirlar
 

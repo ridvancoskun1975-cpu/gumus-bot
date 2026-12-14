@@ -346,8 +346,16 @@ kontrol(yorum.GECIS_TABLOSU["haber_baslik"][0] == yorum.HABER_OKUMA_BASLIK
         and all(yorum.GECIS_TABLOSU["haber_konu"][k][0] == yorum._haber_onek_a(k) for k in yorum.HABER_KONULARI)
         and set(yorum.GECIS_TABLOSU["haber_konu"]) == set(yorum.HABER_KONULARI)
         and all(len(yorum.GECIS_TABLOSU[y]) == 3 for y in yorum.GECIS_YUVALARI if y != "haber_konu")
-        and all(len(x) == 3 for x in yorum.GECIS_TABLOSU["haber_konu"].values()),
-        "#70 tabloda her yuvanın A'sı bugünkü metin, 3'er seçenek, bütün konular var")
+        and all(len(x) == 3 for k, x in yorum.GECIS_TABLOSU["haber_konu"].items() if k != "Siyaset")
+        and len(yorum.GECIS_TABLOSU["haber_konu"]["Siyaset"]) == 5,
+        "#70 tabloda her yuvanın A'sı bugünkü metin, 3'er seçenek (Gündem 5), bütün konular var")
+# Gündem girişi 5 seçeneğinin hepsi 5 haftada bir kez gelir; ardışık iki hafta aynı değil; "Gündemdeki gelişme" ve
+# "Gündemden" yok (Rıdvan 14 Ara 16:15)
+_gh = {"konu": "Siyaset", "metin": "Hürmüz Boğazı'ndaki gelişmeler risk primini azalttı."}
+_go = [yorum._haber_onek(_gh, yorum.gecis_secimi(date(2026, 12, 20) + timedelta(days=7 * i))) for i in range(10)]
+kontrol(set(_go[:5]) == set(yorum.GECIS_TABLOSU["haber_konu"]["Siyaset"]) and all(_go[i] != _go[i + 1] for i in range(9))
+        and not any("Gündemden" in x or "gelişme" in x for x in _go),
+        "#70 Gündem girişi 5 seçenek sırayla döner; Gündemden ve 'Gündemdeki gelişme' yok")
 
 # Her hafta: öğe adları ve sahne sayısı aynı, yasal cümle aynen; ardışık haftalarda yuva tekrarlanmaz; 3 haftada A/B/C
 pazar0 = date(2026, 12, 20)
@@ -369,7 +377,7 @@ for y in yorum.GECIS_YUVALARI:
     kontrol(all(a != b for a, b in zip(seri, seri[1:])), f"#70 {y}: ardışık iki hafta aynı seçenek yok")
     kontrol(all(set(seri[i:i + 3]) == {0, 1, 2} for i in range(len(seri) - 2)), f"#70 {y}: her 3 haftada A, B, C")
 kontrol(all(len(set(sc.values())) > 1 for sc in secimler), "#70 her hafta yuvalar karışık")
-kontrol(secimler[10] == {"ileri": 1, "vade_baslik": 2, "haber_baslik": 0, "haber_konu": 1, "site": 2, "son": 0}
+kontrol(secimler[10] == {"ileri": 1, "vade_baslik": 2, "haber_baslik": 0, "haber_konu": 1, "site": 2, "son": 0, "_hafta": 0}
         and yorum.gecis_secimi(date(2026, 12, 21)) == secimler[10] and yorum.gecis_secimi(date(2026, 12, 19)) == secimler[9],
         "#70 20 Ara 2026 = 0. hafta; aynı haftanın günleri aynı seçimi alır; önceki tarihler de çalışır")
 
