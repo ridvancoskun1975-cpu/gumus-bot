@@ -10,6 +10,8 @@ name: Ses örneği
 # kitap (bot/kitap_tanitim.py; Rıdvan 9 Aralık 2026): kitap tanıtımının dört gününün sesini planındaki sesle üretir
 # (ses-YYYY-AA-GG.wav + .json; Rıdvan dinleyip onaylayınca özel gumus-kayit/kitap-tanitim/ altına konur) ve her gün için
 # sesli, müzikli önizleme videosunu, Reels kapağını ve akış görselini üretir. Paylaşım yapmaz; sonuç "kitap-onizleme" eseri.
+# kitap_takvim (Rıdvan, 14 Aralık 2026 16:26 "yayında" tanıtımı): aralik (varsayılan; 12, 19, 26, 28 Aralık geri sayımı, eski
+# davranış) ya da yayinda (yalnız 1, 9, 16, 23 Ocak 2027 "yayında" günleri; bot/kitap_tanitim.py → YAYINDA_GUNLER).
 # Kendi eşzamanlılık grubu var: paylaşım kuyruğunu (gumus-paylasim) bekletmez, iptal etmez.
 on:
   workflow_dispatch:
@@ -40,6 +42,11 @@ on:
         description: "ornek: dolar tutarı yazıyla (varsayılan, ses.DOLAR_YAZIYLA); kapatılırsa yalnız bu çalıştırmada rakamla"
         type: boolean
         default: true
+      kitap_takvim:
+        description: "kitap: aralik (12, 19, 26, 28 Aralık geri sayımı) ya da yayinda (1, 9, 16, 23 Ocak 2027 yayında günleri)"
+        type: choice
+        options: [aralik, yayinda]
+        default: aralik
 
 permissions:
   contents: read
@@ -183,16 +190,18 @@ jobs:
         timeout-minutes: 10
         env:
           PYTHONUNBUFFERED: "1"
+          TAKVIM: ${{ inputs.kitap_takvim || 'aralik' }}
         run: |
-          python bot/kitap_tanitim.py plan
-          python bot/kitap_tanitim.py ses-uret --cikti kitap-onizleme/ses
+          python bot/kitap_tanitim.py plan --takvim "$TAKVIM"
+          python bot/kitap_tanitim.py ses-uret --cikti kitap-onizleme/ses --takvim "$TAKVIM"
 
       - name: Önizleme videoları ve görseller
         timeout-minutes: 12
         env:
           PYTHONUNBUFFERED: "1"
+          TAKVIM: ${{ inputs.kitap_takvim || 'aralik' }}
         run: |
-          for g in $(python bot/kitap_tanitim.py plan | cut -f1); do
+          for g in $(python bot/kitap_tanitim.py plan --takvim "$TAKVIM" | cut -f1); do
             python bot/kitap_tanitim.py hazirla --gun "$g" --cikti "kitap-onizleme/$g" --ses-klasor kitap-onizleme/ses
           done
 

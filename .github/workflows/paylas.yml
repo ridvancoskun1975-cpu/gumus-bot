@@ -247,6 +247,8 @@ jobs:
 
       # Kitap tanıtımı (bot/kitap_tanitim.py; Rıdvan, 9 Aralık 2026 14:23–14:36): 12, 19, 26 ve 28 Aralık 2026'da olağan
       # paylaşımdan (cumartesi haftalık özet, 28 Aralık sabah Reels'i) SONRA kitap Reels'i + hikâyesi + akış gönderisi gider.
+      # "Yayında" tanıtımı (Rıdvan, 14 Aralık 2026 16:26): 1 Ocak 2027 sabah Reels'inden, 9, 16 ve 23 Ocak 2027 haftalık
+      # özetten sonra aynı biçimde; yalnız 2027 baskısı o gün gerçekten yayındaysa (değilse çıktı boş, uyarı).
       # Yalnız paylaşan çalıştırmada; günlük sınıra sayılmaz (bot/sinir.py → KITAP_TANITIM_MUAF). Bu adım ve aşağıdaki
       # "Kitap tanıtımı · …" adımlarının hiçbir hatası olağan paylaşımı, hikâyesini ya da siteyi etkilemez.
       - name: Kitap tanıtımı · bugün mü
@@ -257,9 +259,14 @@ jobs:
         env:
           TUR: ${{ needs.kontrol.outputs.tur }}
         run: |
-          n=$(python bot/kitap_tanitim.py bugun --tur "$TUR")
+          exec 3>&1   # uyarılar (stderr, ör. "kitap yayında değil") günlüğe stdout'tan düşsün; çıktı yalnız sayı/yayinda
+          n=$(python bot/kitap_tanitim.py bugun --tur "$TUR" 2>&3)
           echo "n=$n" >> "$GITHUB_OUTPUT"
-          if [ -n "$n" ]; then echo "Bugün kitap tanıtımı günü: $n gün kaldı."; fi
+          case "$n" in
+            "") ;;
+            yayinda) echo "Bugün kitap tanıtımı günü: kitap yayında." ;;
+            *) echo "Bugün kitap tanıtımı günü: $n gün kaldı." ;;
+          esac
 
       # Müzik depoda şifreli durur (Pixabay lisansı müziğin tek başına dağıtılmasına izin vermiyor).
       - name: Müziği aç
