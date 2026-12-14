@@ -531,7 +531,7 @@ try:
                     f"{len(AKTIF) + 2 + HABERLI} sahne, erkek sesi ve üslubu ({len(okumalar)})")
             if HABERLI:
                 haber_okuma = okumalar[-2][2]
-                dogrula(haber_okuma.startswith("Haftanın gelişmeleri") and yorum.HABER_OKUMA_NOT in haber_okuma
+                dogrula(any(haber_okuma.startswith(b.split("{")[0]) for b in yorum.GECIS_TABLOSU["haber_baslik"]) and yorum.HABER_OKUMA_NOT in haber_okuma
                         and all(ses.okunur(h["metin"]).rstrip(".") in haber_okuma for h in yorum.ORNEK_HABERLER)
                         and not any(h["kaynak"] in haber_okuma for h in yorum.ORNEK_HABERLER),
                         "haber sahnesi kapanıştan önce okunur: başlık, bütün maddeler, kaynak notu; alan adları okunmaz")
