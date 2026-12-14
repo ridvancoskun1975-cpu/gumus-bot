@@ -97,6 +97,10 @@ FIYAT_HIKAYESI_MUAF = True
 # (hikâyeler dahil) bunlar yüzünden düşmez. Kitap içeriklerinin sayısı ayrı "kitap-gorunen-<deneme>-<sayı>" eserinde
 # durur; yalnız o günlerde sayıma katılmaz (başka gün olursa katılır). GUN_SINIRI ve onay işareti değişmez; başka hiçbir
 # içerik bu muafiyeti kullanamaz. False: kitap içerikleri o günün sayısına eklenir (olağan kurallar).
+# Yayında tanıtımı da aynı muafiyetle (Rıdvan, 14 Aralık 2026 16:26: "01 ocak için ücretsiz kitap yayında tanıtımı istiyorum.
+# sonraki haftalarda 1 er kere. 3 hafta yeterli."; sınıra sayılmamasını onayladı): bot/kitap_tanitim.py → YAYINDA_GUNLER
+# (1 Ocak 2027 cuma sabah Reels'inden sonra; 9, 16 ve 23 Ocak 2027 cumartesi haftalık özetten sonra). Yalnız bu iki takvimin
+# günleri; başka gün kitap içeriği olursa sayılır.
 KITAP_TANITIM_MUAF = True
 KITAP_ESER_ONEKI = "kitap-gorunen-"
 # Bir çalıştırmanın takipçiye gösterdiği içerik sayısı (gerçek sayı eserde yoksa ve bu çalıştırma için):
@@ -274,13 +278,14 @@ def _kitap_eserden(adlar):
 
 
 def kitap_muaf(gun):
-    """KITAP_TANITIM_MUAF: bu gün (TR) kitap tanıtımı günü mü; öyleyse kitap içerikleri günlük sınıra sayılmaz."""
+    """KITAP_TANITIM_MUAF: bu gün (TR) kitap tanıtımı günü mü (Aralık geri sayımı ya da Ocak "yayında" günü); öyleyse kitap
+    içerikleri günlük sınıra sayılmaz."""
     if not KITAP_TANITIM_MUAF:
         return False
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import kitap_tanitim
-        return gun in kitap_tanitim.GUNLER
+        return gun in kitap_tanitim.GUNLER or gun in kitap_tanitim.YAYINDA_GUNLER
     except Exception as e:   # takvim okunamadı: güvenli taraf, sayılır
         print(f"::warning::Kitap tanıtımı takvimi okunamadı ({type(e).__name__}: {e}); kitap içerikleri sayılıyor.")
         return False
