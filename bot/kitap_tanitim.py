@@ -341,9 +341,11 @@ def ses_kaydi(klasor, gun):
         if gun_turu(gun) == YAYINDA:
             if bilgi.get("gun") != gun.isoformat() or bilgi.get("icerik") != YAYINDA:
                 raise ValueError(f"kayıt başka güne ya da içeriğe ait ({bilgi.get('gun')}, {bilgi.get('icerik')})")
-            if (bilgi.get("bolum"), bilgi.get("sayfa")) != (BOLUM, SAYFA) or bilgi.get("metin") != okuma_yayinda():
-                raise ValueError(f"kayıt başka bir okumayla ({bilgi.get('bolum')} bölüm, {bilgi.get('sayfa')} sayfa); "
-                                 f"bugünkü okuma {BOLUM} bölüm, {SAYFA} sayfa")
+            if (bilgi.get("bolum"), bilgi.get("sayfa")) != (BOLUM, SAYFA):
+                raise ValueError(f"kayıt başka bölüm/sayfa sayısıyla okunmuş ({bilgi.get('bolum')} bölüm, "
+                                 f"{bilgi.get('sayfa')} sayfa); bugünkü okuma {BOLUM} bölüm, {SAYFA} sayfa")
+            if bilgi.get("metin") != okuma_yayinda():
+                raise ValueError("kayıt başka bir metinle okunmuş (okuma metni kayıttan sonra değişmiş)")
         elif bilgi.get("gun") != gun.isoformat() or bilgi.get("sayi") != n:
             raise ValueError(f"kayıt başka güne ya da sayıya ait ({bilgi.get('gun')}, {bilgi.get('sayi')})")
         if bilgi.get("sha256") != _sha(wav):
@@ -638,7 +640,7 @@ def yayinla(cikti, taban_url, simdi=None):
     if kitap_gunu(gun) is None or gun != simdi.date():
         print(f"::warning::Kitap tanıtımı: içerik {meta['gun']} için, bugün {simdi.date()}; paylaşılmadı.")
         return 0
-    if gun_turu(gun) == YAYINDA and not kitap_yayinda(gun):   # üretimden sonra "dur" denmiş olabilir
+    if gun_turu(gun) == YAYINDA and not kitap_yayinda(gun):   # üretimle aynı commit; ikinci güvence
         return 0
     if simdi.time() > SON_SAAT:
         print(f"::warning::Kitap tanıtımı: saat {simdi:%H:%M} ({SON_SAAT:%H:%M}'den sonra); paylaşılmadı.")

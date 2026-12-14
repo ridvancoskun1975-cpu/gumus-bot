@@ -45,7 +45,7 @@
   - İstisna (kitap tanıtımı; Rıdvan 9 Aralık 2026 14:33: "sayılar artabilir sorun yok. reels, hikaye ve post olarak çıkacak
     hepsi"): 12, 19, 26 ve 28 Aralık 2026'nın kitap Reels'i, hikâyesi ve gönderisi gün sınırına sayılmaz ve olağan
     paylaşımlardan hiçbiri (hikâyeler dahil) bunlar yüzünden düşmez (`bot/sinir.py` → `KITAP_TANITIM_MUAF`, yalnız
-    `bot/kitap_tanitim.py` → `GUNLER`). Başka hiçbir içerik bu muafiyeti kullanamaz. Aynı muafiyet "yayında" tanıtımı
+    `bot/kitap_tanitim.py` → `GUNLER` ve `YAYINDA_GUNLER`). Başka hiçbir içerik bu muafiyeti kullanamaz. Aynı muafiyet "yayında" tanıtımı
     için de (Rıdvan 14 Aralık 2026 16:26: "01 ocak için ücretsiz kitap yayında tanıtımı istiyorum. sonraki haftalarda 1 er
     kere. 3 hafta yeterli."; sınıra sayılmamasını onayladı): 1, 9, 16 ve 23 Ocak 2027'nin kitap Reels'i, hikâyesi ve
     gönderisi (`bot/kitap_tanitim.py` → `YAYINDA_GUNLER`).
