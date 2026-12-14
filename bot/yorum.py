@@ -1576,9 +1576,9 @@ GECIS_BASLANGIC = date(2026, 12, 20)   # 0. hafta
 # Rıdvan'ın onay tablosu (#70, 14 Ara 2026; ONAY BEKLİYOR). Her yuvada 0 = A = bugünkü metin, birebir.
 GECIS_TABLOSU = {
     "ileri": ("Ayrıntılar geliyor.", "Şimdi ayrıntılara geçelim.", "Gelin, ayrıntılara bakalım."),
-    "vade_baslik": ("{ad}, {ufuk}.", "Şimdi {ad_kucuk}, {ufuk}.", "{ad} görünümü, {ufuk}."),
+    "vade_baslik": ("{ad}, {ufuk}.", "{ad}, {ufuk}.", "{ad} görünümü, {ufuk}."),   # B = A (Rıdvan 14 Ara 15:59: "2 kere şimdi demesine gerek yok")
     "haber_baslik": (HABER_OKUMA_BASLIK, "Bu haftanın öne çıkan gelişmeleri, {hafta}.",
-                     "Şimdi haftanın gelişmelerine bakalım, {hafta}."),
+                     HABER_OKUMA_BASLIK),   # C = A (Rıdvan 14 Ara 15:59: "baştaki şimdi ve sondaki bakalım kelimeleri kalkıyor")
     "haber_konu": {
         "Gümüş": ("Gümüş: ", "Gümüş cephesinde, ", "Gümüşte, "),
         "Dolar ve faiz": ("Dolar ve faiz: ", "Dolar ve faiz tarafında, ", "Dolar ve faizde, "),

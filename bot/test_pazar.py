@@ -380,8 +380,8 @@ kontrol(dict(p27[0])["ileri"] == "Gelin, ayrıntılara bakalım." and dict(p27[1
         and p27[-1][0][1].endswith("Daha ayrıntılı analiz sitemizde, bağlantı profilde. Takipte kalın, haftaya görüşmek üzere."),
         "#70 27 Ara: v['tarih']'ten doğru seçenekler")
 p3 = yorum.seslendirme_parcalari(vg, bugun=date(2027, 1, 3))
-kontrol(dict(p3[1])["baslik"] == "Şimdi kısa vade, 1–4 hafta." and dict(p3[2])["baslik"] == "Şimdi orta vade, 1–6 ay."
-        and p3[3][0][1] == "Şimdi haftanın gelişmelerine bakalım, 14–18 Aralık."
+kontrol(dict(p3[1])["baslik"] == "Kısa vade, 1–4 hafta." and dict(p3[2])["baslik"] == "Orta vade, 1–6 ay."
+        and p3[3][0][1] == "Haftanın gelişmeleri, 14–18 Aralık."
         and p3[-1][0][1].endswith("Daha ayrıntılı analizi sitemizde bulabilirsiniz, bağlantı profilde. Haftaya yine buradayız, takip edin."),
         "#70 3 Oca: B/C seçenekleri, ad küçük harfle")
 p20 = yorum.seslendirme_parcalari(vg)
