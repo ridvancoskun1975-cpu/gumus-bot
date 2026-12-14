@@ -45,7 +45,10 @@
   - İstisna (kitap tanıtımı; Rıdvan 9 Aralık 2026 14:33: "sayılar artabilir sorun yok. reels, hikaye ve post olarak çıkacak
     hepsi"): 12, 19, 26 ve 28 Aralık 2026'nın kitap Reels'i, hikâyesi ve gönderisi gün sınırına sayılmaz ve olağan
     paylaşımlardan hiçbiri (hikâyeler dahil) bunlar yüzünden düşmez (`bot/sinir.py` → `KITAP_TANITIM_MUAF`, yalnız
-    `bot/kitap_tanitim.py` → `GUNLER`). Başka hiçbir içerik bu muafiyeti kullanamaz.
+    `bot/kitap_tanitim.py` → `GUNLER`). Başka hiçbir içerik bu muafiyeti kullanamaz. Aynı muafiyet "yayında" tanıtımı
+    için de (Rıdvan 14 Aralık 2026 16:26: "01 ocak için ücretsiz kitap yayında tanıtımı istiyorum. sonraki haftalarda 1 er
+    kere. 3 hafta yeterli."; sınıra sayılmamasını onayladı): 1, 9, 16 ve 23 Ocak 2027'nin kitap Reels'i, hikâyesi ve
+    gönderisi (`bot/kitap_tanitim.py` → `YAYINDA_GUNLER`).
 - **Ortak çalışma: bu depoda aynı anda birden çok sohbet çalışır** (Rıdvan, 17 Ekim 2026 "Ekle"; o gün bir sohbet
   pazar Reels'ini sesli yaparken diğeri eski kopya üstünde aynı şablona önizleme hazırladı):
   1. İşe başlarken, Rıdvan'a önizleme göstermeden önce ve main'e almadan önce `git fetch origin main` ile son hâli çek;
@@ -220,6 +223,13 @@
   "okuma saçma olmasın … önlem alalım"; 14:46 PDF "pi di ef" okunur). Metin, ses ya da gün değişecekse önce önizleme ve onay.
   İkinci istisna: baskı günü akşam özeti açıklamasında tek satır çıkış duyurusu (Rıdvan, 9 Aralık 2026 13:37 "3A";
   sitedeki kart "Çıktığı gün Instagram'da duyuracağız" diyordu; `main.KITAP_DUYURU`, yalnız baskı o gün yayındaysa).
+  Üçüncü istisna, "yayında" tanıtımı (Rıdvan 14 Aralık 2026 16:26: "01 ocak için ücretsiz kitap yayında tanıtımı istiyorum.
+  sonraki haftalarda 1 er kere. 3 hafta yeterli."): 1 Ocak 2027 cuma sabah fiyat Reels'inden sonra, 9, 16 ve 23 Ocak 2027
+  cumartesi haftalık özetten sonra Aralık'la aynı biçimde sesli Reels + hikâyesi + akış gönderisi, geri sayım yerine
+  "yayında" içeriğiyle (`bot/kitap_tanitim.py` → `YAYINDA_GUNLER`, ayrı plan `yayinda_plani`; Aralık'ın planı ve onaylı
+  kayıtları değişmez). Yalnız 2027 baskısı o gün gerçekten yayındaysa gider (`kitap_yayinda` → `rehber_pdf.yayindaki_baski`);
+  değilse hiçbir kitap içeriği üretilmez, uyarı düşer. Ses yine önceden kaydedilir ve Rıdvan onaylar (önizleme
+  `ses-ornek.yml` → komut `kitap`, `kitap_takvim: yayinda`). Metin, ses ya da gün değişecekse önce önizleme ve onay.
   - **Kitabın tanıtım dili kapsamla birlikte büyür** (Rıdvan, 21 Ekim 2026: "Şimdilik en kapsamlı demeyelim. Ama kapsam
     genişlettikçe kitabın kalitesine uygun bir şeyler seçmeliyiz."): "en kapsamlı", "tek", "en iyi" gibi kanıtlanamayan
     üstünlük iddiası yazılmaz. Tanıtım doğrulanabilir özelliklere dayanır: bölüm sayısı, her rakamın iki bağımsız
