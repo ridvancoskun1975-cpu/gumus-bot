@@ -7,4 +7,3 @@ paylaşım türünde başka bir iş yazılıysa Rıdvan'a sorar (CLAUDE.md → "
 | Başladı | Konu | Dokunduğu dosyalar | Dal / durum |
 |---|---|---|---|
 | 12 Kas 2026 18:12 | Rehber kuyruğunu uzatma #39–#62 (6 parti, 2028 kitabı) | bot/bilgi.py, bot/ses.py, rehber_pdf/bolum-39…62, rehber_pdf/DURUM.md | konu listesi onaylandı (Rıdvan 12 Kas 18:57: "sen kontrol et … bilgiler doğru ise uygula"); **ertelendi** (Rıdvan 12 Kas 22:24 "bu işi ertele"); #39–#42 denetimli, dal rehber-p7-p8'de (main'e alınmadı); kalanlar yarım |
-| 14 Ara 2026 17:27 | Kitap 2027 dil düzeltmesi: 12 kesin hata (37 yer; Rıdvan 14 Ara 17:2x "12 kesin hatanın hepsi", 17:23 "şimdi yap") | rehber_pdf/bolum-01…13.html, templates/rehber-pdf.html, rehber_pdf/yayin/gumus-rehberi-2027.pdf, rehber_pdf/DURUM.md | dal kitap-dil-duzelt; önizleme + onay bekleyecek |
