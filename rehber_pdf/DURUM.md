@@ -27,6 +27,9 @@ durumla karşılaştırır; uyuşmazlık hatadır. Yazım kuralları: `YAZIM.md`
 |---|---|---|---|
 | 2027 | 1 Ocak 2027 | yayin/gumus-rehberi-2027.pdf | #1–#13 |
 
+2027 dosyası: dil düzeltmesi 14 Ara 2026, 12 kesin hata (37 yer; kaynak 8699d36, dal kitap-dil-duzelt) ile yeniden
+üretildi: 76 sayfa, 13 bölüm, 2.587.573 bayt, sha256 16cabb6185412f25e6077955efd44bbd5570f0cffb78b3bd73e8d2aab4ae78d8.
+
 ## Bölümler
 
 | No | Başlık | Instagram | Uzun metin | Kontrol | Baskı |
