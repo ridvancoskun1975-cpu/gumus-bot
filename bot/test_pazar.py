@@ -270,7 +270,10 @@ kontrol(main.hafta_araligi(date(2026, 11, 1)) == "26–30 Ekim" and main.hafta_a
 # 5b) Pazar Reels'i 4 sayfa (Rıdvan, 9 Kasım 2026: "Sesli olan bölümde 4 sayfa olsun"): haber sayfası Reels'e girer ve
 #     tamamı okunur (başlık, her maddenin konusu ve cümlesi, kaynak notu); kaynak alan adları okunmaz, ekranda yazılı.
 vh = {**v, "haberler": hb, "hafta_araligi": "26–30 Ekim"}
+# 5b–5d bugünkü (A) okunuşu sınar: geçiş cümleleri (#70) burada kapalı; dönüşüm 5e'de
+_gecis_eski, yorum.GECIS_CUMLELERI = yorum.GECIS_CUMLELERI, False
 p = yorum.seslendirme_parcalari(vh)
+yorum.GECIS_CUMLELERI = _gecis_eski
 kontrol(len(p) == len(yorum.VADELER) + 3 and p[-2][0][1].startswith("Haftanın gelişmeleri, 26–30 Ekim")
         and [a for a, _ in p[-2]] == ["baslik"] + [f"haber-{i}" for i in range(len(hb))] + ["haber-not"]
         and all(h["konu"] + ": " + h["metin"] in m for h, (_, m) in zip(hb, p[-2][1:]))
@@ -306,6 +309,134 @@ r3 = env.get_template("yorum-reels.html").render(**{**ortak, "haberler": []}, sa
 kontrol("<h2>Haftanın gelişmeleri</h2>" not in r3 and "03 / 03" in r3 and 'kapanis" id="s3"' in r3,
         "haber sayfası yoksa Reels eskisi gibi 3 sayfa + kapanış")
 kontrol(main.YORUM_REELS_HABER_SN >= 10, "müzikli (yedek) sürümde haber sahnesi okunabilecek kadar uzun")
+
+# 5e) #70 geçiş cümleleri (ONAY BEKLİYOR): sesli okumada 6 yuva haftaya göre A/B/C döner; ekran, öğe adları ve sahne
+#     sayısı değişmez; bayrak kapalıyken birebir bugünkü okunuş; her hata A; yasal cümle her hafta aynen.
+YASAL = "Bu yorum üst düzey yapay zekâ ile üretilmiştir; bir değerlendirmedir, yatırım tavsiyesi değildir."
+vg = {**v, "haberler": hb, "hafta_araligi": "14–18 Aralık", "tarih": "20 Aralık 2026"}
+vg["vadeler"] = [{**x, "onceki": None} for x in vg["vadeler"]]
+
+
+def _duz(parcalar):
+    return [[(a, m) for a, m in sahne] for sahne in parcalar]
+
+
+def _adlar(parcalar):
+    return [[a for a, _ in sahne] for sahne in parcalar]
+
+
+# Bugünkü okunuş (değişiklikten önceki metin, elle yazılmış): bayrak kapalıyken birebir bu
+_gecis_eski = yorum.GECIS_CUMLELERI
+yorum.GECIS_CUMLELERI = False
+try:
+    kapali = yorum.seslendirme_parcalari(vg)
+finally:
+    yorum.GECIS_CUMLELERI = _gecis_eski
+kontrol(dict(kapali[0])["ileri"] == "Ayrıntılar geliyor."
+        and [dict(s_)["baslik"] for s_ in kapali[1:3]] == ["Kısa vade, 1–4 hafta.", "Orta vade, 1–6 ay."]
+        and kapali[3][0][1] == "Haftanın gelişmeleri, 14–18 Aralık."
+        and [m for _, m in kapali[3][1:-1]] == [f"{h['konu']}: {h['metin'].rstrip('.')}." for h in hb]
+        and kapali[-1] == [("kapanis", YASAL + " Kısa ve orta vade gümüş görünümü her pazar saat on birde. "
+                            "Daha ayrıntılı analiz sitemizde, bağlantı profilde. Takip edin, kaçırmayın.")],
+        "#70 bayrak kapalı: okunuş birebir bugünkü")
+kontrol(yorum.KAPANIS_OKUMA == yorum.kapanis_okuma() and "Takip edin, kaçırmayın." in yorum.KAPANIS_OKUMA
+        and yorum.SITE_OKUMA in yorum.KAPANIS_OKUMA, "#70 KAPANIS_OKUMA geriye uyum: A metni")
+kontrol(yorum.GECIS_TABLOSU["haber_baslik"][0] == yorum.HABER_OKUMA_BASLIK
+        and yorum.GECIS_TABLOSU["site"][0] == yorum.SITE_OKUMA
+        and all(yorum.GECIS_TABLOSU["haber_konu"][k][0] == yorum._haber_onek_a(k) for k in yorum.HABER_KONULARI)
+        and set(yorum.GECIS_TABLOSU["haber_konu"]) == set(yorum.HABER_KONULARI)
+        and all(len(yorum.GECIS_TABLOSU[y]) == 3 for y in yorum.GECIS_YUVALARI if y != "haber_konu")
+        and all(len(x) == 3 for x in yorum.GECIS_TABLOSU["haber_konu"].values()),
+        "#70 tabloda her yuvanın A'sı bugünkü metin, 3'er seçenek, bütün konular var")
+
+# Her hafta: öğe adları ve sahne sayısı aynı, yasal cümle aynen; ardışık haftalarda yuva tekrarlanmaz; 3 haftada A/B/C
+pazar0 = date(2026, 12, 20)
+haftalar = [pazar0 + timedelta(days=7 * i) for i in range(-10, 11)]
+secimler = [yorum.gecis_secimi(g) for g in haftalar]
+for g, sc in zip(haftalar, secimler):
+    pg = yorum.seslendirme_parcalari(vg, bugun=g)
+    kontrol(_adlar(pg) == _adlar(kapali), f"#70 {g}: öğe adları ve sahne sayısı aynı")
+    kontrol(pg[-1][0][1].startswith(YASAL + " Kısa ve orta vade gümüş görünümü her pazar saat on birde. "),
+            f"#70 {g}: yasal cümle ve yayın saati aynen")
+    kontrol(all(m.startswith("Ağır basan: ") for s_ in pg[1:3] for a, m in s_ if a == "agir")
+            and pg[3][-1][1] == yorum.HABER_OKUMA_NOT
+            and all(h["metin"].rstrip(".") in m for h, (_, m) in zip(hb, pg[3][1:-1])),
+            f"#70 {g}: yalnız geçiş cümleleri değişir (Ağır basan, kaynak notu, madde cümleleri aynen)")
+    kontrol(pg[0][:-1] == kapali[0][:-1] and pg[1][1:] == kapali[1][1:] and pg[2][1:] == kapali[2][1:],
+            f"#70 {g}: kapak satırları ve vade gövdesi birebir")
+for y in yorum.GECIS_YUVALARI:
+    seri = [sc[y] for sc in secimler]
+    kontrol(all(a != b for a, b in zip(seri, seri[1:])), f"#70 {y}: ardışık iki hafta aynı seçenek yok")
+    kontrol(all(set(seri[i:i + 3]) == {0, 1, 2} for i in range(len(seri) - 2)), f"#70 {y}: her 3 haftada A, B, C")
+kontrol(all(len(set(sc.values())) > 1 for sc in secimler), "#70 her hafta yuvalar karışık")
+kontrol(secimler[10] == {"ileri": 1, "vade_baslik": 2, "haber_baslik": 0, "haber_konu": 1, "site": 2, "son": 0}
+        and yorum.gecis_secimi(date(2026, 12, 21)) == secimler[10] and yorum.gecis_secimi(date(2026, 12, 19)) == secimler[9],
+        "#70 20 Ara 2026 = 0. hafta; aynı haftanın günleri aynı seçimi alır; önceki tarihler de çalışır")
+
+# Örnek seçenekler gerçekten okunur (27 Ara: ileri C, vade A, haber başlığı B, konu C, site A, son B)
+p27 = yorum.seslendirme_parcalari({**vg, "tarih": "27 Aralık 2026"})
+kontrol(dict(p27[0])["ileri"] == "Gelin, ayrıntılara bakalım." and dict(p27[1])["baslik"] == "Kısa vade, 1–4 hafta."
+        and p27[3][0][1] == "Bu haftanın öne çıkan gelişmeleri, 14–18 Aralık." and p27[3][1][1].startswith("Gümüşte, Ons")
+        and p27[-1][0][1].endswith("Daha ayrıntılı analiz sitemizde, bağlantı profilde. Takipte kalın, haftaya görüşmek üzere."),
+        "#70 27 Ara: v['tarih']'ten doğru seçenekler")
+p3 = yorum.seslendirme_parcalari(vg, bugun=date(2027, 1, 3))
+kontrol(dict(p3[1])["baslik"] == "Şimdi kısa vade, 1–4 hafta." and dict(p3[2])["baslik"] == "Şimdi orta vade, 1–6 ay."
+        and p3[3][0][1] == "Şimdi haftanın gelişmelerine bakalım, 14–18 Aralık."
+        and p3[-1][0][1].endswith("Daha ayrıntılı analizi sitemizde bulabilirsiniz, bağlantı profilde. Haftaya yine buradayız, takip edin."),
+        "#70 3 Oca: B/C seçenekleri, ad küçük harfle")
+p20 = yorum.seslendirme_parcalari(vg)
+kontrol(dict(p20[1])["baslik"] == "Kısa vade görünümü, 1–4 hafta." and dict(p20[0])["ileri"] == "Şimdi ayrıntılara geçelim."
+        and p20[3][2][1].startswith("Dolar ve faiz tarafında, Fed"), "#70 20 Ara: seçenekler")
+
+# Çift okuma koruması (bayrak açıkken; Türkçe İ/ı dikkatli)
+cift = [{"konu": "Siyaset", "metin": "Gündemde ateşkes konuşuldu."},
+        {"konu": "Türkiye", "metin": "Türkiye'de enflasyon beklentinin altında kaldı."},
+        {"konu": "Gümüş", "metin": "GÜMÜŞ haftayı yükselişle kapattı."},
+        {"konu": "Dolar ve faiz", "metin": "Doların gücü haftanın son gününde azaldı."},
+        {"konu": "Önümüzdeki hafta", "metin": "Önümüzdeki hafta ABD enflasyon verisi açıklanacak."},
+        {"konu": "Talep ve arz", "metin": "Sanayi talebi güçlü kaldı."}]
+for g in haftalar[8:11]:
+    pc = yorum.haber_okuma({"haberler": cift, "hafta_araligi": "x"}, yorum.gecis_secimi(g))
+    m = [x for _, x in pc[1:-1]]
+    kontrol(m[:5] == [h["metin"] for h in cift[:5]] and not any("Gündemde, Gündemde" in x or "Türkiye'de, Türkiye" in x for x in m),
+            f"#70 {g}: konu kökü cümlenin başındaysa giriş okunmaz")
+    kontrol(m[5] != cift[5]["metin"] and m[5].endswith(cift[5]["metin"]), f"#70 {g}: kök yoksa giriş okunur")
+kontrol(yorum.haber_okuma({"haberler": cift, "hafta_araligi": "x"})[1][1] == "Gündemde, Gündemde ateşkes konuşuldu.",
+        "#70 seçim yokken (bayrak kapalı) okunuş birebir bugünkü, koruma da yok")
+
+# Hata yolları: o yuvada A; seslendirme kırılmaz
+for tarih_ in (None, "", "bozuk", "32 Aralık 2026", "20 Decembre 2026"):
+    vt = {**vg, "tarih": tarih_}
+    yorum.GECIS_CUMLELERI = False
+    try:
+        beklenen = _duz(yorum.seslendirme_parcalari(vt))
+    finally:
+        yorum.GECIS_CUMLELERI = _gecis_eski
+    kontrol(_duz(yorum.seslendirme_parcalari(vt)) == beklenen, f"#70 tarih yok/bozuk ({tarih_!r}): bugünkü okunuş")
+kontrol(yorum._yorum_gunu({"tarih": "20 Aralık 2026"}) == date(2026, 12, 20)
+        and yorum._yorum_gunu({"tarih": date(2027, 1, 3)}) == date(2027, 1, 3)
+        and yorum._yorum_gunu({"tarih": "x"}, bugun=date(2026, 12, 27)) == date(2026, 12, 27), "#70 tarih kaynağı")
+garip = [{"konu": "Bilinmeyen", "metin": "Bir şey oldu."}, {"konu": "Gümüş", "metin": None}]
+kontrol(yorum._haber_onek(garip[0], {"haber_konu": 1}) == "Bilinmeyen: "
+        and yorum._haber_onek(garip[1], {"haber_konu": 2}) == "Gümüş: ", "#70 beklenmeyen konu ya da bozuk madde: A")
+kontrol(yorum._gecis("ileri", {"ileri": 7}, "Ayrıntılar geliyor.") == "Ayrıntılar geliyor."
+        and yorum._gecis("yok", {"yok": 1}, "{ad}, {ufuk}.", ad="Kısa vade", ufuk="1–4 hafta") == "Kısa vade, 1–4 hafta."
+        and yorum._gecis("vade_baslik", {"vade_baslik": 1}, "{ad}, {ufuk}.", ad="Kısa vade", ufuk="1–4 hafta")
+        == "Kısa vade, 1–4 hafta.", "#70 bozuk indeks, yuva ya da eksik alan: A")
+_tablo_eski = yorum.GECIS_TABLOSU
+yorum.GECIS_TABLOSU = {}
+try:
+    kontrol(_duz(yorum.seslendirme_parcalari(vg)) == _duz(kapali), "#70 tablo bozuksa her yuva A")
+finally:
+    yorum.GECIS_TABLOSU = _tablo_eski
+kontrol(yorum._tr_kucuk("İLERİ IŞIK") == "ileri ışık", "#70 Türkçe küçük harf (İ/ı)")
+
+# Takvim çıktısı (onay için): python bot/yorum.py gecis-takvim 2026-12-20 2027-01-10
+tk = yorum.gecis_takvimi(date(2026, 12, 20), date(2027, 1, 3))
+print("#70 geçiş takvimi:\n  " + "\n  ".join(tk))
+kontrol(len(tk) == 3 and tk[0].startswith("2026-12-20  ileri=B  vade_baslik=C  haber_baslik=A  haber_konu=B  site=C  son=A")
+        and tk[2].startswith("2027-01-03  ileri=A  vade_baslik=B  haber_baslik=C  haber_konu=A  site=B  son=C"),
+        "#70 takvim çıktısı")
 
 
 # 6) Siyasi gelişmeler (Rıdvan, 6 Kasım 2026; Projede claude/pazar-siyaset.md): kurum adı serbest, kişi/parti adı yok;

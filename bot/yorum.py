@@ -1506,14 +1506,37 @@ HABER_OKUMA_BASLIK = "Haftanın gelişmeleri, {hafta}."
 HABER_OKUMA_NOT = "Haberler web aramasıyla derlendi; kaynaklar ekranda ve açıklamada."
 
 
-def haber_okuma(v):
-    """"Haftanın gelişmeleri" sahnesinin okunacak parçaları; haber yoksa boş liste (sahne de yok)."""
+def _haber_onek_a(konu):
+    """Konu girişinin bugünkü (A) okunuşu: "Gümüş: ", Siyaset için "Gündemde, " (#66)."""
+    return HABER_OKUMA_ONEK.get(konu) or f"{HABER_KONU_OKUMA.get(konu, konu)}: "
+
+
+def _haber_onek(h, secim):
+    """Bir haber maddesinin konu girişi (#70). secim None → bugünkü okunuş, birebir. Seçim varsa haftanın seçeneği;
+    madde cümlesi konunun köküyle başlıyorsa ("Gündemde ateşkes …", "Türkiye'de …") giriş hiç okunmaz. Her hata A."""
+    if secim is None:
+        return _haber_onek_a(h["konu"])
+    try:
+        ilk = re.match(r"[^\s,.:;]+", h["metin"].strip())
+        kok = GECIS_KOK.get(h["konu"])
+        if kok and ilk and kok in _tr_kucuk(ilk.group(0)):
+            return ""
+        i = secim.get("haber_konu", 0)
+        return _haber_onek_a(h["konu"]) if i == 0 else GECIS_TABLOSU["haber_konu"][h["konu"]][i]
+    except Exception:
+        return _haber_onek_a(h.get("konu", ""))
+
+
+def haber_okuma(v, secim=None):
+    """"Haftanın gelişmeleri" sahnesinin okunacak parçaları; haber yoksa boş liste (sahne de yok).
+    secim: gecis_secimi() sonucu (#70); None → bugünkü okunuş, birebir."""
     haberler = v.get("haberler") or []
     if not haberler:
         return []
-    sahne = [("baslik", HABER_OKUMA_BASLIK.format(hafta=v.get("hafta_araligi") or "bu hafta"))]
+    hafta = v.get("hafta_araligi") or "bu hafta"
+    sahne = [("baslik", _gecis("haber_baslik", secim, HABER_OKUMA_BASLIK, hafta=hafta))]
     for i, h in enumerate(haberler):
-        onek = HABER_OKUMA_ONEK.get(h["konu"]) or f"{HABER_KONU_OKUMA.get(h['konu'], h['konu'])}: "
+        onek = _haber_onek(h, secim)
         sahne.append((f"haber-{i}", f"{onek}{h['metin'].rstrip('.')}."))
     sahne.append(("haber-not", HABER_OKUMA_NOT))
     return sahne
@@ -1528,13 +1551,91 @@ SITE_GORSEL = "Daha ayrıntılı analiz sitemizde · Link bio'da"
 SITE_OKUMA = "Daha ayrıntılı analiz sitemizde, bağlantı profilde."
 
 
-def kapanis_okuma(vadeler=None):
-    return ("Bu yorum üst düzey yapay zekâ ile üretilmiştir; bir değerlendirmedir, yatırım tavsiyesi değildir. "
-            f"{vade_basligi(vadeler or VADELER)} gümüş görünümü her pazar saat on birde. {SITE_OKUMA} "
-            "Takip edin, kaçırmayın.")
+KAPANIS_YASAL_OKUMA = "Bu yorum üst düzey yapay zekâ ile üretilmiştir; bir değerlendirmedir, yatırım tavsiyesi değildir."
+KAPANIS_SON_OKUMA = "Takip edin, kaçırmayın."
 
 
-KAPANIS_OKUMA = kapanis_okuma()
+def kapanis_okuma(vadeler=None, secim=None):
+    """Kapanış okuması. secim None → bugünkü metin, birebir (#70: yalnız site cümlesi ve son söz döner; yasal cümle
+    ve "… her pazar saat on birde." hiç değişmez)."""
+    site = _gecis("site", secim, SITE_OKUMA) if secim else SITE_OKUMA
+    son = _gecis("son", secim, KAPANIS_SON_OKUMA) if secim else KAPANIS_SON_OKUMA
+    return (f"{KAPANIS_YASAL_OKUMA} "
+            f"{vade_basligi(vadeler or VADELER)} gümüş görünümü her pazar saat on birde. {site} {son}")
+
+
+KAPANIS_OKUMA = kapanis_okuma()   # geriye uyum: hep bugünkü (A) metin
+
+
+# ---------------------------------------------------------------- geçiş cümleleri (#70)
+# Pazar Reels'inin SESLİ okumasında sahneler arası küçük geçiş cümleleri haftaya göre döner; ekrandaki hiçbir şey
+# (şablonlar, kaydırmalı gönderi, açıklama) değişmez, öğe adları ve sahne sayısı da aynı kalır. Seçenekler yalnız bu
+# tablodan gelir: model doğaçlama yazmaz, istem değişmez. Kapatmak: GECIS_CUMLELERI = False → hep A (bugünkü okunuş).
+GECIS_CUMLELERI = True
+GECIS_BASLANGIC = date(2026, 12, 20)   # 0. hafta
+# Rıdvan'ın onay tablosu (#70, 14 Ara 2026; ONAY BEKLİYOR). Her yuvada 0 = A = bugünkü metin, birebir.
+GECIS_TABLOSU = {
+    "ileri": ("Ayrıntılar geliyor.", "Şimdi ayrıntılara geçelim.", "Gelin, ayrıntılara bakalım."),
+    "vade_baslik": ("{ad}, {ufuk}.", "Şimdi {ad_kucuk}, {ufuk}.", "{ad} görünümü, {ufuk}."),
+    "haber_baslik": (HABER_OKUMA_BASLIK, "Bu haftanın öne çıkan gelişmeleri, {hafta}.",
+                     "Şimdi haftanın gelişmelerine bakalım, {hafta}."),
+    "haber_konu": {
+        "Gümüş": ("Gümüş: ", "Gümüş cephesinde, ", "Gümüşte, "),
+        "Dolar ve faiz": ("Dolar ve faiz: ", "Dolar ve faiz tarafında, ", "Dolar ve faizde, "),
+        "Talep ve arz": ("Talep ve arz: ", "Talep ve arz tarafında, ", "Talep ve arzda, "),
+        "Türkiye": ("Türkiye: ", "Türkiye'de, ", "Türkiye cephesinde, "),
+        "Siyaset": ("Gündemde, ", "Bu hafta gündemde, ", "Gündemden, "),   # okunuşu Gündem (#66)
+        "Önümüzdeki hafta": ("Önümüzdeki hafta: ", "Takvimde, ", "İleriye bakarsak, "),
+    },
+    "site": (SITE_OKUMA, "Daha ayrıntılı analizi sitemizde bulabilirsiniz, bağlantı profilde.",
+             "Daha ayrıntılı analiz için sitemize uğrayın, bağlantı profilde."),
+    "son": (KAPANIS_SON_OKUMA, "Takipte kalın, haftaya görüşmek üzere.", "Haftaya yine buradayız, takip edin."),
+}
+GECIS_YUVALARI = ("ileri", "vade_baslik", "haber_baslik", "haber_konu", "site", "son")   # k = 1..6
+# Çift okuma koruması: madde cümlesinin ilk kelimesi konunun kökünü içeriyorsa giriş okunmaz.
+GECIS_KOK = {"Gümüş": "gümüş", "Dolar ve faiz": "dolar", "Talep ve arz": "talep", "Türkiye": "türkiye",
+             "Siyaset": "gündem", "Önümüzdeki hafta": "önümüzdeki"}
+_AYLAR_TR = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım",
+             "Aralık")
+
+
+def _tr_kucuk(s):
+    return s.replace("I", "ı").replace("İ", "i").lower()
+
+
+def _yorum_gunu(v, bugun=None):
+    """Yorumun tarihi: bugun (date) verilmişse o; yoksa v["tarih"] ("20 Aralık 2026", main.yorum_hazirla); yoksa None."""
+    try:
+        if isinstance(bugun, date):
+            return bugun
+        t = (v or {}).get("tarih")
+        if isinstance(t, date):
+            return t
+        gun, ay, yil = str(t).split()
+        return date(int(yil), _AYLAR_TR.index(ay) + 1, int(gun))
+    except Exception:
+        return None
+
+
+def gecis_secimi(gun):
+    """{yuva: seçenek indeksi (0 = A)} ya da None (bayrak kapalı ya da tarih yok → bugünkü okunuş).
+    Durumsuz: w = (gün − 20 Ara 2026) // 7, yuva k (1..6) için (w + k) % 3."""
+    if not GECIS_CUMLELERI or not isinstance(gun, date):
+        return None
+    w = (gun - GECIS_BASLANGIC).days // 7
+    return {y: (w + k) % 3 for k, y in enumerate(GECIS_YUVALARI, 1)}
+
+
+def _gecis(yuva, secim, a_metni, **alan):
+    """Bir yuvanın okunuşu; her hatada A (a_metni)."""
+    try:
+        i = (secim or {}).get(yuva, 0)
+        return (GECIS_TABLOSU[yuva][i] if i else a_metni).format(**alan)
+    except Exception:
+        try:
+            return a_metni.format(**alan)
+        except Exception:
+            return a_metni
 
 
 def _degisim_okuma(ad, deg):
@@ -1544,10 +1645,15 @@ def _degisim_okuma(ad, deg):
     return f"{ad} {deg['metin']} {fiil}"
 
 
-def seslendirme_parcalari(v):
+def seslendirme_parcalari(v, bugun=None):
     """Pazar Reels'inde okunacak metin, sahne sahne: [[(öğe, metin), …], …] (kapak, vadeler, varsa haberler,
     kapanış). v: main.yorum_hazirla'daki görsel verisi (vadeler: ad, ufuk, etiket, not, yorum, hucreler; haberler:
-    konu, metin, kaynak; hafta_araligi)."""
+    konu, metin, kaynak; hafta_araligi; tarih). Geçiş cümleleri (#70) bugun'e, verilmezse v["tarih"]'e göre döner;
+    tarih yoksa bugünkü okunuş."""
+    try:
+        secim = gecis_secimi(_yorum_gunu(v, bugun))
+    except Exception:
+        secim = None
     deg = v["gram_deg"]
     fiil = "geriledi" if deg["yon"] == "dusus" else "yükseldi"
     kapak = [("baslik", f"Gümüş görünümü: {vade_metni(v['vadeler'])}. {v['tarih']}."),
@@ -1556,7 +1662,7 @@ def seslendirme_parcalari(v):
         y = x["yorum"]
         kapak.append((f"vade-{x['anahtar']}",
                       f"{x['ad']}: {y['yon']} ağır basıyor, {GUC_ADI[y['guc']]}. {y['ozet']}."))
-    kapak.append(("ileri", "Ayrıntılar geliyor."))
+    kapak.append(("ileri", _gecis("ileri", secim, "Ayrıntılar geliyor.")))
     sahneler = [kapak]
     for x in v["vadeler"]:
         y = x["yorum"]
@@ -1567,7 +1673,8 @@ def seslendirme_parcalari(v):
                                 f"basıyordu. Nedeni: {y['degisim'].rstrip('.')}.")]
                    if x.get("onceki") and (y.get("degisim") or "").strip() else [])
         sahneler.append([
-            ("baslik", f"{x['ad']}, {x['ufuk']}."),
+            ("baslik", _gecis("vade_baslik", secim, "{ad}, {ufuk}.", ad=x["ad"], ufuk=x["ufuk"],
+                              ad_kucuk=_tr_kucuk(x["ad"]))),
             ("veri", veri),
             ("agir", f"Ağır basan: {y['yon']}, {GUC_ADI[y['guc']]}."),
             *degisim,
@@ -1575,10 +1682,10 @@ def seslendirme_parcalari(v):
             ("seyir", f"Olası seyir. {y['seyir']}"),
             ("izle", f"İzlenecek: {y['izlenecek']}."),
         ])
-    haber = haber_okuma(v)
+    haber = haber_okuma(v, secim)
     if haber:
         sahneler.append(haber)
-    sahneler.append([("kapanis", kapanis_okuma(v["vadeler"]))])
+    sahneler.append([("kapanis", kapanis_okuma(v["vadeler"], secim))])
     return sahneler
 
 
@@ -1626,3 +1733,21 @@ def aciklama(v, yorum, kaynak_satirlari, gelismeler=None, oy_gunu=False):
         if len(metin) <= 2200:
             return metin
     raise RuntimeError(f"Açıklama Instagram sınırını aşıyor ({len(metin)} > 2200 karakter)")
+
+
+def gecis_takvimi(bas, son):
+    """#70: bas–son arasındaki her pazar için yuvaların seçeneği (A/B/C) — onay ve önizleme için."""
+    gun = bas + timedelta(days=(6 - bas.weekday()) % 7)
+    satirlar = []
+    while gun <= son:
+        s = gecis_secimi(gun) or {y: 0 for y in GECIS_YUVALARI}
+        satirlar.append(f"{gun.isoformat()}  " + "  ".join(f"{y}={'ABC'[s[y]]}" for y in GECIS_YUVALARI))
+        gun += timedelta(days=7)
+    return satirlar
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "gecis-takvim":
+        print("\n".join(gecis_takvimi(date.fromisoformat(sys.argv[2]), date.fromisoformat(sys.argv[3]))))
+    else:
+        print("Kullanım: python bot/yorum.py gecis-takvim 2026-12-20 2027-01-10")
