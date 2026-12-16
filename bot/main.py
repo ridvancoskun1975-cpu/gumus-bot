@@ -1691,7 +1691,8 @@ def gorsel_uret(tur, veri, png_yolu):
              "bilgi": (1080, 1350), "yorum": (1080, 1350), "ay": (1080, 1920), "kisa": (1080, 1920), "ozel": (1080, 1920),
              "kart-gram": (1080, 1920), "kart-parite": (1080, 1920), "sayfa-og": (1200, 630),
              "yorum-reels": (1080, 1920), "site-reels": (1080, 1920),
-             "kitap": (1080, 1920), "kitap-gonderi": (1080, 1350)}[tur]   # kitap tanıtımı (bot/kitap_tanitim.py)
+             "kitap": (1080, 1920), "kitap-gonderi": (1080, 1350),   # kitap tanıtımı (bot/kitap_tanitim.py)
+             "fikir-gonderi": (1080, 1350)}[tur]   # öneri çağrısı (#73)
     # Instagram görsel gönderilerde yalnızca JPEG kabul ediyor; uzantı .jpg ise JPEG kaydedilir.
     jpeg = {"quality": 92} if Path(png_yolu).suffix.lower() in (".jpg", ".jpeg") else {}
     try:

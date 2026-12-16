@@ -1,0 +1,53 @@
+{#- © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE -#}
+{#- Öneri çağrısı gönderisi (#73; Rıdvan, 16 Aralık 2026 14:53: "ayda 2 kere önerilerini bildirebileceklerini anlatan bir
+    post hazırla."): 1080×1350, sessiz görsel. Başlık iki metin arasında döner (baslik: satır listesi). Fiyat yok (eskimez).
+    Ampul çizimdir (emoji yazı tipi sunucuda farklı görünebilir). Goril istifçi: yön göstermez. -#}
+{% from "makrolar.html" import ag_etiketi %}<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Fikir çağrısı</title>
+<style>{% include "ortak.css" %}
+.fg { position: relative; width: 1080px; height: 1350px; box-sizing: border-box; background: var(--zemin); color: var(--yazi);
+  font-family: 'Archivo', sans-serif; overflow: hidden; }
+.fg .kenar { position: absolute; left: 80px; right: 80px; display: flex; justify-content: space-between; align-items: center; }
+.fg h1 { position: absolute; left: 80px; top: 232px; margin: 0; font-size: 108px; line-height: 1.06; letter-spacing: -3px;
+  font-weight: 800; white-space: nowrap; }
+.fg h1 em { font-style: normal; color: #FFD666; }
+.fg .cumle { position: absolute; left: 80px; top: 626px; width: 560px; font-size: 46px; line-height: 1.28; font-weight: 600; color: var(--vurgu); }
+.fg .ampul { position: absolute; right: 180px; top: 566px; width: 150px; height: 150px; overflow: visible; }
+.fg .goril { position: absolute; right: 56px; top: 640px; width: 330px; height: 362px; }
+.fg .goril svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.fg .yollar { position: absolute; left: 80px; right: 80px; top: 1022px; display: grid; gap: 18px; }
+.fg .yol { display: flex; align-items: center; gap: 24px; padding: 0 30px; height: 92px; border-radius: 22px; font-size: 42px; font-weight: 800;
+  white-space: nowrap; }
+.fg .yol.bir { background: var(--yazi); color: var(--zemin); }
+.fg .yol.iki { border: 3px solid var(--vurgu); }
+.fg .yol small { margin-left: auto; font-size: 32px; font-weight: 600; color: var(--soluk); }
+.fg .yol svg { flex: none; }
+</style>
+</head>
+<body>
+<div class="fg">
+  <div class="isik" aria-hidden="true"></div>
+  <div class="kenar" style="top: 70px">
+    <div class="etiket" style="display: flex; align-items: center; gap: 14px; font-size: 28px"><span class="nokta" style="width: 14px; height: 14px"></span><span>FİKRİNİZ VAR MI?</span></div>
+    {{ ag_etiketi(100, 112, '10px 12px', 18, 36, 14) }}
+  </div>
+  <h1>{% for s in baslik %}{% if loop.last %}<em>{{ s }}</em>{% else %}{{ s }}<br>{% endif %}{% endfor %}</h1>
+  <div class="cumle">{{ cumle }}</div>
+  <div class="goril" aria-hidden="true">{% include "goril/istif.svg" %}</div>
+  <svg class="ampul" viewBox="0 0 64 64" fill="none" stroke="#FFD666" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M22 41c-5-4-8-9-8-15a18 18 0 0 1 36 0c0 6-3 11-8 15v5H22z" fill="rgba(255,214,102,.16)"/><path d="M24 52h16M27 58h10M27 28l5 5 5-5M32 33v13"/>
+    <path d="M32 1v-5M6 8l-4-3M58 8l4-3M3 27h-6M61 27h6" stroke-width="3"/>
+  </svg>
+  <div class="yollar">
+    <div class="yol bir"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg><span>Yorumlara yazın</span></div>
+    <div class="yol iki"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3.6 6 3.6 9.5S15 18.500 12 21.500C9 18.500 8.400 15.500 8.400 12S9 5.500 12 2.500z"/></svg><span>{{ site }}/fikir</span><small>link bio'da</small></div>
+  </div>
+  <div class="kenar" style="bottom: 46px">
+    <b style="font-size: 32px"><span style="position: relative"><span style="position: absolute; right: 100%; top: .3em; margin-right: .2em; font-size: .62em; line-height: 1">©</span>{{ hesap }}</span></b>
+  </div>
+</div>
+</body>
+</html>
