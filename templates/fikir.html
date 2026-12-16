@@ -2,7 +2,7 @@
 {#- Öneri Kutusu (#61; Rıdvan, 1 Aralık 2026 11:42 ve 16 Aralık 2026 13:38: "öneri bölümünü günlük gümüşe uygulamanın bir
     yolunu bulalım"). gunlukgumus.com/fikir/: yazılan fikir ortak uca gider (FIKIR_UCU, bot/sayfa.py), orada Dilek Kuyusu'na
     düşer. Ad, e-posta, telefon istenmez; IP kaydedilmez (Rıdvan, 8 Aralık 2026 21:13). Fikirler hiçbir yerde herkese
-    gösterilmez. Tarayıcıdaki rastgele numara ve takip kodları yalnız localStorage'da; okunamazsa sayfa yine çalışır.
+    gösterilmez. Tarayıcıda (localStorage) yalnız rastgele numara, yarım kalan yazı ve "fikir gönderdi" işareti durur; okunamazsa sayfa yine çalışır.
     Sunucu 3 sn'den hızlı gönderimi bot sayar: gönderim o süre dolana dek bekletilir. -#}
 {% extends "taban.html" %}
 {% block bas %}
@@ -72,7 +72,7 @@ button[disabled] { opacity: 0.55; cursor: default; }
 {% block betik %}
 <script>
 (function () {
-  var UC = {{ fikir_ucu | tojson }}, acildi = Date.now(), el = function (i) { return document.getElementById(i); };
+  var UC = {{ fikir_ucu | tojson }}, simdi = function () { return window.performance && performance.now ? performance.now() : Date.now(); }, acildi = simdi(), el = function (i) { return document.getElementById(i); };
   var metin = el('metin'), sonuc = el('sonuc'), dugme = el('gonder'), liste = el('liste'), bellek = {};
   function oku(a) { try { return localStorage.getItem(a) || bellek[a] || ''; } catch (e) { return bellek[a] || ''; } }
   function yaz(a, d) { bellek[a] = d; try { localStorage.setItem(a, d); } catch (e) {} }
@@ -85,7 +85,7 @@ button[disabled] { opacity: 0.55; cursor: default; }
     var z = d && setTimeout(function () { d.abort(); }, 15000), a = { referrerPolicy: 'no-referrer', credentials: 'omit' };
     if (d) a.signal = d.signal;
     if (govde) { a.method = 'POST'; a.headers = { 'Content-Type': 'application/json' }; a.body = JSON.stringify(govde); }
-    return fetch(UC + yol, a).then(function (y) { return y.json(); }).finally(function () { clearTimeout(z); });
+    return fetch(UC + yol, a).then(function (y) { clearTimeout(z); return y.json(); });
   }
   /* Yarım kalan yazı sayfa yenilense de durur */
   metin.value = oku('gg_taslak');
@@ -97,10 +97,10 @@ button[disabled] { opacity: 0.55; cursor: default; }
     var m = metin.value.trim();
     if (m.length < 10) { goster('uyari', 'Biraz daha ayrıntı yazar mısınız?'); metin.focus(); return; }
     var cihaz = oku('gg_cihaz'); if (!cihaz) { cihaz = rastgele(); yaz('gg_cihaz', cihaz); }
-    dugme.disabled = true; dugme.textContent = 'Gönderiliyor…'; sonuc.hidden = true;
+    dugme.disabled = true; metin.readOnly = true; dugme.textContent = 'Gönderiliyor…'; sonuc.hidden = true;
     setTimeout(function () {
       istek('/v1/fikir', { uygulama: 'gunluk-gumus', surum: 'site', platform: 'web', cihaz: cihaz, metin: m,
-                           web_sitesi: el('web').value, acildi_ms: Date.now() - acildi })
+                           web_sitesi: el('web').value, acildi_ms: Math.round(simdi() - acildi) })
         .then(function (y) {
           if (y.mesaj_anahtari === 'tesekkur') {
             yaz('gg_fikir', '1'); goster('iyi', '✓ ' + y.mesaj, 'Kodu saklarsanız fikrinizin durumuna başka bir cihazdan da bakabilirsiniz.');
@@ -109,27 +109,30 @@ button[disabled] { opacity: 0.55; cursor: default; }
           else goster('uyari', y.mesaj || 'Şu an fikir alamıyoruz, birazdan tekrar deneyin.');
         })
         .catch(function () { goster('uyari', 'Gönderilemedi. Yazınız burada duruyor, birazdan tekrar deneyin.'); })
-        .finally(function () { dugme.disabled = false; dugme.textContent = 'Gönder'; });
-    }, Math.max(0, 3200 - (Date.now() - acildi)));
+        .then(function () { dugme.disabled = false; metin.readOnly = false; dugme.textContent = 'Gönder'; });
+    }, Math.max(0, 3200 - (simdi() - acildi)));
   });
 
   function satir(f) {
     var li = document.createElement('li'), k = document.createElement('span'), b = document.createElement('b');
     k.className = 'mono'; k.textContent = f.kod; b.textContent = f.durum_adi; li.appendChild(k); li.appendChild(b);
-    var y = f.durum === 'yayinda' ? '🎉 Fikriniz gerçekleşti! ' + (f.ozet ? f.ozet + ' ' : '') + 'Katkınız için teşekkürler.' : (f.mesaj || '');
+    var y = f.durum === 'yayinda' ? '🎉 Fikriniz gerçekleşti! ' + (f.ozet ? f.ozet.replace(/[.\s]+$/, '') + '. ' : '') + 'Katkınız için teşekkürler.' : (f.mesaj || '');
     if (y) { var p = document.createElement('span'); p.textContent = y; li.appendChild(p); }
     return li;
   }
+  var kendi = [];   /* bu tarayıcıdan gönderilenler; kodla bakılan fikir bunların üstünde görünür */
   function bas(fikirler) { liste.textContent = ''; fikirler.forEach(function (f) { liste.appendChild(satir(f)); }); liste.hidden = !fikirler.length; }
   function durumlar() {   /* yalnız daha önce fikir göndermiş tarayıcıda istek atılır */
     if (!oku('gg_fikir')) return;
-    istek('/v1/durum?cihaz=' + encodeURIComponent(oku('gg_cihaz'))).then(function (y) { bas((y && y.fikirler) || []); }).catch(function () {});
+    istek('/v1/durum?cihaz=' + encodeURIComponent(oku('gg_cihaz'))).then(function (y) { kendi = (y && y.fikirler) || []; bas(kendi); }).catch(function () {});
   }
   el('k').addEventListener('submit', function (e) {
-    e.preventDefault(); var kod = el('kod').value.trim(), not = el('k-not'); if (!kod) return;
+    e.preventDefault(); var kod = el('kod').value.replace(/[^0-9a-z]/gi, ''), not = el('k-not'); if (!kod) return;
+    if (kod.length === 6) kod = kod.slice(0, 3) + '-' + kod.slice(3);
     not.textContent = 'Bakılıyor…';
     istek('/v1/durum?kod=' + encodeURIComponent(kod)).then(function (y) {
-      if (y.fikir) { bas([y.fikir]); not.textContent = ''; } else not.textContent = 'Bu kodla bir fikir bulamadık. Kodu kontrol edin.';
+      if (y.fikir) { bas([y.fikir].concat(kendi.filter(function (f) { return f.kod !== y.fikir.kod; }))); not.textContent = ''; }
+      else not.textContent = y.mesaj_anahtari === 'hata' ? 'Şu an bakılamadı, birazdan tekrar deneyin.' : 'Bu kodla bir fikir bulamadık. Kodu kontrol edin.';
     }).catch(function () { not.textContent = 'Şu an bakılamadı, birazdan tekrar deneyin.'; });
   });
   durumlar();

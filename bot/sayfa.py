@@ -13,7 +13,7 @@ fontlar, sitemap.xml, robots.txt ve Google Search Console doğrulama dosyasını
 çalıştırmada yeniden üretilir.
 
 Fiyatlar veri/gecmis.json kayıtlarından gelir (hafta içi her paylaşımın değeri), bugünün değeri gün içi
-kayıt daha yeniyse ondan (veri/gun_ici.json; 12:35 ve 16:35 güncellemeleri); MetalCharts isteği harcanmaz. Sayfa çerez ve dış istek kullanmaz (yazı tipleri de sitenin içinde).
+kayıt daha yeniyse ondan (veri/gun_ici.json; 12:35 ve 16:35 güncellemeleri); MetalCharts isteği harcanmaz. Sayfa çerez kullanmaz; dış istek yalnız "Bir fikrim var" sayfasından yazanda (#61) (yazı tipleri de sitenin içinde).
 Başarısız olursa yalnızca uyarı verir; paylaşım etkilenmez.
 """
 import argparse
@@ -423,7 +423,10 @@ def uret(cikti, gecmis, simdi=None, euro=None, pazar=None, kati=False, arsiv=Non
             print(f"::warning::Özet sayfası üretilemedi, sekme gizlendi: {type(e).__name__}: {e}")
             v["ozet_menu"] = False
     if env.globals["fikir_kutusu"] and (v["pazar_menu"], v["ozet_menu"]) != menuler:   # gizlenen sekme burada da kalmasın
-        fikir_yaz(v["pazar_menu"], v["ozet_menu"])
+        try:
+            fikir_yaz(v["pazar_menu"], v["ozet_menu"])
+        except Exception as e:   # ilk yazılan sayfa kalır; site hiçbir zaman bu yüzden durmaz
+            print(f"::warning::Öneri sayfası yenilenemedi, ilk hâli kalıyor: {type(e).__name__}: {e}")
     (cikti / "index.html").write_text(env.get_template("sayfa.html").render(**v, kok=""), encoding="utf-8")
     (cikti / "rehber").mkdir(exist_ok=True)
     (cikti / "rehber" / "index.html").write_text(env.get_template("rehber.html").render(**v, kok="../"),

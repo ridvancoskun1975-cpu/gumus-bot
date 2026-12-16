@@ -144,7 +144,7 @@ FIKIR = "💡 Bir fikrim var</a>"
 fikir = (cikti / "fikir" / "index.html").read_text(encoding="utf-8")
 kontrol("öneri sayfası: ortak uç, uygulama adı, tuzak alanı, 3 sn beklemesi",
         f'UC = "{sayfa.FIKIR_UCU}"' in fikir and "uygulama: 'gunluk-gumus'" in fikir and "platform: 'web'" in fikir
-        and "web_sitesi: el('web').value" in fikir and "3200 - (Date.now() - acildi)" in fikir)
+        and "web_sitesi: el('web').value" in fikir and "3200 - (simdi() - acildi)" in fikir)
 kontrol("öneri bağlantısı ana sayfada düğme, her sayfanın altında",
         ana.count(FIKIR) == 2 and all(s.count(FIKIR) == 1 for s in (hesap, rehber_s, bulunamadi, fikir)))
 kontrol("öneri sayfası: e-posta, ad ya da telefon alanı yok",
@@ -156,6 +156,37 @@ sayfa.FIKIR_KUTUSU = False
 sayfa.uret(_c4, gecmis, pazar=None, kati=True)
 sayfa.FIKIR_KUTUSU = True
 _a4 = (_c4 / "index.html").read_text(encoding="utf-8")
+# Öneri sayfasındaki hata siteyi durdurmaz (ikinci denetim, 16 Aralık 2026)
+import jinja2 as _j2  # noqa: E402
+_gt = _j2.Environment.get_template
+
+
+def _bozuk_uret(kac, **k):
+    """fikir.html'in kac'ıncı yazımından itibaren hata verir."""
+    say = [0]
+
+    def al(self, ad, *a, **kw):
+        if ad == "fikir.html":
+            say[0] += 1
+            if say[0] >= kac:
+                raise RuntimeError("deneme")
+        return _gt(self, ad, *a, **kw)
+    d = Path(tempfile.mkdtemp())
+    _j2.Environment.get_template = al
+    try:
+        sayfa.uret(d, gecmis, pazar=None, kati=True, **k)
+    finally:
+        _j2.Environment.get_template = _gt
+    return d, say[0]
+
+
+_d, _ = _bozuk_uret(1)
+kontrol("öneri sayfası üretilemezse site üretilir, bağlantı çıkmaz",
+        "fikrim var" not in (_d / "index.html").read_text(encoding="utf-8") and not (_d / "fikir").exists()
+        and "fikir/" not in (_d / "sitemap.xml").read_text(encoding="utf-8"))
+_d, _n2 = _bozuk_uret(2, pazar_kayitlar={"2026-10-11": {}})
+kontrol("öneri sayfasının ikinci yazımı hata verirse site ve ilk sayfa kalır",
+        _n2 == 2 and (_d / "fikir" / "index.html").exists() and FIKIR in (_d / "index.html").read_text(encoding="utf-8"))
 kontrol("FIKIR_KUTUSU kapalıyken sayfa, bağlantı ve yasal cümle yok",
         not (_c4 / "fikir").exists() and "fikrim var" not in _a4 and "gg_fikir" not in _a4
         and "fikir/" not in (_c4 / "sitemap.xml").read_text(encoding="utf-8"))

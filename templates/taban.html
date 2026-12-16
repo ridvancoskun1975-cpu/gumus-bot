@@ -1,6 +1,6 @@
 {#- © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE -#}
 {#- Bilgi sayfası ve rehber sayfasının ortak iskeleti (bot/sayfa.py üretir; Instagram biyografisindeki
-    bağlantı). Çerez yok; dış istek yalnız "Bir fikrim var"dan yazan tarayıcıda, fikrin durumu için (günde bir). kok: sitenin köküne göreli yol ("" ya da "../"). -#}
+    bağlantı). Çerez yok; dış istek yalnız "Bir fikrim var"dan yazan tarayıcıda, fikrin durumu için (günde bir; fikir sayfasında her açılışta). kok: sitenin köküne göreli yol ("" ya da "../"). -#}
 <!doctype html>
 <html lang="tr">
 <head>
@@ -276,7 +276,7 @@ footer .iletisim a { color: var(--yazi); }
       var f = ((y && y.fikirler) || []).filter(function (x) { return x.gerceklesti; })[0]; if (!f) return;
       var k = document.createElement('div'), p = document.createElement('p'), d = document.createElement('button');
       k.className = 'fikir-oldu'; k.setAttribute('role', 'status');
-      p.textContent = '🎉 Fikriniz gerçekleşti! ' + (f.ozet ? f.ozet + ' ' : '') + 'Katkınız için teşekkürler.';
+      p.textContent = '🎉 Fikriniz gerçekleşti! ' + (f.ozet ? f.ozet.replace(/[.\s]+$/, '') + '. ' : '') + 'Katkınız için teşekkürler.';
       d.type = 'button'; d.className = 'dugme ikincil'; d.textContent = 'Tamam';
       d.addEventListener('click', function () { k.remove(); });
       k.appendChild(p); k.appendChild(d);
