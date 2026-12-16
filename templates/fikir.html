@@ -85,7 +85,8 @@ button[disabled] { opacity: 0.55; cursor: default; }
     var z = d && setTimeout(function () { d.abort(); }, 15000), a = { referrerPolicy: 'no-referrer', credentials: 'omit' };
     if (d) a.signal = d.signal;
     if (govde) { a.method = 'POST'; a.headers = { 'Content-Type': 'application/json' }; a.body = JSON.stringify(govde); }
-    return fetch(UC + yol, a).then(function (y) { clearTimeout(z); return y.json(); });
+    return fetch(UC + yol, a).then(function (y) { return y.json(); })
+      .then(function (v) { clearTimeout(z); return v; }, function (h) { clearTimeout(z); throw h; });
   }
   /* Yarım kalan yazı sayfa yenilense de durur */
   metin.value = oku('gg_taslak');
