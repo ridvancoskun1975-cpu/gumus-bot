@@ -120,6 +120,30 @@ esit([yt.paylasim_saati(datetime(2026, 12, 21, *s)) for s in ((9, 50), (11, 35),
      [True, False, True, True, False], "paylaşım saatlerinde okunmaz")
 with contextlib.redirect_stdout(io.StringIO()):
     esit(yt.calistir(Ig(yorum_hatasi="HTTP 400, kod 10")), False, "izin yoksa iş kırmızı biter")
+
+
+def ana(**ortam):
+    import os
+    cagri, eski, eski_t = [], (yt.calistir, yt.paylasim_saati), dict(os.environ)
+    yt.calistir, yt.paylasim_saati = lambda ig, d: cagri.append(d) or ortam.get("sonuc", True), lambda s: ortam.get("saat", False)
+    for k in ("IG_TOKEN", "DENEME"):
+        os.environ.pop(k, None)
+        if ortam.get(k):
+            os.environ[k] = ortam[k]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return yt.main(), cagri
+    finally:
+        yt.calistir, yt.paylasim_saati = eski
+        os.environ.clear()
+        os.environ.update(eski_t)
+
+
+esit(ana(), (1, []), "anahtar yoksa çıkış 1")
+esit(ana(IG_TOKEN="x", DENEME="false"), (0, [False]), "zamanlı çalışma gönderir")
+esit(ana(IG_TOKEN="x", DENEME="true", saat=True), (0, [True]), "deneme paylaşım saatinde de okur")
+esit(ana(IG_TOKEN="x", saat=True), (0, []), "paylaşım saatinde okumadan biter")
+esit(ana(IG_TOKEN="x", sonuc=False), (1, [False]), "ulaşmadıysa çıkış 1")
 y_ = (Path(__file__).parent.parent / ".github" / "workflows" / "yorumlar.yml").read_text(encoding="utf-8")
 esit("python bot/yorum_topla.py" in y_ and "'35 8 * * 1,2'" in y_, True, "kendi iş akışı")
 esit("yorum_topla" in (Path(__file__).parent / "rapor.py").read_text(encoding="utf-8"), False, "kapalı rapora bağlı değil")

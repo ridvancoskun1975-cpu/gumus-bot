@@ -99,7 +99,7 @@ class Sahne:
 
 def paylas(s, simdi=SAAT, cikti=d):
     eskiler = (main._istek, main._url_hazir_mi, main.hesap_bilgisi, main._hazir_olmasini_bekle, sinir.say)
-    main._istek, main._url_hazir_mi = s.istek, lambda u: None
+    main._istek, main._url_hazir_mi = s.istek, lambda u, sure_sn: None
     main.hesap_bilgisi, main._hazir_olmasini_bekle, sinir.say = lambda: {"user_id": "1"}, lambda i: None, s.say
     try:
         with contextlib.redirect_stdout(io.StringIO()) as c:
@@ -130,7 +130,42 @@ s = Sahne(hatalar=[(main.ErisimEngeli("engel"), True)])
 esit((paylas(s), s.olay.count("yayımla"), len(s.olay)), (1, 0, 1), "hata dönse de çıkmışsa ikinci kez paylaşmaz, sayılır")
 s = Sahne(hatalar=[(RuntimeError("bozuk"), False)])
 esit((paylas(s), len(s.olay)), (0, 1), "başka hatada yeniden denemez")
+GIZLI = "IGAA" + "x" * 190
+s = Sahne(hatalar=[(RuntimeError(f"HTTPSConnectionPool: /me/media?access_token={GIZLI}"), False)])
+paylas(s)
+esit(("xxx" in s.gunluk, "paylaşılamadı" in s.gunluk), (False, True), "hata metni (anahtar) günlüğe düşmez")
+
+
+class Belirsiz(Sahne):   # yayın isteği zaman aşımına uğrar, ardından liste de okunamaz
+    def istek(self, yontem, yol, **p):
+        if yol.endswith("media_publish"):
+            self.okuma_hatasi = True
+            raise TimeoutError("x")
+        return super().istek(yontem, yol, **p)
+
+
+esit(paylas(Belirsiz()), 1, "yayın isteği gitti, sonuç belirsiz: sayılır")
 esit(paylas(Sahne(), cikti=tempfile.mkdtemp()), 0, "içerik yoksa 0")
+
+# komut satırı: özetin saatine az kaldıysa üretilmez; sayı dosyaya yazılır
+def komut(*arg, gun=None, zaman=True):
+    cagri = []
+    eskiler = (fp.hazirla, fp.yayinla, fp.metin_no, kitap_tanitim.zaman_var, sys.argv)
+    fp.hazirla, fp.yayinla = lambda c, g: cagri.append(g), lambda *a: 1
+    fp.metin_no, kitap_tanitim.zaman_var, sys.argv = lambda g: gun, lambda t: zaman, ["x", *arg]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            fp.main_()
+    finally:
+        fp.hazirla, fp.yayinla, fp.metin_no, kitap_tanitim.zaman_var, sys.argv = eskiler
+    return len(cagri)
+
+
+esit([komut("hazirla", "--cikti", "x", gun=0), komut("hazirla", "--cikti", "x", gun=0, zaman=False),
+      komut("hazirla", "--cikti", "x"), komut("hazirla", "--cikti", "x", "--tur", "reels", gun=0)], [1, 0, 0, 0], "üretim yalnız günü ve zamanı varsa")
+os.environ["FIKIR_GORUNEN_DOSYA"] = str(d / "n.txt")
+komut("yayinla", "--cikti", "x", "--url", "u", "--gorunen", "g")
+esit((d / "n.txt").read_text(), "1", "sayı eser dosyasına yazılır")
 
 # günlük sayım: eser her zaman eklenir
 calistirma = [{"id": 7}]

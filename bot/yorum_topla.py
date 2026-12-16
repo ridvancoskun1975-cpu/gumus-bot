@@ -79,7 +79,7 @@ def oku(ig, simdi=None, bitis=None):
     sonuc, okunan = [], 0
     for m in gonderiler[:EN_COK_GONDERI]:
         if bitis and time.monotonic() > bitis:
-            print("::warning::Yorum okuma süre sınırında durdu; kalanlar haftaya.")
+            print("::warning::Yorum okuma süre sınırında durdu; kalanlar sonraki çalışmada.")
             break
         cagri = CAGRI in (m.get("caption") or "")
         v, hata = ig.get(f"{m['id']}/comments", fields="id,text,timestamp,username", limit=50)
@@ -103,7 +103,7 @@ def oku(ig, simdi=None, bitis=None):
 
 
 def gonder(yorumlar, post=requests.post, bitis=None):
-    """Her yorumu Öneri Kutusu'na bırakır; ulaşılamazsa durur (haftaya yeniden denenir). → hepsi ulaştı mı"""
+    """Her yorumu Öneri Kutusu'na bırakır; ulaşılamazsa durur (sonraki çalışmada yeniden denenir). → hepsi ulaştı mı"""
     for k, metin in yorumlar:
         if bitis and time.monotonic() > bitis:
             return False
@@ -141,7 +141,7 @@ def calistir(ig, deneme=False):
         elif gonder(yorumlar, bitis=bitis):
             print("Yorumlar okundu; öneri sayılanlar Öneri Kutusu'nda.")
         else:
-            print("::warning::Yorumların bir kısmı Öneri Kutusu'na ulaşmadı; haftaya yeniden denenir.")
+            print("::warning::Yorumların bir kısmı Öneri Kutusu'na ulaşmadı; sonraki çalışmada yeniden denenir.")
             return False
         return True
     except Exception as e:

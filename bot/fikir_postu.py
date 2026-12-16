@@ -136,6 +136,7 @@ def yayinla(cikti, taban_url, gorunen_dosya, simdi=None):
         print(f"::warning::Öneri postu: içerik {meta['gun']} için, bugün {simdi.date()}; paylaşılmadı.")
         return 0
     s, d = program.HEDEF_SAATLERI[TUR]
+    atildi = False   # yayın isteği Instagram'a gitti: sonuç okunamazsa çıkmış sayılır (günlük sayı eksik kalmasın)
     if simdi.time() > SON_SAAT or simdi > simdi.replace(hour=s, minute=d, second=0, microsecond=0) + timedelta(minutes=GEC_DK):
         print(f"::warning::Öneri postu: haftalık özet geç bitti (saat {simdi:%H:%M}); bugün paylaşılmadı.")
         return 0
@@ -146,26 +147,30 @@ def yayinla(cikti, taban_url, gorunen_dosya, simdi=None):
     for deneme in range(2):
         var = _bugun_var_mi(simdi)   # her denemeden önce: Instagram hata dönüp yine de yayımlamış olabilir
         if var is None:
-            return 0
+            return 1 if atildi else 0
         if var:
             print("Öneri postu bugün Instagram'da var; yeniden paylaşılmadı.")
             return 1 if deneme else 0
         try:
-            main._url_hazir_mi(url)
+            main._url_hazir_mi(url, sure_sn=120)   # haftalık özet aynı yayından dosyasını az önce aldı
             kid = main.hesap_bilgisi()["user_id"]
             k = main._istek("POST", f"{kid}/media", image_url=url, caption=main.aciklama_telif(meta["aciklama"]))
             main._hazir_olmasini_bekle(k["id"])
+            atildi = True
             sonuc = main._istek("POST", f"{kid}/media_publish", creation_id=k["id"])
             print(f"Paylaşıldı: öneri postu (medya id {sonuc.get('id')})")
             return 1
-        except main.ErisimEngeli as e:
-            print(f"::warning::Öneri postu: Instagram geçici engel ({str(e)[:200]}).")
+        # Hata metni yazılmaz: bağlantı hatasının metninde erişim anahtarı geçebilir, günlük herkese açık
+        except main.ErisimEngeli:
+            print("::warning::Öneri postu: Instagram geçici engel verdi.")
             if deneme == 0:
                 time.sleep(YENIDEN_SN)
         except Exception as e:
-            print(f"::warning::Öneri postu paylaşılamadı ({type(e).__name__}: {str(e)[:200]}).")
-            return 1 if _bugun_var_mi(simdi) else 0
-    return 1 if _bugun_var_mi(simdi) else 0
+            print(f"::warning::Öneri postu paylaşılamadı ({type(e).__name__}).")
+            break
+    if not atildi:
+        return 0
+    return 0 if _bugun_var_mi(simdi) is False else 1
 
 
 def main_():
@@ -190,8 +195,14 @@ def main_():
                 print(g.isoformat(), " ".join(METINLER[metin_no(g)]["baslik"]), sep="\t")
             g += timedelta(days=1)
     elif a.komut == "hazirla":
-        if a.tur == TUR:
-            hazirla(a.cikti, a.gun or datetime.now(TR).date())
+        import kitap_tanitim
+        if a.gun:
+            hazirla(a.cikti, a.gun)
+        elif a.tur == TUR and metin_no(datetime.now(TR).date()) is not None:
+            if kitap_tanitim.zaman_var(TUR):   # özetin hedef saatine 10 dk'dan az kaldıysa özet görseli beklemesin
+                hazirla(a.cikti, datetime.now(TR).date())
+            else:
+                print("::warning::Öneri postu üretilmedi: haftalık özetin saatine az kaldı, özet gecikmesin.")
     else:
         n = yayinla(a.cikti, a.url, a.gorunen)
         if n and os.environ.get("FIKIR_GORUNEN_DOSYA"):
