@@ -1,0 +1,138 @@
+{#- © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE -#}
+{#- Öneri Kutusu (#61; Rıdvan, 1 Aralık 2026 11:42 ve 16 Aralık 2026 13:38: "öneri bölümünü günlük gümüşe uygulamanın bir
+    yolunu bulalım"). gunlukgumus.com/fikir/: yazılan fikir ortak uca gider (FIKIR_UCU, bot/sayfa.py), orada Dilek Kuyusu'na
+    düşer. Ad, e-posta, telefon istenmez; IP kaydedilmez (Rıdvan, 8 Aralık 2026 21:13). Fikirler hiçbir yerde herkese
+    gösterilmez. Tarayıcıdaki rastgele numara ve takip kodları yalnız localStorage'da; okunamazsa sayfa yine çalışır.
+    Sunucu 3 sn'den hızlı gönderimi bot sayar: gönderim o süre dolana dek bekletilir. -#}
+{% extends "taban.html" %}
+{% block bas %}
+<title>Bir fikrim var · {{ hesap }}</title>
+<meta name="description" content="Günlük Gümüş'te görmek istediğinizi yazın; her fikri tek tek okuyoruz.">
+<link rel="canonical" href="{{ url }}fikir/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="💡 Bir fikrim var · Günlük Gümüş">
+<meta property="og:description" content="Günlük Gümüş'te görmek istediğinizi yazın; her fikri tek tek okuyoruz.">
+<meta property="og:url" content="{{ url }}fikir/">
+<meta property="og:image" content="{{ url }}og.png?v={{ surum }}">
+{% endblock %}
+{% block stil %}
+.f-kutu { margin-top: 18px; }
+.f-kutu label { display: block; font-size: 15px; font-weight: 600; color: var(--soluk); }
+.f-kutu textarea, .f-kod input { width: 100%; margin-top: 8px; padding: 14px; border-radius: 10px; border: 1.5px solid var(--cizgi);
+  background: var(--zemin); color: var(--yazi); font: 500 18px/1.5 'Archivo', system-ui, sans-serif; }
+.f-kutu textarea { min-height: 168px; resize: vertical; display: block; }
+.f-kutu textarea:focus, .f-kod input:focus { outline: 2px solid var(--vurgu); outline-offset: 1px; }
+.f-sayac { text-align: right; font-size: 13px; color: var(--soluk); margin: 6px 0 0; }
+.f-kutu button, .f-kod button { border: 0; cursor: pointer; font-family: inherit; font-size: 18px; }
+.f-kutu button { width: 100%; min-height: 56px; margin-top: 12px; }
+button[disabled] { opacity: 0.55; cursor: default; }
+.f-tuzak { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.f-sonuc { margin: 14px 0 0; padding: 16px; border-radius: 12px; border: 2px solid; font-size: 22px; line-height: 1.35; font-weight: 700; }
+.f-sonuc.iyi { color: #7BE0A8; border-color: #2F6B4B; background: #16241D; }
+.f-sonuc.uyari { color: #FFD666; border-color: #6B5A24; background: #262114; }
+.f-sonuc small { display: block; margin-top: 6px; font-size: 15px; font-weight: 500; color: var(--yazi); }
+.f-kod { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+.f-kod input { margin: 0; min-height: 52px; text-transform: uppercase; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.f-kod input::placeholder { text-transform: none; font-family: 'Archivo', system-ui, sans-serif; }
+.f-liste { list-style: none; margin: 12px 0 0; padding: 0; }
+.f-liste li { padding: 12px 14px; margin: 8px 0; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px; }
+.f-liste .mono { color: var(--soluk); }
+.f-liste b { display: block; font-size: 18px; }
+[hidden] { display: none !important; }
+{% endblock %}
+{% block icerik %}
+{% from "tanitim.html" import kart with context %}
+  <section aria-labelledby="baslik">
+    <h1 id="baslik" style="font-size: 30px">💡 Bir fikrim var</h1>
+    <p style="margin: 12px 0 0; font-size: 18px">Günlük Gümüş'ü sizinle birlikte büyütüyoruz. Aklınızdaki fikri yazın; her fikri tek tek okuyoruz.</p>
+    <form class="hesap f-kutu" id="f" novalidate>
+      <label for="metin">Fikriniz</label>
+      <textarea id="metin" maxlength="1000" placeholder="Paylaşımlarda ya da sitede ne görmek istersiniz?" aria-describedby="f-not"></textarea>
+      <p class="f-sayac"><span id="sayac">0</span> / 1000</p>
+      <div class="f-tuzak" aria-hidden="true"><label>Web sitesi<input id="web" tabindex="-1" autocomplete="off"></label></div>
+      <button class="dugme" id="gonder" type="submit">Gönder</button>
+      <div id="sonuc" class="f-sonuc" role="status" aria-live="polite" hidden></div>
+      <p class="not" id="f-not">Ad, e-posta ya da telefon istemiyoruz; lütfen yazmayın. Yazdığınız metin, gönderme zamanı ve rastgele bir numara yurt dışındaki sunucumuzda saklanır; IP adresinizi kaydetmiyoruz. Yatırım sorularına yanıt veremiyoruz.</p>
+    </form>
+    <noscript><p class="not uyari">Fikir göndermek için tarayıcınızda JavaScript açık olmalı. Dilerseniz Instagram'dan mesaj yazabilirsiniz.</p></noscript>
+  </section>
+
+  <section aria-labelledby="h-durum">
+    <h2 id="h-durum">Fikrim ne oldu?</h2>
+    <ul class="f-liste" id="liste" hidden></ul>
+    <form id="k" class="f-kod" novalidate>
+      <input id="kod" aria-label="Takip kodu" placeholder="Takip kodu" autocomplete="off" autocapitalize="characters" maxlength="9">
+      <button class="dugme ikincil" type="submit">Bak</button>
+    </form>
+    <p class="not" id="k-not" role="status" aria-live="polite">Fikrinizi gönderince size bir takip kodu veririz.</p>
+  </section>
+  {{ kart() }}
+{% endblock %}
+{% block betik %}
+<script>
+(function () {
+  var UC = {{ fikir_ucu | tojson }}, acildi = Date.now(), el = function (i) { return document.getElementById(i); };
+  var metin = el('metin'), sonuc = el('sonuc'), dugme = el('gonder'), liste = el('liste'), bellek = {};
+  function oku(a) { try { return localStorage.getItem(a) || bellek[a] || ''; } catch (e) { return bellek[a] || ''; } }
+  function yaz(a, d) { bellek[a] = d; try { localStorage.setItem(a, d); } catch (e) {} }
+  function rastgele() { var b = new Uint8Array(16); crypto.getRandomValues(b);
+    return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function goster(tur, yazi, ek) { sonuc.className = 'f-sonuc ' + tur; sonuc.textContent = yazi; sonuc.hidden = false;
+    if (ek) { var s = document.createElement('small'); s.textContent = ek; sonuc.appendChild(s); } }
+  function istek(yol, govde) {
+    var d = typeof AbortController === 'function' ? new AbortController() : null;
+    var z = d && setTimeout(function () { d.abort(); }, 15000), a = { referrerPolicy: 'no-referrer', credentials: 'omit' };
+    if (d) a.signal = d.signal;
+    if (govde) { a.method = 'POST'; a.headers = { 'Content-Type': 'application/json' }; a.body = JSON.stringify(govde); }
+    return fetch(UC + yol, a).then(function (y) { return y.json(); }).finally(function () { clearTimeout(z); });
+  }
+  /* Yarım kalan yazı sayfa yenilense de durur */
+  metin.value = oku('gg_taslak');
+  function say() { el('sayac').textContent = metin.value.length; }
+  metin.addEventListener('input', function () { say(); yaz('gg_taslak', metin.value); }); say();
+
+  el('f').addEventListener('submit', function (e) {
+    e.preventDefault(); if (dugme.disabled) return;
+    var m = metin.value.trim();
+    if (m.length < 10) { goster('uyari', 'Biraz daha ayrıntı yazar mısınız?'); metin.focus(); return; }
+    var cihaz = oku('gg_cihaz'); if (!cihaz) { cihaz = rastgele(); yaz('gg_cihaz', cihaz); }
+    dugme.disabled = true; dugme.textContent = 'Gönderiliyor…'; sonuc.hidden = true;
+    setTimeout(function () {
+      istek('/v1/fikir', { uygulama: 'gunluk-gumus', surum: 'site', platform: 'web', cihaz: cihaz, metin: m,
+                           web_sitesi: el('web').value, acildi_ms: Date.now() - acildi })
+        .then(function (y) {
+          if (y.mesaj_anahtari === 'tesekkur') {
+            yaz('gg_fikir', '1'); goster('iyi', '✓ ' + y.mesaj, 'Kodu saklarsanız fikrinizin durumuna başka bir cihazdan da bakabilirsiniz.');
+            metin.value = ''; yaz('gg_taslak', ''); say(); durumlar();
+          } else if (y.mesaj_anahtari === 'kisa') goster('uyari', 'Biraz daha ayrıntı yazar mısınız?');
+          else goster('uyari', y.mesaj || 'Şu an fikir alamıyoruz, birazdan tekrar deneyin.');
+        })
+        .catch(function () { goster('uyari', 'Gönderilemedi. Yazınız burada duruyor, birazdan tekrar deneyin.'); })
+        .finally(function () { dugme.disabled = false; dugme.textContent = 'Gönder'; });
+    }, Math.max(0, 3200 - (Date.now() - acildi)));
+  });
+
+  function satir(f) {
+    var li = document.createElement('li'), k = document.createElement('span'), b = document.createElement('b');
+    k.className = 'mono'; k.textContent = f.kod; b.textContent = f.durum_adi; li.appendChild(k); li.appendChild(b);
+    var y = f.durum === 'yayinda' ? '🎉 Fikriniz gerçekleşti! ' + (f.ozet ? f.ozet + ' ' : '') + 'Katkınız için teşekkürler.' : (f.mesaj || '');
+    if (y) { var p = document.createElement('span'); p.textContent = y; li.appendChild(p); }
+    return li;
+  }
+  function bas(fikirler) { liste.textContent = ''; fikirler.forEach(function (f) { liste.appendChild(satir(f)); }); liste.hidden = !fikirler.length; }
+  function durumlar() {   /* yalnız daha önce fikir göndermiş tarayıcıda istek atılır */
+    if (!oku('gg_fikir')) return;
+    istek('/v1/durum?cihaz=' + encodeURIComponent(oku('gg_cihaz'))).then(function (y) { bas((y && y.fikirler) || []); }).catch(function () {});
+  }
+  el('k').addEventListener('submit', function (e) {
+    e.preventDefault(); var kod = el('kod').value.trim(), not = el('k-not'); if (!kod) return;
+    not.textContent = 'Bakılıyor…';
+    istek('/v1/durum?kod=' + encodeURIComponent(kod)).then(function (y) {
+      if (y.fikir) { bas([y.fikir]); not.textContent = ''; } else not.textContent = 'Bu kodla bir fikir bulamadık. Kodu kontrol edin.';
+    }).catch(function () { not.textContent = 'Şu an bakılamadı, birazdan tekrar deneyin.'; });
+  });
+  durumlar();
+})();
+</script>
+{% endblock %}

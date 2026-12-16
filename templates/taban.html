@@ -1,6 +1,6 @@
 {#- © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE -#}
 {#- Bilgi sayfası ve rehber sayfasının ortak iskeleti (bot/sayfa.py üretir; Instagram biyografisindeki
-    bağlantı). Dış istek yok, çerez yok. kok: sitenin köküne göreli yol ("" ya da "../"). -#}
+    bağlantı). Çerez yok; dış istek yalnız "Bir fikrim var"dan yazan tarayıcıda, fikrin durumu için (günde bir). kok: sitenin köküne göreli yol ("" ya da "../"). -#}
 <!doctype html>
 <html lang="tr">
 <head>
@@ -186,6 +186,9 @@ footer .iletisim a { color: var(--yazi); }
 .davet-ust { display: flow-root; }
 .site-goril svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .davet-goril { float: right; width: 84px; height: 92px; margin: -6px -4px 4px 10px; }
+.fikir-oldu { margin: 18px 0 0; padding: 16px; border: 2px solid #2F6B4B; border-radius: 12px; background: #16241D; }
+.fikir-oldu p { margin: 0 0 12px; color: #7BE0A8; font-size: 22px; line-height: 1.35; font-weight: 700; }
+.fikir-oldu .dugme { font-family: inherit; font-size: 17px; cursor: pointer; }
 {% block stil %}{% endblock %}
 </style>
 </head>
@@ -224,6 +227,7 @@ footer .iletisim a { color: var(--yazi); }
       <li><a href="{{ kok }}gecmis/">Geçmiş fiyatlar</a></li>
       <li><a href="{{ kok }}rehber/">Gümüş rehberi</a></li>
       <li><a href="{{ instagram }}">Instagram</a></li>
+      {% if fikir_kutusu %}<li><a href="{{ kok }}fikir/">💡 Bir fikrim var</a></li>{% endif %}
     </ul></nav>
     {% if kunye %}
     <section class="iletisim" id="iletisim" aria-labelledby="h-iletisim">
@@ -245,17 +249,43 @@ footer .iletisim a { color: var(--yazi); }
    kaymaz). Sağda sekme kaldıkça kenar solar. */
 (function () {
   var ul = document.querySelector('.menu ul'); if (!ul) return;
-  var adres = location.href.split('#')[0].split('?')[0], en = null, uz = -1;
+  var adres = location.href.split('#')[0].split('?')[0], en = null, uz = -1, kok = ul.querySelector('a').href;
   ul.querySelectorAll('a').forEach(function (a) {
     var h = a.href;
-    if ((adres === h || adres.indexOf(h) === 0 || adres === h + 'index.html') && h.length > uz) { en = a; uz = h.length; }
+    if ((adres === h || (h !== kok && adres.indexOf(h) === 0) || adres === h + 'index.html') && h.length > uz) { en = a; uz = h.length; }
   });
   if (en) { en.setAttribute('aria-current', 'page');
     document.querySelectorAll('.alt-menu a').forEach(function (a) { if (a.href === en.href) a.setAttribute('aria-current', 'page'); });
     var sag = en.offsetLeft + en.offsetWidth - ul.clientWidth + 28; if (sag > 0) ul.scrollLeft = sag; }
+  /* Üstte sekmesi olmayan sayfa yalnız alttaki menüde koyu */
+  if (!en) document.querySelectorAll('.alt-menu a').forEach(function (a) { if (a.href === adres) a.setAttribute('aria-current', 'page'); });
   function kenar() { ul.classList.toggle('tasma', ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 4); }
   kenar(); ul.addEventListener('scroll', kenar, { passive: true }); window.addEventListener('resize', kenar);
 })();
 </script>
+{% if fikir_kutusu %}<script>
+/* "🎉 Fikriniz gerçekleşti" (#61): yalnız bu tarayıcıdan fikir gönderildiyse, günde en çok bir kez sorulur; gerçekleşen
+   fikir bir kez, sayfanın üstünde gösterilir. Her hata sessiz: site eskisi gibi çalışır. */
+(function () {
+  try {
+    var L = localStorage, cihaz = L.getItem('gg_cihaz'), gun = new Date().toISOString().slice(0, 10), UC = {{ fikir_ucu | tojson }};
+    if (L.getItem('gg_fikir') !== '1' || !cihaz || L.getItem('gg_bakis') === gun) return;
+    L.setItem('gg_bakis', gun);
+    var a = { referrerPolicy: 'no-referrer', credentials: 'omit' };
+    fetch(UC + '/v1/durum?cihaz=' + encodeURIComponent(cihaz), a).then(function (y) { return y.json(); }).then(function (y) {
+      var f = ((y && y.fikirler) || []).filter(function (x) { return x.gerceklesti; })[0]; if (!f) return;
+      var k = document.createElement('div'), p = document.createElement('p'), d = document.createElement('button');
+      k.className = 'fikir-oldu'; k.setAttribute('role', 'status');
+      p.textContent = '🎉 Fikriniz gerçekleşti! ' + (f.ozet ? f.ozet + ' ' : '') + 'Katkınız için teşekkürler.';
+      d.type = 'button'; d.className = 'dugme ikincil'; d.textContent = 'Tamam';
+      d.addEventListener('click', function () { k.remove(); });
+      k.appendChild(p); k.appendChild(d);
+      var m = document.querySelector('main'); m.insertBefore(k, m.firstChild);
+      a.method = 'POST'; a.headers = { 'Content-Type': 'application/json' }; a.body = JSON.stringify({ cihaz: cihaz, kod: f.kod });
+      fetch(UC + '/v1/bildirildi', a).catch(function () {});
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>{% endif %}
 </body>
 </html>

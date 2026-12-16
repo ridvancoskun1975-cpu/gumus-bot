@@ -139,4 +139,25 @@ kontrol("tanıtım kartı: gün içinde güncellenen fiyat",
 kontrol("Google açıklaması: gün içinde güncellenen fiyat",
         _re.search(r'<meta name="description" content="Gram gümüş fiyatı [^"]*\. Gün içinde güncellenen fiyat\. Gram', _ana) is not None)
 
+# Öneri Kutusu (#61; Rıdvan, 16 Aralık 2026 14:53 "uygun depoya yaz. ve yayına al")
+FIKIR = "💡 Bir fikrim var</a>"
+fikir = (cikti / "fikir" / "index.html").read_text(encoding="utf-8")
+kontrol("öneri sayfası: ortak uç, uygulama adı, tuzak alanı, 3 sn beklemesi",
+        f'UC = "{sayfa.FIKIR_UCU}"' in fikir and "uygulama: 'gunluk-gumus'" in fikir and "platform: 'web'" in fikir
+        and "web_sitesi: el('web').value" in fikir and "3200 - (Date.now() - acildi)" in fikir)
+kontrol("öneri bağlantısı ana sayfada düğme, her sayfanın altında",
+        ana.count(FIKIR) == 2 and all(s.count(FIKIR) == 1 for s in (hesap, rehber_s, bulunamadi, fikir)))
+kontrol("öneri sayfası: e-posta, ad ya da telefon alanı yok",
+        not _re.search(r'type="(email|tel)"|autocomplete="(email|name|tel)"', fikir) and "IP adresinizi kaydetmiyoruz" in fikir
+        and "IP adresinizi kaydetmiyoruz" in ana)
+kontrol("öneri sayfası site haritasında", f"<loc>{url}fikir/</loc>" in (cikti / "sitemap.xml").read_text(encoding="utf-8"))
+_c4 = Path(tempfile.mkdtemp())
+sayfa.FIKIR_KUTUSU = False
+sayfa.uret(_c4, gecmis, pazar=None, kati=True)
+sayfa.FIKIR_KUTUSU = True
+_a4 = (_c4 / "index.html").read_text(encoding="utf-8")
+kontrol("FIKIR_KUTUSU kapalıyken sayfa, bağlantı ve yasal cümle yok",
+        not (_c4 / "fikir").exists() and "fikrim var" not in _a4 and "gg_fikir" not in _a4
+        and "fikir/" not in (_c4 / "sitemap.xml").read_text(encoding="utf-8"))
+
 print(f"\ntest_sayfa: {gecen} sınama geçti")

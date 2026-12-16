@@ -45,6 +45,10 @@ GOOGLE_DOGRULAMA = "googleade97aa5989bb9eb.html"
 # Sitede istifçi goril: tanıtım kartında ve 404 sayfasında, fiyattan bağımsız tek hâl
 # (Rıdvan, 19 Ekim 2026 "2 ama istifçi goril"). False yapılırsa site eskisi gibi gorilsiz üretilir.
 SITE_GORIL = True
+# Öneri Kutusu (#61): "💡 Bir fikrim var" sayfası ve bağlantıları. Ortak uç bütün uygulamalarla aynı (depo oneri-kutusu).
+# Kapatma: False (sayfa ve bağlantılar kalkar, sitenin gerisi aynı).
+FIKIR_KUTUSU = True
+FIKIR_UCU = "https://fikir.kiaraworks.com"
 
 # Künye (5651 sayılı Kanun md. 3, Yönetmelik md. 5: içerik sağlayıcının tanıtıcı bilgileri ana sayfadan ulaşılan
 # "İletişim" başlığı altında; yasal inceleme 25 Ekim 2026, 6. madde). Rıdvan, 26 Ekim 2026: "şimdiden ekleyelim",
@@ -379,6 +383,22 @@ def uret(cikti, gecmis, simdi=None, euro=None, pazar=None, kati=False, arsiv=Non
     # Telif satırı (Rıdvan, 5 Kasım 2026 "Üçü de uygun"): her sayfanın altında; yıl kendiliğinden ilerler
     import telif
     env.globals["telif_yili"] = telif.yil_metni(simdi)
+    # Öneri Kutusu sayfası (fikir/; #61). Öbür sayfalardan önce üretilir: hata verirse alttaki ve ana sayfadaki
+    # "💡 Bir fikrim var" bağlantıları da çıkmaz, site yine yayınlanır.
+    env.globals.update(fikir_kutusu=FIKIR_KUTUSU, fikir_ucu=FIKIR_UCU)
+
+    def fikir_yaz(pazar_menu, ozet_menu):
+        html = env.get_template("fikir.html").render(**{**v, "pazar_menu": pazar_menu, "ozet_menu": ozet_menu}, kok="../")
+        (cikti / "fikir").mkdir(exist_ok=True)
+        (cikti / "fikir" / "index.html").write_text(html, encoding="utf-8")
+
+    menuler = (bool(pazar_kayitlar), bool(ozet_kayitlar))
+    if FIKIR_KUTUSU:
+        try:
+            fikir_yaz(*menuler)
+        except Exception as e:
+            print(f"::warning::Öneri sayfası üretilemedi, bağlantıları gizlendi: {type(e).__name__}: {e}")
+            env.globals["fikir_kutusu"] = False
     # Ayrıntılı pazar analizi (pazar/ ve pazar/YYYY-AA-GG/). Hata verirse düğme eskisi gibi Instagram'a döner,
     # site yine yayınlanır (paylaşım ve fiyat sayfası bu yüzden hiçbir zaman durmaz).
     pazar_harita = []
@@ -402,6 +422,8 @@ def uret(cikti, gecmis, simdi=None, euro=None, pazar=None, kati=False, arsiv=Non
         except Exception as e:
             print(f"::warning::Özet sayfası üretilemedi, sekme gizlendi: {type(e).__name__}: {e}")
             v["ozet_menu"] = False
+    if env.globals["fikir_kutusu"] and (v["pazar_menu"], v["ozet_menu"]) != menuler:   # gizlenen sekme burada da kalmasın
+        fikir_yaz(v["pazar_menu"], v["ozet_menu"])
     (cikti / "index.html").write_text(env.get_template("sayfa.html").render(**v, kok=""), encoding="utf-8")
     (cikti / "rehber").mkdir(exist_ok=True)
     (cikti / "rehber" / "index.html").write_text(env.get_template("rehber.html").render(**v, kok="../"),
@@ -426,6 +448,8 @@ def uret(cikti, gecmis, simdi=None, euro=None, pazar=None, kati=False, arsiv=Non
 
     gun = (simdi or datetime.now(bot.TR_SAAT)).date().isoformat()
     satirlar = [(v["url"], gun, "daily"), (v["url"] + "rehber/", gun, "weekly")]
+    if env.globals["fikir_kutusu"]:
+        satirlar.append((v["url"] + "fikir/", "2026-12-16", "monthly"))
     if v["rehber_pdf"] and v["rehber_pdf"]["durum"] == "hazir":   # "gümüş rehberi pdf" aramaları da bulsun
         satirlar.append((v["url"] + rehber_pdf.SITE_ADRES, gun, "monthly"))
     satirlar += [(adres, son, "daily" if "/hesap/" in adres or adres.endswith("/gecmis/") else "weekly")
