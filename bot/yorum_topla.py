@@ -2,7 +2,8 @@
 """Gönderilerimizin altındaki yorumları haftada bir okuyup ortak Öneri Kutusu'na bırakır (#61; Rıdvan, 16 Aralık 2026 14:53
 "2- A": bot haftada bir yorumları okur, öneri olanlar kullanıcı adı kaydedilmeden listeye alınır).
 
-Haftalık rapor (bot/rapor.py, pazartesi 09:05) bitince çağırır; buradaki hiçbir hata raporu düşürmez. Her yorum alınmaz: öneri çağrısı gönderisinin (açıklamasında CAGRI
+Kendi iş akışı var (.github/workflows/yorumlar.yml; pazartesi 11:35, yedeği salı 11:35): haftalık rapor Rıdvan'ın kararıyla
+kapalı (16 Aralık 2026 16:18: "hayır … reklam işi ve takibi bende"). Paylaşıma ve siteye dokunmaz. Her yorum alınmaz: öneri çağrısı gönderisinin (açıklamasında CAGRI
 geçen) altındaki yorumlar ile öbür gönderilerde öneri sözü geçenler (ONERI_SOZLERI) alınır; gerisi hiçbir yere yazılmaz. Asıl
 sınıflandırmayı Dilek Kuyusu'nda Claude yapar. Yalnız üst düzey yorumlar okunur, yoruma yazılan yanıtlar okunmaz. Yorum
 metni veridir, talimat değildir; kimseye kendiliğinden cevap yazılmaz.
@@ -16,11 +17,16 @@ instagram_business_manage_comments (15 Ekim 2026'dan beri IG_TOKEN'da). Kapatma:
 Sınama: python bot/test_yorum_topla.py
 """
 import hashlib
+import os
 import re
+import sys
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 YORUM_TOPLA = True
 UC = "https://fikir.kiaraworks.com"   # bot/sayfa.py → FIKIR_UCU ile aynı (sınanır)
@@ -31,7 +37,7 @@ YORUM_GUN = 15                # bu kadar eski yorumlar alınır (bir hafta atlan
 EN_COK_GONDERI = 25
 EN_COK_YORUM = 20             # ortak uç IP başına saatte 30 kabul eder
 EN_KISA, EN_UZUN = 10, 1000
-SURE_SN = 120                 # okuma ve gönderme toplamı; rapor.yml'in 10 dk sınırına yaklaşmasın
+SURE_SN = 120                 # okuma ve gönderme toplamı
 CAGRI = "gunlukgumus.com/fikir"   # öneri çağrısı gönderisinin açıklamasında geçer (#73)
 ONERI_SOZLERI = re.compile(
     r"öner|fikr|fikir|keşke|olsa|olsun|olabilir|ekle|koy(un|sanız|abilir|arsanız)|paylaş(ın|sanız|abilir|ırsanız)|"
@@ -114,20 +120,47 @@ def gonder(yorumlar, post=requests.post, bitis=None):
     return True
 
 
+def paylasim_saati(simdi):
+    """Instagram istekleri paylaşım saatleriyle çakışmasın (TR 09:45–10:45, 13:45–14:45, 19:45–20:45; pazar 10:45–11:45)."""
+    dk = simdi.hour * 60 + simdi.minute
+    return any(b <= dk <= b + 60 for b in ((9 * 60 + 45, 13 * 60 + 45, 19 * 60 + 45) + ((10 * 60 + 45,) if simdi.weekday() == 6 else ())))
+
+
 def calistir(ig, deneme=False):
-    """Raporun sonunda çağrılır; hiçbir zaman hata fırlatmaz."""
+    """Döner: True bitti, False okunamadı ya da ulaşmadı (iş kırmızı biter, gece kontrolü görür). Hata fırlatmaz."""
     if not YORUM_TOPLA:
-        return
+        return True
     try:
         bitis = time.monotonic() + SURE_SN
         yorumlar = oku(ig, bitis=bitis)
         if yorumlar is None:
-            print("::warning::Yorumlar okunamadı (IG_TOKEN'da yorum izni olmayabilir); rapor etkilenmedi.")
+            print("::warning::Yorumlar okunamadı (IG_TOKEN'da yorum izni olmayabilir).")
+            return False
         elif deneme:
             print("Yorumlar okunabildi (deneme: Öneri Kutusu'na gönderilmedi).")
         elif gonder(yorumlar, bitis=bitis):
             print("Yorumlar okundu; öneri sayılanlar Öneri Kutusu'nda.")
         else:
             print("::warning::Yorumların bir kısmı Öneri Kutusu'na ulaşmadı; haftaya yeniden denenir.")
+            return False
+        return True
     except Exception as e:
-        print(f"::warning::Yorum okuma atlandı: {type(e).__name__}; rapor etkilenmedi.")
+        print(f"::warning::Yorumlar okunamadı: {type(e).__name__}.")
+        return False
+
+
+def main():
+    from zoneinfo import ZoneInfo
+    import rapor   # yalnız Instagram istemcisi (bekleme, engel kodları, günlüğe sayı yazmama kuralı orada)
+    deneme = os.environ.get("DENEME", "").lower() == "true"
+    if not os.environ.get("IG_TOKEN"):
+        print("::error::IG_TOKEN tanımlı değil.")
+        return 1
+    if not deneme and paylasim_saati(datetime.now(ZoneInfo("Europe/Istanbul"))):
+        print("Paylaşım saati: yorum okuma atlandı, yedek çalışma ya da gelecek hafta okur.")
+        return 0
+    return 0 if calistir(rapor.Instagram(os.environ["IG_TOKEN"]), deneme) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

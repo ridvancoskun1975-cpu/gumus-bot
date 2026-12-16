@@ -1,0 +1,32 @@
+# © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE
+# Yorumlardaki önerileri haftada bir Öneri Kutusu'na taşır (bot/yorum_topla.py; #61, Rıdvan 16 Aralık 2026 14:53 "2- A").
+# Paylaşım yapmaz; günlüğe yorum metni, ad ya da sayı yazmaz. Salı çalışması yedektir: aynı yorum ikinci kayıt açmaz.
+name: Yorumlardan öneri toplama
+on:
+  workflow_dispatch:
+    inputs:
+      deneme:
+        description: "Deneme (yalnız okunabildiğini söyler, göndermez)"
+        type: boolean
+        default: true
+  schedule:
+    - cron: '35 8 * * 1,2'   # Pazartesi 11:35 TR, yedek salı 11:35 TR
+permissions:
+  contents: read
+concurrency:
+  group: gumus-yorumlar
+jobs:
+  yorumlar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests
+      - name: Yorumları oku
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          DENEME: ${{ inputs.deneme || false }}
+        run: python bot/yorum_topla.py

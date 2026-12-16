@@ -103,6 +103,8 @@ FIYAT_HIKAYESI_MUAF = True
 # günleri; başka gün kitap içeriği olursa sayılır.
 KITAP_TANITIM_MUAF = True
 KITAP_ESER_ONEKI = "kitap-gorunen-"
+# Ayda iki öneri postu (bot/fikir_postu.py, #73): muafiyeti yok, her zaman o çalıştırmanın sayısına eklenir.
+FIKIR_ESER_ONEKI = "fikir-gorunen-"
 # Bir çalıştırmanın takipçiye gösterdiği içerik sayısı (gerçek sayı eserde yoksa ve bu çalıştırma için):
 # reels sabah Reels'i + sabah hikâyesi (SABAH_HIKAYE, #56; önce hikâyesiz 1); post akşam özeti + hikâyesi;
 # hafta / ay özet + hikâyesi; yorum kaydırmalı +
@@ -265,11 +267,12 @@ def _eserden(adlar):
     return gorunen, tur
 
 
-def _kitap_eserden(adlar):
-    """Kitap tanıtımının (bot/kitap_tanitim.py) bu çalıştırmada takipçiye gösterdiği içerik sayısı (eser yoksa 0)."""
+def _ek_eserden(adlar, onek=KITAP_ESER_ONEKI):
+    """Kitap tanıtımının (bot/kitap_tanitim.py) ya da öneri postunun (FIKIR_ESER_ONEKI) bu çalıştırmada takipçiye
+    gösterdiği içerik sayısı (eser yoksa 0)."""
     n = 0
     for a in adlar:
-        if a.startswith(KITAP_ESER_ONEKI):
+        if a.startswith(onek):
             try:
                 n += int(a.rsplit("-", 1)[1])
             except ValueError:
@@ -304,7 +307,8 @@ def paylasim_sayisi(calistirmalar, isler, simdi, bu_calistirma, eserler=None):
         if c["id"] == bu_calistirma:
             continue
         gercek, tur = _eserden(eserler.get(c["id"], []))
-        kitap = _kitap_eserden(eserler.get(c["id"], []))
+        kitap = _ek_eserden(eserler.get(c["id"], []))
+        fikir = _ek_eserden(eserler.get(c["id"], []), FIKIR_ESER_ONEKI)
         for i in isler.get(c["id"], []):
             if i.get("name") != YAYIN_ISI:
                 continue
@@ -316,7 +320,7 @@ def paylasim_sayisi(calistirmalar, isler, simdi, bu_calistirma, eserler=None):
                 if not zaman or zaman.astimezone(TR).date() != bugun:
                     continue
                 # Kitap tanıtımı (KITAP_TANITIM_MUAF): o günlerde sayılmaz, başka gün olursa çalıştırmanın sayısına eklenir
-                ek = 0 if not kitap or kitap_muaf(zaman.astimezone(TR).date()) else kitap
+                ek = fikir + (0 if not kitap or kitap_muaf(zaman.astimezone(TR).date()) else kitap)
                 if i.get("conclusion") == "success":
                     # gerçek sayı 0 olabilir (ikinci kilit paylaşmadan bitirdi: tür zaten paylaşılmış, gün artmaz)
                     sayilan.append((c["id"], zaman, "paylaşıldı", tur,

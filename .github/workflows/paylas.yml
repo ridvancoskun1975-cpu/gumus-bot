@@ -231,6 +231,7 @@ jobs:
       tur: ${{ needs.kontrol.outputs.tur }}
       hikaye: ${{ needs.kontrol.outputs.hikaye }}
       kitap: ${{ steps.kitap_koy.outputs.var }}   # true: sitede kitap tanıtımı var (bot/kitap_tanitim.py)
+      fikir: ${{ steps.fikir_koy.outputs.var }}   # true: sitede öneri postu var (bot/fikir_postu.py)
     steps:
       - uses: actions/checkout@v5
 
@@ -351,6 +352,14 @@ jobs:
               || { rm -f "kitap-ses/$yerel"; echo "::warning::Kitap tanıtımı: $yol indirilemedi (video yalnız müzikle)."; }
           done <<< "$liste"
           python bot/kitap_tanitim.py hazirla --cikti kitap --ses-klasor kitap-ses --tur "$TUR" --zaman-denetle
+
+      # Ayda iki öneri postu (bot/fikir_postu.py; #73, Rıdvan 16 Aralık 2026 16:18 "uygun"): yalnız günü olan cumartesi görsel
+      # üretir, başka gün hemen biter. Bu ve aşağıdaki "Öneri postu · …" adımlarının hatası haftalık özeti etkilemez.
+      - name: Öneri postu · üret
+        if: needs.kontrol.outputs.tur == 'hafta' && (github.event_name == 'schedule' || inputs.deneme == false)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python bot/fikir_postu.py hazirla --cikti fikir-postu --tur hafta
 
       # Hedef saat (Rıdvan, 28 Ekim 2026): GitHub zamanlı işi 20–50 dk geç başlattığı için cron hedeften ~45 dk
       # öncedir; kurulum bitince burada hedef saate kadar beklenir (bot/program.py → HEDEF_SAATLERI: sabah 09:55,
@@ -612,6 +621,15 @@ jobs:
           cp kitap/* site/
           echo "var=true" >> "$GITHUB_OUTPUT"
 
+      - name: Öneri postu · siteye koy
+        id: fikir_koy
+        if: steps.uret.outputs.devam == 'true' && hashFiles('fikir-postu/fikir-postu.json') != ''
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          cp fikir-postu/* site/
+          echo "var=true" >> "$GITHUB_OUTPUT"
+
       - name: Önizleme olarak sakla
         if: steps.uret.outputs.devam == 'true'
         uses: actions/upload-artifact@v6
@@ -757,6 +775,35 @@ jobs:
         with:
           name: kitap-gorunen-${{ github.run_attempt }}-${{ steps.kitap_n.outputs.n }}
           path: ${{ runner.temp }}/kitap-gorunen.txt
+          retention-days: 3
+
+      # Öneri postu (bot/fikir_postu.py): haftalık özet GİTTİKTEN sonra tek akış gönderisi; günlük sınıra sayılır
+      # ("fikir-gorunen-…" eseri), yer yoksa ya da sayı okunamazsa gitmez.
+      - name: Öneri postu · paylaş
+        if: needs.uret.outputs.fikir == 'true' && (steps.paylas.outcome == 'success' || steps.paylas2.outcome == 'success')
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          FIKIR_GORUNEN_DOSYA: ${{ runner.temp }}/fikir-gorunen.txt
+        run: python bot/fikir_postu.py yayinla --cikti site --url "${{ steps.yayin.outputs.page_url }}" --gorunen "$RUNNER_TEMP/gorunen.txt"
+
+      - name: Öneri postu · içerik sayısı
+        id: fikir_n
+        if: always() && needs.uret.outputs.fikir == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: echo "n=$(tr -dc '0-9' < "$RUNNER_TEMP/fikir-gorunen.txt" 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+
+      - name: Öneri postu · içerik sayısını sakla
+        if: always() && steps.fikir_n.outputs.n != ''
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v6
+        with:
+          name: fikir-gorunen-${{ github.run_attempt }}-${{ steps.fikir_n.outputs.n }}
+          path: ${{ runner.temp }}/fikir-gorunen.txt
           retention-days: 3
 
       # Ayrıntılı pazar sayfası (Rıdvan, 16 Kasım 2026 "2- uygun"): paylaşım bittikten sonra her vadeye ayrıntılı

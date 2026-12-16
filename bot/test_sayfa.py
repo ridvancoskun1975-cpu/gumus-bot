@@ -148,7 +148,7 @@ kontrol("öneri sayfası: ortak uç, uygulama adı, tuzak alanı, 3 sn beklemesi
 kontrol("öneri bağlantısı ana sayfada düğme, her sayfanın altında",
         ana.count(FIKIR) == 2 and all(s.count(FIKIR) == 1 for s in (hesap, rehber_s, bulunamadi, fikir)))
 kontrol("öneri sayfası: e-posta, ad ya da telefon alanı yok",
-        not _re.search(r'type="(email|tel)"|autocomplete="(email|name|tel)"', fikir) and "IP adresinizi kaydetmiyoruz" in fikir
+        not _re.search(r'type="(email|tel)"|autocomplete="(email|name|tel)"', fikir) and "IP adresinizi kaydetmiyoruz. Fikirler yapay zekâ yardımıyla ayıklanır." in fikir
         and "IP adresinizi kaydetmiyoruz" in ana)
 kontrol("öneri sayfası site haritasında", f"<loc>{url}fikir/</loc>" in (cikti / "sitemap.xml").read_text(encoding="utf-8"))
 _c4 = Path(tempfile.mkdtemp())

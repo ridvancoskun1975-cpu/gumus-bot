@@ -116,8 +116,12 @@ esit(gunluk(Ig()), ("", []), "kapatma")
 yt.YORUM_TOPLA = True
 import sayfa  # noqa: E402
 esit(yt.UC, sayfa.FIKIR_UCU, "uç siteyle aynı")
-r = (Path(__file__).parent / "rapor.py").read_text(encoding="utf-8")
-esit(r.index("ozel_depoya_yaz(yol, metin") < r.index("yorum_topla.calistir(ig, deneme)"), True, "rapor önce yazılır")
-esit("try:" in r[r.index("import yorum_topla") - 160:r.index("import yorum_topla")], True, "içe aktarma korumalı")
+esit([yt.paylasim_saati(datetime(2026, 12, 21, *s)) for s in ((9, 50), (11, 35), (14, 0), (20, 0), (22, 0))],
+     [True, False, True, True, False], "paylaşım saatlerinde okunmaz")
+with contextlib.redirect_stdout(io.StringIO()):
+    esit(yt.calistir(Ig(yorum_hatasi="HTTP 400, kod 10")), False, "izin yoksa iş kırmızı biter")
+y_ = (Path(__file__).parent.parent / ".github" / "workflows" / "yorumlar.yml").read_text(encoding="utf-8")
+esit("python bot/yorum_topla.py" in y_ and "'35 8 * * 1,2'" in y_, True, "kendi iş akışı")
+esit("yorum_topla" in (Path(__file__).parent / "rapor.py").read_text(encoding="utf-8"), False, "kapalı rapora bağlı değil")
 
 print(f"test_yorum_topla: {gecen} sınama geçti")
