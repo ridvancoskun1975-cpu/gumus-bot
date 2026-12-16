@@ -14,10 +14,11 @@ reklamlı ve reklamsız günlere ayırır; günlük takipçi tablosu ve tek tek 
 Bot deposu ve iş akışı günlükleri herkese açık: bu betik hiçbir sayıyı günlüğe yazmaz. Rakamlar
 yalnızca özel depodaki raporlar/<bitiş tarihi>.md dosyasında durur. DENEME=true ise dosya adı
 "-deneme" ile biter. Instagram'a haftada ~30 istek yapar (sınır saatte 200); paylaşım saatlerinde
-çalıştırılmaz.
+çalıştırılmaz. Rapor yazıldıktan sonra gönderilerin yorumları Öneri Kutusu'na bırakılır (bot/yorum_topla.py).
 
 Gerekenler (GitHub Secrets):
   IG_TOKEN   - instagram_business_basic + instagram_business_manage_insights izinli anahtar
+               (yorumlar için instagram_business_manage_comments; yoksa yalnız uyarı)
   KAYIT_PAT  - gumus-kayit deposuna "Contents: Read and write" izni olan GitHub anahtarı
 """
 import argparse
@@ -697,6 +698,8 @@ def calistir(bit, gun, deneme):
         print(f"Instagram'ın vermediği ölçüler ({o[0]}): {', '.join(sorted(o[1]))}")
     for u in ig.uyarilar:
         print(f"::warning::{u}")
+    import yorum_topla   # yorumlar → Öneri Kutusu (#61); rapor yazıldıktan sonra, hata fırlatmaz
+    yorum_topla.calistir(ig, deneme)
 
 
 def main():
