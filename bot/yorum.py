@@ -190,16 +190,19 @@ OY_GUNU_SOZLERI = r"seçim|sandık|\boy\b|aday|referandum|halk oylama"
 # sıradan haftalarda tetiklenmez, ani kur oynaklığında tetiklenir; bkz. önizleme 58p). Tek yerde değiştirilir.
 TURKIYE_KUR_ESIGI = 1.0
 # TCMB ve TÜİK olay günleri (SECIM_GUNLERI deseni; bağımsız denetim 30 Kasım 2026: metinden tespit yanlış negatif ve yanlış
-# pozitif veriyordu). Yalnız resmî takvimden doğrulanan günler. Kaynaklar (30 Kasım 2026'da okundu): PPK ve Enflasyon
-# Raporu — tcmb.gov.tr "Para Politikası Kurulu Toplantıları ve Rapor Takvimi" sayfası (2026 ve 2027'nin ilk yarısı; 2027
-# ikinci yarısı henüz yayımlanmadı, 2027 Para Politikası metniyle gelecek); TÜFE — TÜİK 2026 Ulusal Veri Yayımlama Takvimi
+# pozitif veriyordu). Yalnız resmî takvimden doğrulanan günler. Kaynaklar: PPK ve Enflasyon Raporu — 2026 için
+# tcmb.gov.tr "Para Politikası Kurulu Toplantıları ve Rapor Takvimi" sayfası (30 Kasım 2026'da okundu); 2027'nin tamamı
+# için TCMB 2027 Para Politikası metni (18 Aralık 2026), Ek 2; ayrıca foreks.com ve endeks24.com haberleri (21 Aralık
+# 2026'da okundu); TÜFE — TÜİK 2026 Ulusal Veri Yayımlama Takvimi
 # (foreks.com haberi, 1 Ocak 2026; Eylül, Ekim ve Kasım açıklamaları haberlerle de doğrulandı). TÜİK 2027 takvimi yıl
 # başında yayımlanır; yayımlanınca eklenecek.
 TCMB_PPK_GUNLERI = {date(2026, 1, 22), date(2026, 3, 12), date(2026, 4, 22), date(2026, 6, 11), date(2026, 7, 23),
                     date(2026, 9, 10), date(2026, 10, 22), date(2026, 12, 10),
-                    date(2027, 1, 21), date(2027, 3, 18), date(2027, 4, 22), date(2027, 6, 10)}
+                    date(2027, 1, 21), date(2027, 3, 18), date(2027, 4, 22), date(2027, 6, 10),
+                    date(2027, 7, 22), date(2027, 9, 16), date(2027, 10, 21), date(2027, 12, 16)}
 TCMB_ENFLASYON_RAPORU_GUNLERI = {date(2026, 2, 12), date(2026, 5, 14), date(2026, 8, 13), date(2026, 11, 12),
-                                 date(2027, 2, 11), date(2027, 5, 13)}
+                                 date(2027, 2, 11), date(2027, 5, 13), date(2027, 8, 12),
+                                 date(2027, 11, 18)}
 TUIK_TUFE_GUNLERI = {date(2026, 1, 5), date(2026, 2, 3), date(2026, 3, 3), date(2026, 4, 3), date(2026, 5, 4),
                      date(2026, 6, 5), date(2026, 7, 3), date(2026, 8, 3), date(2026, 9, 3), date(2026, 10, 5),
                      date(2026, 11, 3), date(2026, 12, 3)}

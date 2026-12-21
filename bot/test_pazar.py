@@ -596,6 +596,7 @@ kontrol("seçimle ilgili olamaz" in S.split("14c.", 1)[1].split("\n15.", 1)[0], 
 kontrol(yorum.TURKIYE_KUR_ESIGI == 1.0, "kur eşiği tek sabitte: %1")
 # olay listeleri (resmî takvimden; tcmb.gov.tr ve TÜİK 2026 veri takvimi)
 kontrol(date(2026, 12, 10) in yorum.TCMB_PPK_GUNLERI and date(2027, 6, 10) in yorum.TCMB_PPK_GUNLERI
+        and date(2027, 12, 16) in yorum.TCMB_PPK_GUNLERI and date(2027, 11, 18) in yorum.TCMB_ENFLASYON_RAPORU_GUNLERI
         and date(2026, 11, 12) in yorum.TCMB_ENFLASYON_RAPORU_GUNLERI and date(2027, 5, 13) in yorum.TCMB_ENFLASYON_RAPORU_GUNLERI
         and date(2026, 12, 3) in yorum.TUIK_TUFE_GUNLERI and date(2026, 10, 5) in yorum.TUIK_TUFE_GUNLERI
         and all(g.weekday() < 5 for _, gs in yorum.TURKIYE_OLAY_LISTELERI for g in gs),
@@ -618,10 +619,12 @@ kontrol(yorum.haftanin_olaylari(date(2027, 1, 10)) == [("TÜİK enflasyon verisi
 pazarlar = [date(2026, 11, 29) + timedelta(days=7 * i) for i in range(7)]
 kontrol(pazarlar[-1] == date(2027, 1, 10) and all(yorum.takvim_bakim_uyarisi(g) is None for g in pazarlar),
         "Ö4: bugünden 10 Ocak'a kadar pazarlarda bakım uyarısı yok")
-u = yorum.takvim_bakim_uyarisi(date(2027, 6, 6))
-kontrol(u and "TCMB faiz kararı" in u and "TÜİK" not in u and yorum.takvim_bakim_uyarisi(date(2027, 7, 4))
-        and yorum.takvim_bakim_uyarisi(date(2027, 4, 25)) is None and yorum.takvim_bakim_uyarisi(None) is None,
-        "Ö4: 2027'nin ikinci yarısı için TCMB listesi bitince bakım uyarısı; TÜİK için uyarı yok")
+u = yorum.takvim_bakim_uyarisi(date(2027, 12, 5))
+u2 = yorum.takvim_bakim_uyarisi(date(2027, 11, 28))
+kontrol(u and "TCMB faiz kararı" in u and "TÜİK" not in u
+        and u2 and "TCMB Enflasyon Raporu" in u2 and "TCMB faiz kararı" not in u2
+        and yorum.takvim_bakim_uyarisi(date(2027, 6, 27)) is None and yorum.takvim_bakim_uyarisi(None) is None,
+        "Ö4: TCMB 2027 listeleri (Ara PPK, Kas ER) bitmeden 14 gün önce bakım uyarısı; TÜİK için uyarı yok")
 ORN = yorum.ORNEK_GELISMELER
 TR_HABER = "## 4. Türkiye\nDolar/TL hafta boyunca kademeli yükselişini sürdürdü (16.10). (kaynak: ornek-ajans.com)"
 assert TR_HABER in ORN["metin"]
@@ -1004,7 +1007,7 @@ try:
     kontrol(bay_b == {} and "::warning::Türkiye: bu hafta TÜİK enflasyon verisi vardı" in out and "tarama olayı kaçırdı" in out
             and "::warning::Türkiye maddesi" not in out and "yer bulmadı (yedek" in out,
             "#58: olay haftasında Türkiye bölümü 'bulunamadı' ise yedek + 'tarama olayı kaçırdı' uyarısı")
-    sonuc, out = _calistir(copy.deepcopy(HB), {B_Y: True, "bugun": "2027-06-06"}, GT)
+    sonuc, out = _calistir(copy.deepcopy(HB), {B_Y: True, "bugun": "2027-12-05"}, GT)
     kontrol("::warning::Olay takvimi bakımı (Türkiye maddesi)" in out, "TCMB liste kapsamı bitince bakım uyarısı günlüğe düşer")
     sonuc, out = _calistir(copy.deepcopy(HB), {B_Y: True, "bugun": "2026-11-29"}, GT)
     kontrol("bakımı" not in out, "liste sonu uzaksa bakım uyarısı yok")
