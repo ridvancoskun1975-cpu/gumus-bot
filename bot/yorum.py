@@ -1598,7 +1598,21 @@ GECIS_TABLOSU = {
     "site": (SITE_OKUMA, "Daha ayrıntılı analizi sitemizde bulabilirsiniz, bağlantı profilde.",
              "Daha ayrıntılı analiz için sitemize uğrayın, bağlantı profilde."),
     "son": (KAPANIS_SON_OKUMA, "Takipte kalın, haftaya görüşmek üzere.", "Haftaya yine buradayız, takip edin."),
+    # Açılış selamı (#74): GECIS_YUVALARI'nda değil, kendi bayrağı ve kendi sırasıyla döner (acilis_selami). A yok:
+    # selam yoksa bugünkü okunuş. Yeni onaylı cümle listenin sonuna eklenir; dönüş liste uzunluğuyla kendiliğinden ayarlanır.
+    "acilis": [
+        "Merhaba, haftalık gümüş özetine hoş geldiniz.",
+        "İyi pazarlar, geçen haftanın gümüş özetiyle buradayız.",
+        "Günaydın, haftanın gümüş özeti karşınızda.",
+        "Merhaba, gümüşte bir haftayı daha geride bıraktık.",
+    ],
 }
+# Açılış selamı (#74; Rıdvan, 21 Aralık 2026: "2 b ve c olsun dönüşümlü olabilir. ek 2 tane de gerekiyor"; ses
+# örneklerinden sonra "hepsi uygun" → D ve E de girdi): pazar Reels'inin kapak sahnesinin en başında, "Gümüş görünümü:
+# …" cümlesinden önce yalnız okunur (ekran, öğe adları ve sahne sayısı değişmez). Durumsuz: w = (gelen pazar −
+# ACILIS_BASLANGIC) // 7, cümle w % len(liste). Başlangıçtan önce, bayrak kapalıyken ya da her hatada selamsız.
+ACILIS_SELAMI = True
+ACILIS_BASLANGIC = date(2026, 12, 27)
 GECIS_YUVALARI = ("ileri", "vade_baslik", "haber_baslik", "haber_konu", "site", "son")   # k = 1..6
 # Çift okuma koruması: madde cümlesinin ilk kelimesi konunun kökünü içeriyorsa giriş okunmaz.
 GECIS_KOK = {"Gümüş": "gümüş", "Dolar ve faiz": "dolar", "Talep ve arz": "talep", "Türkiye": "türkiye",
@@ -1649,6 +1663,23 @@ def _gecis(yuva, secim, a_metni, **alan):
             return a_metni
 
 
+def acilis_selami(gun):
+    """#74: bu pazarın açılış selamı ya da "" (bayrak kapalı, tarih yok, başlangıçtan önce ya da herhangi bir hata)."""
+    try:
+        if not ACILIS_SELAMI or not isinstance(gun, date):
+            return ""
+        gun = gun + timedelta(days=(6 - gun.weekday()) % 7)   # gelen pazar (gecis_secimi ile aynı yuvarlama)
+        if gun < ACILIS_BASLANGIC:
+            return ""
+        tablo = GECIS_TABLOSU["acilis"]
+        if not isinstance(tablo, (list, tuple)):
+            return ""
+        liste = [c.strip() for c in tablo if isinstance(c, str) and c.strip()]
+        return liste[((gun - ACILIS_BASLANGIC).days // 7) % len(liste)] if liste else ""
+    except Exception:
+        return ""
+
+
 def _degisim_okuma(ad, deg):
     if not deg:
         return f"{ad} için veri yok"
@@ -1665,9 +1696,14 @@ def seslendirme_parcalari(v, bugun=None):
         secim = gecis_secimi(_yorum_gunu(v, bugun))
     except Exception:
         secim = None
+    try:
+        selam = acilis_selami(_yorum_gunu(v, bugun))
+    except Exception:
+        selam = ""
     deg = v["gram_deg"]
     fiil = "geriledi" if deg["yon"] == "dusus" else "yükseldi"
-    kapak = [("baslik", f"Gümüş görünümü: {vade_metni(v['vadeler'])}. {v['tarih']}."),
+    # #74: selam aynı öğenin ("baslik") başında okunur; başlık ekranda yine ilk anda belirir
+    kapak = [("baslik", f"{selam + ' ' if selam else ''}Gümüş görünümü: {vade_metni(v['vadeler'])}. {v['tarih']}."),
              ("fiyat", f"Gram gümüş {v['gram']} lira; bir haftada {deg['metin']} {fiil}.")]
     for x in v["vadeler"]:
         y = x["yorum"]
@@ -1754,8 +1790,9 @@ def gecis_takvimi(bas, son):
         s = gecis_secimi(gun) or {y: 0 for y in GECIS_YUVALARI}
         gundem = GECIS_TABLOSU["haber_konu"]["Siyaset"]
         g = gundem[(s["_hafta"] + 4) % len(gundem)].strip() if "_hafta" in s else "Gündemde,"
+        selam = acilis_selami(gun)
         satirlar.append(f"{gun.isoformat()}  " + "  ".join(f"{y}={'ABC'[s[y]]}" for y in GECIS_YUVALARI)
-                        + f"  gündem=\"{g}\"")
+                        + f"  gündem=\"{g}\"" + (f"  selam=\"{selam}\"" if selam else ""))
         gun += timedelta(days=7)
     return satirlar
 

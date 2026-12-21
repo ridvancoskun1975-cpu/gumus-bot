@@ -19,7 +19,11 @@
   let boy = OK_EN_KISA, yan = 14;
 
   function bas() {
-    // gorilin bedeninin (class="goril-beden") en üst parçası: ortası ve üstü; yoksa maskot kutusu
+    // gorilin başı: çizimde işaretliyse (class="goril-bas"; #74 pozları, kollar başın üstüne kalkabiliyor) o;
+    // yoksa bedeninin (class="goril-beden") en üst parçası: ortası ve üstü; o da yoksa maskot kutusu
+    const b0 = document.querySelector('.maskot .goril-bas');
+    const rb = b0 && b0.getBoundingClientRect();
+    if (rb && rb.width > 0) return {x: rb.left + rb.width / 2, ust: rb.top};
     let r = null;
     for (const p of document.querySelectorAll('.maskot .goril-beden')) {
       const b = p.getBoundingClientRect();

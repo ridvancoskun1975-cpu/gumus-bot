@@ -71,9 +71,9 @@ def _github(yontem, yol, **kw):
         raise KayitHatasi(f"GitHub'a ulaşılamadı ({type(e).__name__})")
 
 
-def dosyayi_al():
+def dosyayi_al(yol=DOSYA):
     """(metin, sha). Dosya yoksa ("", None)."""
-    r = _github("GET", f"/contents/{DOSYA}")
+    r = _github("GET", f"/contents/{yol}")
     if r.status_code == 404:
         if _github("GET", "").status_code == 404:
             raise KayitHatasi(f"{DEPO} deposuna ulaşılamadı: depo yok ya da KAYIT_PAT bu depoya izinli değil")
@@ -86,11 +86,11 @@ def dosyayi_al():
     return base64.b64decode(j["content"]).decode("utf-8"), j["sha"]
 
 
-def dosyayi_yaz(metin, sha, mesaj):
+def dosyayi_yaz(metin, sha, mesaj, yol=DOSYA):
     govde = {"message": mesaj, "content": base64.b64encode(metin.encode("utf-8")).decode()}
     if sha:
         govde["sha"] = sha
-    r = _github("PUT", f"/contents/{DOSYA}", json=govde)
+    r = _github("PUT", f"/contents/{yol}", json=govde)
     if r.status_code in (401, 403):
         raise KayitHatasi(f"KAYIT_PAT {DEPO} deposuna yazamadı ({r.status_code}); "
                           "anahtarda Contents: Read and write izni olmalı")
@@ -205,6 +205,26 @@ def kaydet(tur, deneme=False, simdi=None):
     raise KayitHatasi("dosya üç denemede de kaydedilemedi (aynı anda başka yazım)")
 
 
+def tesekkur_kaydet(deneme=False, meta_yolu="site/meta.json", simdi=None):
+    """#74 takipçi teşekkürü "bir kez": akşam özetinde balon çıktıysa (meta.json → insan.tesekkur) eşiği özel depodaki
+    insan/tesekkur.json'a yazar (bot/insan.py → tesekkur_isle). Denemede yazmaz. Eşik yoksa hiçbir şey yapmaz."""
+    try:
+        meta = json.loads(Path(meta_yolu).read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    esik = (meta.get("insan") or {}).get("tesekkur") if meta.get("tur") == "post" else None
+    if not esik or deneme:
+        return False
+    import insan
+    gun = (simdi or datetime.now(TR_SAAT)).date()
+    for _ in range(3):
+        metin, sha = dosyayi_al(insan.TESEKKUR_KAYIT)
+        if dosyayi_yaz(insan.tesekkur_isle(metin, int(esik), gun), sha, f"Takipçi teşekkürü gösterildi: {gun}",
+                       yol=insan.TESEKKUR_KAYIT):
+            return True
+    raise KayitHatasi("teşekkür kaydı üç denemede de yazılamadı")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tur", required=True)
@@ -218,11 +238,15 @@ def main():
     deneme = os.environ.get("DENEME", "").lower() == "true"
     try:
         kaydet(a.tur, deneme)
+        # Sayı bilerek yazdırılmıyor: bu depo ve günlükleri herkese açık.
+        print(f"Takipçi kaydı güncellendi: {DEPO}/{DOSYA} (özel depo)")
     except KayitHatasi as e:
         print(f"::warning::Takipçi kaydı yazılamadı: {e}")
-        return
-    # Sayı bilerek yazdırılmıyor: bu depo ve günlükleri herkese açık.
-    print(f"Takipçi kaydı güncellendi: {DEPO}/{DOSYA} (özel depo)")
+    try:
+        if tesekkur_kaydet(deneme):
+            print("Takipçi teşekkürü kaydedildi (özel depo; bir kez gösterilir).")
+    except Exception as e:  # noqa: BLE001 — paylaşım etkilenmez
+        print(f"::warning::Takipçi teşekkürü kaydedilemedi ({type(e).__name__}); balon bir sonraki uygun akşam yinelenebilir.")
 
 
 if __name__ == "__main__":

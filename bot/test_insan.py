@@ -8,10 +8,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import insan  # noqa: E402
 
-hatalar = []
+hatalar, sayac = [], [0]
 
 
 def bekle(kosul, ad):
+    sayac[0] += 1
     if not kosul:
         hatalar.append(ad)
         print("HATA:", ad)
@@ -47,7 +48,7 @@ SAL, CAR, PER, CUM = (PZT + timedelta(days=i) for i in (1, 2, 3, 4))
 bekle(PZT.weekday() == 0 and CUM.weekday() == 4, "tarih düzeni")
 
 # --- cümleler: onay tablosundaki 33 cümle, iki satıra sığar
-bekle(sum(len(x) for x in insan.BALON.values()) == 33, "33 onaylı cümle")
+bekle(sum(len(x) for x in insan.BALON.values()) == 39, "33 onaylı cümle + #74 cumaya 3'er (sakin, hareketli)")
 bekle(all(len(c) <= insan.BALON_EN_UZUN for x in insan.BALON.values() for c in x), "balon cümleleri kısa")
 bekle(all("  " not in c and c == c.strip() for x in insan.BALON.values() for c in x), "fazla boşluk yok")
 
@@ -115,8 +116,21 @@ bekle(insan.goril_balonu(veri(0.2), hafta_arti, "reels", CUM) is None, "cuma sab
 c1 = insan.balon_cumlesi("pazartesi", "istif", PZT)
 c2 = insan.balon_cumlesi("pazartesi", "istif", PZT + timedelta(days=7))
 bekle(c1 != c2, "haftaya göre dönüyor")
-tum = {insan.balon_cumlesi("cuma", "istif", CUM + timedelta(days=7 * i)) for i in range(7)}
-bekle(len(tum) == 7, "7 haftada 7 farklı cuma cümlesi")
+tum = {insan.balon_cumlesi("cuma", "istif", CUM + timedelta(days=7 * i)) for i in range(10)}
+bekle(len(tum) == 10, "10 haftada 10 farklı sakin cuma cümlesi")
+tum = {insan.balon_cumlesi("cuma", "gezinen", CUM + timedelta(days=7 * i)) for i in range(11)}
+bekle(len(tum) == 11, "11 haftada 11 farklı hareketli cuma cümlesi")
+# #74 (7): cumaya eklenen üç cümle iki grupta da, birebir; pazartesi grupları değişmedi
+YENI_CUMA = ["İyi hafta sonları, pazartesi görüşürüz.", "Keyifli bir hafta sonu dilerim.",
+             "Cumartesi haftalık özette buluşalım."]
+bekle(insan.BALON[("cuma", "istif")][-3:] == YENI_CUMA and insan.BALON[("cuma", "gezinen")][-3:] == YENI_CUMA,
+      "#74 cuma: üç yeni cümle sakin ve hareketli grupta")
+bekle(len(insan.BALON[("pazartesi", "istif")]) == 9 and len(insan.BALON[("pazartesi", "gezinen")]) == 9, "#74 pazartesi aynı")
+gelen = {insan.goril_balonu(veri(0.2, "istif"), seri(CUM + timedelta(days=7 * i), [100.0, 100.0, 100.0, 100.0, 98.0, 98.0]),
+                           "post", CUM + timedelta(days=7 * i)) for i in range(10)}
+bekle(set(YENI_CUMA) <= gelen, "#74 yeni cuma cümleleri dönüşte gerçekten gelir")
+bekle(insan.goril_balonu(veri(-0.2, "istif"), hafta_arti, "post", CUM + timedelta(days=7 * 7)) is None,
+      "#74 yeni cümlelerin haftasında da düşüşte balon yok")
 
 # --- 1. hesap kartı
 bos = seri(SAL, [100.0])
@@ -215,5 +229,158 @@ os.environ.pop("DENEME"); os.environ.pop("KONU")
 # zorlanan balon da düşüş kuralını aşmaz
 bekle(insan.goril_balonu(veri(-0.5, "gezinen"), g, "reels", CAR, zorla="balon") is None, "zorla balon düşüşte de yok")
 
-print(f"\n{'TAMAM' if not hatalar else f'{len(hatalar)} HATA'}: test_insan")
+# --- #74 (6) özel an balonları: 31 Aralık akşamı kartın yerine, 4 Ocak sabahı başlığın yerine; yalnız bu iki tarih
+YIL_SON, YENI_YIL = date(2026, 12, 31), date(2027, 1, 4)
+bekle(YIL_SON.weekday() == 3 and YENI_YIL.weekday() == 0, "#74 31 Ara perşembe, 4 Oca pazartesi")
+bekle(insan.OZEL_ANLAR == {(YIL_SON, "post"): "Yılın son özeti. İyi seneler!",
+                           (YENI_YIL, "reels"): "Yeni yılın ilk haftası, hayırlı olsun!"}, "#74 özel an cümleleri birebir")
+gy = seri(YIL_SON, [100.0] * 8)                     # haftada kart yok: perşembe geçmiş kartı çıkar
+s = insan.sablon_verisi(veri(0.3, "istif", gram=84.05), gy, "post", YIL_SON, ons=52.0)
+bekle(s["goril_balon"] == "Yılın son özeti. İyi seneler!" and s["gunun_notu"] and s["gunun_notu"]["tur"] == "gecmis"
+      and s["balon_kart_yerine"] is True and s["balon_baslik_yerine"] is False,
+      f"#74 31 Ara akşamı balon kartın yerine (kart veride kalır, şablon gizler): {s}")
+s = insan.sablon_verisi(veri(0.9, "gezinen", gram=84.05), gy, "post", YIL_SON)
+bekle(s["goril_balon"] == "Yılın son özeti. İyi seneler!", "#74 31 Ara hareketli günde de")
+for ad, vv in (("düşüş", veri(-0.2, "istif")), ("▼ %0,00", veri(-0.004, "istif")),
+               ("manşet", veri(3.1, "sevinen", buyuk_hareket={"yon": "artis", "metin": "x"})),
+               ("özel gün", veri(0.3, "istif", ozel={"x": 1})), ("başlık", veri(0.3, "istif", gun_baslik={"metin": "x"})),
+               ("gorilsiz", veri(0.3, None))):
+    s = insan.sablon_verisi(vv, gy, "post", YIL_SON)
+    bekle(s["goril_balon"] is None and s["balon_kart_yerine"] is False, f"#74 31 Ara {ad}: balon yok")
+s = insan.sablon_verisi(veri(-0.2, "istif", gram=84.05), gy, "post", YIL_SON)
+bekle(s["gunun_notu"] and s["gunun_notu"]["tur"] == "gecmis", "#74 31 Ara düşüşte kart çıkar")
+bekle(insan.sablon_verisi(veri(0.3, "istif"), gy, "reels", YIL_SON)["goril_balon"] is None, "#74 31 Ara sabahı yok")
+g4 = seri(YENI_YIL, [100.0] * 8)
+s = insan.sablon_verisi(veri(0.3, "istif"), g4, "reels", YENI_YIL)
+bekle(s["goril_balon"] == "Yeni yılın ilk haftası, hayırlı olsun!" and s["balon_baslik_yerine"] is False,
+      "#74 4 Oca sabahı (başlıksız): özel cümle, olağan pazartesi cümlesinin yerine")
+for b_ in (HAFTA_ART, {"metin": "80 lirayı aştı", "kural": "esik", "yon": "artis"}):
+    s = insan.sablon_verisi(veri(0.3, "istif", gun_baslik=b_), g4, "reels", YENI_YIL)
+    bekle(s["goril_balon"] == "Yeni yılın ilk haftası, hayırlı olsun!" and s["balon_baslik_yerine"] is True,
+          f"#74 4 Oca başlıklı gün: balon başlığın yerine ({b_['kural']})")
+for ad, vv in (("düşüş", veri(-0.3, "istif", gun_baslik=HAFTA_DUS)), ("▼", veri(-0.004, "istif")),
+               ("manşet", veri(2.5, "sevinen", buyuk_hareket={"yon": "artis", "metin": "x"}, gun_baslik=HAFTA_ART))):
+    s = insan.sablon_verisi(vv, g4, "reels", YENI_YIL)
+    bekle(s["goril_balon"] is None and s["balon_baslik_yerine"] is False, f"#74 4 Oca {ad}: balon yok, başlık kalır")
+bekle(insan.sablon_verisi(veri(0.3, "istif"), g4, "post", YENI_YIL)["goril_balon"] in (None,), "#74 4 Oca akşamı özel an yok")
+for d_ in (date(2027, 12, 31), date(2026, 12, 30), date(2027, 1, 11), date(2026, 1, 5)):
+    for tur_ in ("post", "reels"):
+        b_ = insan.sablon_verisi(veri(0.3, "istif"), seri(d_, [100.0] * 8), tur_, d_)["goril_balon"]
+        bekle(b_ not in insan.OZEL_ANLAR.values(), f"#74 yalnız iki tarih ({d_} {tur_})")
+_eski = insan.OZEL_AN_ACIK
+insan.OZEL_AN_ACIK = False
+s = insan.sablon_verisi(veri(0.3, "istif", gram=84.05), gy, "post", YIL_SON)
+bekle(s["goril_balon"] is None and s["balon_kart_yerine"] is False and s["gunun_notu"], "#74 özel an kapatma bayrağı")
+insan.OZEL_AN_ACIK = _eski
+
+# --- #74 (4) takipçi teşekkürü
+bekle(insan.TESEKKUR == {1500: "1.500 kişi olduk, teşekkürler!", 2000: "2.000 kişiyiz. İyi ki varsınız!",
+                         2500: "2.500! Birlikte büyüyoruz.", 3000: "3.000 kişi olduk. Çok teşekkürler!"},
+      "#74 teşekkür cümleleri birebir")
+MD = "\n".join(["| Tarih | Saat | Paylaşım | Takipçi | Değişim |", "|---|---|---|---|---|",
+                 "| 2026-12-21 | 09:55 | Reels | 1602 | +4 |", "| 2026-12-14 | 19:55 | Günlük özet | 1506 | +12 |",
+                 "| 2026-12-14 | 09:55 | Reels | 1494 | +2 |"])
+d0 = insan.tesekkur_hesapla(MD, "", date(2026, 12, 21))
+bekle(d0 == {"tarih": "2026-12-21", "sayi": 1602, "ilk_asim": {"1500": "2026-12-14"}, "gosterilen": {}},
+      f"#74 takipci.md'den sayı ve ilk aşım: {d0}")
+bekle(insan.tesekkur_esigi(d0, date(2026, 12, 21)) is None, "#74 varsayılan: başlangıçtan önce aşılmış 1.500 gösterilmez")
+_g = insan.TESEKKUR_GECIKMELI
+insan.TESEKKUR_GECIKMELI = frozenset({1500})
+bekle(insan.tesekkur_esigi(d0, date(2026, 12, 23)) == 1500, "#74 seçenek: 1.500 geç teşekkür açılırsa gösterilir")
+insan.TESEKKUR_GECIKMELI = _g
+d2 = {"tarih": "2027-01-11", "sayi": 2003, "ilk_asim": {"1500": "2026-12-14", "2000": "2027-01-09"}, "gosterilen": {}}
+bekle(insan.tesekkur_esigi(d2, date(2027, 1, 11)) == 2000, "#74 2.000 aşıldı: gösterilir")
+bekle(insan.tesekkur_esigi(dict(d2, gosterilen={"2000": "2027-01-11"}), date(2027, 1, 13)) is None, "#74 bir kez")
+bekle(insan.tesekkur_esigi(dict(d2, sayi=1998), date(2027, 1, 11)) is None, "#74 sayı geri düştüyse beklenir")
+bekle(insan.tesekkur_esigi(dict(d2, sayi=2600, ilk_asim={"2000": "2027-01-09", "2500": "2027-01-30"}), date(2027, 2, 1))
+      == 2500, "#74 iki eşik birden: büyüğü")
+bekle(insan.tesekkur_esigi(dict(d2, gosterilen={"2500": "x"}), date(2027, 1, 11)) is None, "#74 büyüğü gösterildiyse küçüğü yok")
+bekle(insan.tesekkur_esigi(None, date(2027, 1, 11)) is None, "#74 bilgi yoksa yok")
+yeni = insan.tesekkur_isle('{"gosterilen": {"1500": "2026-12-20"}}', 2500, date(2027, 2, 1))
+import json as _json
+bekle(_json.loads(yeni)["gosterilen"] == {"1500": "2026-12-20", "2000": "2027-02-01", "2500": "2027-02-01"},
+      "#74 kayıt: gösterilen ve altındakiler")
+bekle(_json.loads(insan.tesekkur_isle("bozuk", 2000, date(2027, 1, 11)))["gosterilen"] == {"1500": "2027-01-11", "2000": "2027-01-11"},
+      "#74 kayıt bozuksa baştan")
+# gün ve engeller: pzt / çar / cuma akşamı; salı, perşembe, sabah, hafta sonu yok
+PZ2 = date(2027, 1, 11)
+for i, beklenen in enumerate((True, False, True, False, True)):
+    gun_ = PZ2 + timedelta(days=i)
+    c_, e_ = insan.tesekkur_balonu(veri(0.3, "istif"), "post", gun_, durum=dict(d2, tarih=gun_.isoformat()))
+    bekle((c_ == insan.TESEKKUR[2000]) == beklenen, f"#74 teşekkür günü {gun_:%a}: {c_}")
+bekle(insan.tesekkur_balonu(veri(0.3, "istif"), "reels", PZ2, durum=d2) == (None, None), "#74 sabah yok")
+for ad, vv in (("düşüş", veri(-0.2, "istif")), ("▼ %0,00", veri(-0.004, "gezinen")),
+               ("manşet", veri(2.4, "sevinen", buyuk_hareket={"yon": "artis", "metin": "x"})),
+               ("başlık", veri(0.3, "istif", gun_baslik={"metin": "x"})), ("özel gün", veri(0.3, "istif", ozel={"x": 1})),
+               ("üzülen", veri(-2.4, "uzulen")), ("gorilsiz", veri(0.3, None))):
+    bekle(insan.tesekkur_balonu(vv, "post", PZ2, durum=d2) == (None, None), f"#74 teşekkür {ad}: yok (sonraki uygun akşama kayar)")
+bekle(insan.tesekkur_balonu(veri(0.8, "gezinen"), "post", PZ2, durum=d2)[0] == insan.TESEKKUR[2000], "#74 gezinende var")
+# dosyadan okuma: bugünün değilse yok sayılır
+import tempfile as _tf
+with _tf.TemporaryDirectory() as _d:
+    _f = Path(_d) / "t.json"
+    _f.write_text(_json.dumps(d2), encoding="utf-8")
+    bekle(insan.tesekkur_durumu(_f, date(2027, 1, 11)) == d2 and insan.tesekkur_durumu(_f, date(2027, 1, 13)) is None,
+          "#74 bilgi yalnız indirildiği gün geçerli")
+    _f.write_text("{bozuk", encoding="utf-8")
+    bekle(insan.tesekkur_durumu(_f, date(2027, 1, 11)) is None, "#74 bozuk dosya: yok")
+bekle(insan.tesekkur_durumu(Path("/olmayan/yol.json")) is None, "#74 dosya yoksa: yok")
+# sablon_verisi: cuma teşekkürü olağan cuma cümlesinin yerine; aynı gün tek balon; kart yok
+_eski_d = insan.tesekkur_durumu
+CUM2 = date(2027, 1, 15)
+insan.tesekkur_durumu = lambda dosya=None, gun=None: dict(d2, tarih=(gun or CUM2).isoformat())
+try:
+    s = insan.sablon_verisi(veri(0.2, "istif"), seri(CUM2, [100.0] * 8), "post", CUM2)
+    bekle(s["goril_balon"] == insan.TESEKKUR[2000] and s["tesekkur"] == 2000 and s["gunun_notu"] is None,
+          f"#74 cuma: teşekkür olağan cümlenin yerine: {s}")
+    s = insan.sablon_verisi(veri(0.2, "istif"), seri(CUM2, [100.0, 100.0, 100.0, 100.0, 103.0, 103.0]), "post", CUM2)
+    bekle(s["goril_balon"] == insan.TESEKKUR[2000], "#74 cuma: hafta düşüşte olsa da (gün artıda) teşekkür çıkar")
+    s = insan.sablon_verisi(veri(-0.2, "istif"), seri(CUM2, [100.0] * 8), "post", CUM2)
+    bekle(s["goril_balon"] is None and s["tesekkur"] is None, "#74 cuma düşüşte teşekkür yok")
+    s = insan.sablon_verisi(veri(0.3, "istif"), gy, "post", YIL_SON)
+    bekle(s["goril_balon"] == "Yılın son özeti. İyi seneler!" and s["tesekkur"] is None, "#74 özel an teşekkürden önce")
+    insan.TESEKKUR_ACIK = False
+    s = insan.sablon_verisi(veri(0.2, "istif"), seri(CUM2, [100.0] * 8), "post", CUM2)
+    bekle(s["goril_balon"] in insan.BALON[("cuma", "istif")] and s["tesekkur"] is None, "#74 teşekkür kapatma bayrağı")
+    insan.TESEKKUR_ACIK = True
+    insan.tesekkur_durumu = lambda dosya=None, gun=None: (_ for _ in ()).throw(RuntimeError("x"))
+    s = insan.sablon_verisi(veri(0.2, "istif"), seri(CUM2, [100.0] * 8), "post", CUM2)
+    bekle(s["goril_balon"] in insan.BALON[("cuma", "istif")] and s["tesekkur"] is None, "#74 teşekkür hatası: olağan balon")
+finally:
+    insan.tesekkur_durumu = _eski_d
+    insan.TESEKKUR_ACIK = True
+os.environ["INSAN_ZORLA"] = "tesekkur"
+s = insan.sablon_verisi(veri(0.3, "istif"), {}, "post", SAL, ornek=True)
+bekle(s["goril_balon"] == insan.TESEKKUR[insan.ORNEK_TESEKKUR], "#74 önizleme zorlaması (2.000)")
+bekle(insan.sablon_verisi(veri(-0.3, "istif"), {}, "post", SAL, ornek=True)["goril_balon"] is None, "#74 zorlama düşüşü aşmaz")
+os.environ.pop("INSAN_ZORLA")
+# kayit.py "bir kez" yazımı: yalnız akşam özeti meta'sında eşik varsa ve deneme değilse; ağ yok (sahte GitHub)
+import kayit  # noqa: E402
+_al, _yaz = kayit.dosyayi_al, kayit.dosyayi_yaz
+yazilan = []
+kayit.dosyayi_al = lambda yol=kayit.DOSYA: ('{"gosterilen": {}}', "sha1")
+kayit.dosyayi_yaz = lambda metin, sha, mesaj, yol=kayit.DOSYA: yazilan.append((yol, _json.loads(metin), sha)) or True
+try:
+    with _tf.TemporaryDirectory() as _d:
+        _m = Path(_d) / "meta.json"
+        _m.write_text(_json.dumps({"tur": "post", "insan": {"tesekkur": 2000}}), encoding="utf-8")
+        from datetime import datetime as _dtm
+        _simdi = _dtm(2027, 1, 13, 20, 5, tzinfo=kayit.TR_SAAT)
+        bekle(kayit.tesekkur_kaydet(False, _m, _simdi) is True and yazilan[-1][0] == insan.TESEKKUR_KAYIT
+              and yazilan[-1][1]["gosterilen"] == {"1500": "2027-01-13", "2000": "2027-01-13"}, f"#74 kayıt yazılır: {yazilan}")
+        n = len(yazilan)
+        bekle(kayit.tesekkur_kaydet(True, _m, _simdi) is False and len(yazilan) == n, "#74 denemede yazılmaz")
+        _m.write_text(_json.dumps({"tur": "post", "insan": {"tesekkur": None}}), encoding="utf-8")
+        bekle(kayit.tesekkur_kaydet(False, _m, _simdi) is False and len(yazilan) == n, "#74 eşik yoksa yazılmaz")
+        _m.write_text(_json.dumps({"tur": "reels", "insan": {"tesekkur": 2000}}), encoding="utf-8")
+        bekle(kayit.tesekkur_kaydet(False, _m, _simdi) is False, "#74 akşam özeti dışında yazılmaz")
+        bekle(kayit.tesekkur_kaydet(False, Path(_d) / "yok.json", _simdi) is False, "#74 meta yoksa yazılmaz")
+finally:
+    kayit.dosyayi_al, kayit.dosyayi_yaz = _al, _yaz
+
+# bütün yeni cümleler balona sığar
+YENILER = YENI_CUMA + list(insan.TESEKKUR.values()) + list(insan.OZEL_ANLAR.values())
+bekle(all(len(c) <= insan.BALON_EN_UZUN and c == c.strip() and "  " not in c for c in YENILER), "#74 yeni cümleler balona sığar")
+
+print(f"\n{'TAMAM' if not hatalar else f'{len(hatalar)} HATA'}: test_insan ({sayac[0]} denetim)")
 sys.exit(1 if hatalar else 0)

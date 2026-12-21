@@ -1941,7 +1941,7 @@ def video_uret(png_yolu, mp4_yolu, sure=7):
 
 # ---------------------------------------------------------------- goril maskotu (kurallar: bot/goril.py)
 
-GORIL_YOK = {"goril": None, "maskot": None, "maskot_js": None, "goril_satiri": ""}
+GORIL_YOK = {"goril": None, "maskot": None, "maskot_js": None, "goril_satiri": "", "goril_poz": None}
 # Gorilin üstüne binmemesi gereken öğeler. Metin öğelerinde kutunun değil yazının kendisi ölçülür.
 # Kart (bot/insan.py): gorilin kartın kenarına hafifçe değmesi sorun değil (Rıdvan, 12 Kasım 2026 18:39: "gorili ufaltma .
 # biraz karta değmesi problem değil."; 18:57 bildirim için "kapat"). Bu yüzden kartın kutusu değil yalnız yazısı korunur:
@@ -1971,7 +1971,8 @@ def goril_alanlari(veri, tur, ornek=False):
         return dict(GORIL_YOK)
 
 
-INSAN_YOK = {"gunun_notu": None, "goril_balon": None, "balon_baslik_yerine": False}
+INSAN_YOK = {"gunun_notu": None, "goril_balon": None, "balon_baslik_yerine": False, "balon_kart_yerine": False,
+             "tesekkur": None}
 
 
 def bugunku_ons(f):
@@ -2000,6 +2001,15 @@ def kozmetik_alanlari(veri, tur):
     except Exception as e:
         print(f"::warning::Kozmetik dokunuş belirlenemedi, bugünkü görünümle devam ediliyor: {type(e).__name__}: {e}")
         return {}
+
+
+def balon_kart_uzlastir(veri):
+    """#74 özel an (31 Aralık akşamı): balon kartın yerine çıktıysa (balon_kart_yerine) kart açıklamadan ve kayıttan da
+    düşer; balon düştüyse ya da goril yoksa kart olduğu gibi kalır (templates/post.html aynı kuralla çizer)."""
+    if veri.get("balon_kart_yerine") and veri.get("maskot") and veri.get("goril_balon"):
+        veri["gunun_notu"] = None
+    if not (veri.get("maskot") and veri.get("goril_balon")):
+        veri["tesekkur"] = None
 
 
 # Goril balonunun üstüne binmemesi gereken öğeler (bot/insan.py). Binerse balon düşer, paylaşım balonsuz gider.
@@ -2152,13 +2162,42 @@ def goril_ciz(girdi, sonuc):
         if binen:
             balon_dustu = ", ".join(binen)
             d["veri"]["goril_balon"] = None
-    cakisma = goril_yerlesimi_denetle(d["sablon"], d["veri"], d["sure"])
+    # Sakin gün pozu (#74; bot/goril.py → istif_pozu): ölçülemezse ya da bir yazıya binerse olağan istife döner.
+    poz, poz_dustu = d["veri"].get("goril_poz"), None
+    # Olağan istif de aynı yazılara biniyorsa (ör. 3 haneli fiyatta ₺) poz kalır: istife dönmek bir şey kazandırmaz.
+    if poz and poz != "istif" and d["veri"].get("goril") == "istif":
+        try:
+            cakisma = goril_yerlesimi_denetle(d["sablon"], d["veri"], d["sure"])
+            neden = f"üst üste biniyor: {cakisma}" if cakisma else None
+        except Exception as e:
+            cakisma, neden = None, f"ölçülemedi: {type(e).__name__}: {str(e)[:120]}"
+        if neden:
+            poz_veri = dict(d["veri"])
+            d["veri"].update(_istif_alanlari())
+            istif_cakisma = goril_yerlesimi_denetle(d["sablon"], d["veri"], d["sure"])
+            if cakisma and istif_cakisma and _cakisma_ogeleri(cakisma) <= _cakisma_ogeleri(istif_cakisma):
+                d["veri"] = poz_veri          # poz istiften kötü değil: kalır, uyarı olağan çakışma uyarısı
+            else:
+                poz_dustu = f"{poz} ({neden})"
+                cakisma = istif_cakisma
+    else:
+        cakisma = goril_yerlesimi_denetle(d["sablon"], d["veri"], d["sure"])
     gorsel_uret(d["sablon"], d["veri"], png)
     hareketli = hareketli_video_uret(d["sablon"], d["veri"], mp4, sure=d["sure"])
     if not hareketli:
         video_uret(png, mp4, sure=d["sure"])
-    Path(sonuc).write_text(json.dumps({"hareketli": bool(hareketli), "cakisma": cakisma, "balon_dustu": balon_dustu},
-                                      ensure_ascii=False), encoding="utf-8")
+    Path(sonuc).write_text(json.dumps({"hareketli": bool(hareketli), "cakisma": cakisma, "balon_dustu": balon_dustu,
+                                       "poz_dustu": poz_dustu}, ensure_ascii=False), encoding="utf-8")
+
+
+def _cakisma_ogeleri(ozet):
+    """"fiyat, ₺ işareti (durağan pozda; 1,5–13,0 sn)" → {"fiyat", "₺ işareti"}."""
+    return {x.strip() for x in str(ozet).split(" (")[0].split(",") if x.strip()}
+
+
+def _istif_alanlari():
+    """Olağan istifçi gorilin çizim alanları (#74 pozları düşünce)."""
+    return {"goril_poz": "istif", "maskot": "goril/istif.svg", "maskot_js": "goril/istif.js"}
 
 
 GORIL_PAY_SN = 45       # sn: goril süre sınırı kısılırken gorilsiz hareketli videoya bırakılan pay (bot/butce.py)
@@ -2166,6 +2205,22 @@ GORIL_EN_AZ_SN = 30     # sn: gorile her durumda verilen en az süre
 
 
 def goril_ile_uret(sablon, veri, png, mp4, sure):
+    """Gorilli üretim (_goril_ile_uret_bir). Sakin gün pozu (#74) çizilemezse (hata, takılma) bütçe yetiyorsa bir kez
+    olağan istifçi gorille dener; o da olmazsa False (paylaşım gorilsiz)."""
+    tamam = _goril_ile_uret_bir(sablon, veri, png, mp4, sure)
+    if (not tamam and veri.get("goril") == "istif" and veri.get("goril_poz") not in (None, "istif")
+            and veri.get("maskot")):
+        poz = veri.get("goril_poz")
+        veri.update(_istif_alanlari())
+        if butce.kalan() - GORIL_PAY_SN >= GORIL_EN_AZ_SN:
+            print(f"::warning::Sakin gün pozu ({poz}) çizilemedi; olağan istifçi goril deneniyor.")
+            tamam = _goril_ile_uret_bir(sablon, veri, png, mp4, sure)
+        else:
+            print(f"::warning::Sakin gün pozu ({poz}) çizilemedi; olağan istif için süre yok, paylaşım gorilsiz.")
+    return tamam
+
+
+def _goril_ile_uret_bir(sablon, veri, png, mp4, sure):
     """Gorilli görsel ve videoyu ayrı süreçte, süre sınırıyla üretir. Başarılıysa True. Hata, takılma ya da süre
     aşımında False döner ve yarım dosyaları siler; o zaman hazirla() bugünkü gibi gorilsiz üretir. Goril bir yazıyla
     üst üste binerse yine True döner (goril kalır), uyarı yazar ve veri["goril_cakisma"]'ya özeti koyar.
@@ -2208,6 +2263,9 @@ def goril_ile_uret(sablon, veri, png, mp4, sure):
         except Exception:
             sonuc_ = {}
         cakisma = sonuc_.get("cakisma")
+        if sonuc_.get("poz_dustu"):
+            print(f"::warning::Sakin gün pozu düştü ({sonuc_['poz_dustu']}); olağan istifçi goril kullanıldı.")
+            veri.update(_istif_alanlari())
         if sonuc_.get("balon_dustu"):
             print(f"::warning::Goril balonu düştü ({sonuc_['balon_dustu']}); paylaşım balonsuz gidiyor.")
             veri["goril_balon"] = None
@@ -3820,6 +3878,7 @@ def _hazirla(tur, cikti, ornek, konu=None):
     if not gorilli:
         veri.update(GORIL_YOK)
         veri["goril_balon"] = None          # balon gorille gelir (bot/insan.py)
+        veri["tesekkur"] = None
         try:
             gorsel_uret(sablon, veri, png)
         except Exception as e:
@@ -3843,6 +3902,7 @@ def _hazirla(tur, cikti, ornek, konu=None):
         if not hareketli:
             video_uret(png, mp4, sure=sure)
     dosya = mp4.name
+    balon_kart_uzlastir(veri)
     kapak = kapak_uret(tur, veri, cikti / f"kapak-{tur}-{damga}.jpg")
 
     aciklama = aciklama_yaz(veri, tur)
@@ -3851,9 +3911,11 @@ def _hazirla(tur, cikti, ornek, konu=None):
                                                  "kapak": kapak,
                                                  "baslik": _baslik_ozeti(veri),
                                                  "goril": veri.get("goril"),
+                                                 "goril_poz": veri.get("goril_poz"),
                                                  "goril_cakisma": veri.get("goril_cakisma"),
                                                  "insan": {"kart": (veri.get("gunun_notu") or {}).get("tur"),
-                                                           "balon": veri.get("goril_balon")},
+                                                           "balon": veri.get("goril_balon"),
+                                                           "tesekkur": veri.get("tesekkur") if veri.get("goril_balon") else None},
                                                  "fiyatlar": {k: v for k, v in fiyat.items()
                                                               if k not in ("gecmis_gram", "gecmis_parite", "donem_kayit")}},
                                                 ensure_ascii=False, indent=2),

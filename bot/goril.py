@@ -34,10 +34,20 @@ paylaşım bugünkü gibi gorilsiz çıkar. Yerleşim denetimi goril bir yazıyl
 goril kalır, günlüğe "Goril üst üste biniyor" uyarısı düşer ve gece kontrolü Rıdvan'a bildirir (Rıdvan, 16 Ekim
 2026 22:43). Kapatmak için GORIL_ACIK = False.
 
+Sakin gün pozları (#74; Rıdvan, 21 Aralık 2026: "diğerleri uygun"): istif hâlinde goril hep külçe dizmesin diye
+istifçi goril dört pozla sırayla döner: çay içen (cay), esneyip gerinen (esneme), gazete okuyan (gazete), saatine bakan
+(saat). Hâl yine "istif"tir (kayıt, rapor, balon kuralları değişmez); yalnız çizim dosyası (maskot) değişir. Seçim
+durumsuzdur (istif_pozu): tarihten hesaplanır, aynı paylaşım türünde art arda iki gün (iş günü; haftalıkta iki hafta,
+aylıkta iki ay) aynı poz gelmez. Düşüş gününde (görselde ▼, %0,00 dahil) yalnız istif, çay ve gazete. Poz dosyası
+okunamazsa olağan istif; main.goril_ciz yerleşim denetimi düşen ya da üst üste binen pozu olağan istife çevirir, o da
+çizilemezse paylaşım gorilsiz gider. Sitedeki istifçi goril değişmez (bot/sayfa.py → SITE_GORIL). Kapatmak:
+POZ_ACIK = False (hep olağan istif).
+
 Yalnızca standart kütüphane. Sınama: python bot/test_goril.py
 """
 import os
-from datetime import date
+from datetime import date, timedelta
+from pathlib import Path
 
 GORIL_ACIK = True
 GORIL_BASLANGIC = date(2026, 10, 16)           # ilk akşam 16 Ekim, ilk cumartesi 17 Ekim
@@ -49,9 +59,19 @@ SAKIN_ESIK = {"reels": 0.5, "post": 0.5, "hafta": 1.25, "ay": 2.0}   # %: bunun 
 DURUMLAR = ("ozel", "sevinen", "istif", "gezinen", "uzulen")
 SATIR = {"reels": "🦍 Goril bu sabah sevinçli", "post": "🦍 Goril bugün sevinçli", "hafta": "🦍 Goril bu hafta sevinçli",
          "ay": "🦍 Goril bu ay sevinçli"}
-YOK = {"goril": None, "maskot": None, "maskot_js": None, "goril_satiri": ""}
+YOK = {"goril": None, "maskot": None, "maskot_js": None, "goril_satiri": "", "goril_poz": None}
 ETIKET_AYRAC = " · goril: "                    # takipci.md'deki paylaşım adına eklenir (bot/kayit.py)
 SURE_SINIRI = 120                              # sn: gorilli üretim bu sürede bitmezse gorilsiz üretilir
+
+# ---------------------------------------------------------------- sakin gün pozları (#74)
+POZ_ACIK = True
+POZLAR = ("istif", "cay", "esneme", "gazete", "saat")   # dönüş sırası (istif = olağan istifçi goril)
+POZ_DUSUS = ("istif", "cay", "gazete")                  # düşüş gününde yalnız bunlar (esneme ve saat yok)
+POZ_CAPA = date(2026, 12, 21)                           # durumsuz dizinin 0. adımı (pazartesi)
+POZ_KAYMA = {"reels": 0, "post": 2, "hafta": 1, "ay": 3}   # aynı gün sabah ve akşam farklı başlasın
+POZ_KLASOR = Path(__file__).resolve().parent.parent / "templates" / "goril"
+POZ_ADLARI = {"istif": "istifçi (külçe dizer)", "cay": "çay içiyor", "esneme": "esneyip geriniyor",
+              "gazete": "gazete okuyor", "saat": "saatine bakıyor"}
 
 
 def aktif_mi(gun):
@@ -88,6 +108,86 @@ def _zorlanan(v, tur, ornek):
     return z
 
 
+def _adim(gun, tur):
+    """Bu paylaşımın dizideki adımı: hafta içi paylaşımda iş günü sayısı, haftalıkta hafta, aylıkta ay (çapadan beri).
+    Çapadan önce ya da hafta sonu günlük paylaşımda None."""
+    if tur in GUNLUK:
+        if gun.weekday() >= 5 or gun < POZ_CAPA:
+            return None
+        gunler = (gun - POZ_CAPA).days
+        return gunler // 7 * 5 + gun.weekday() - POZ_CAPA.weekday()
+    if tur == "hafta":
+        return (gun - POZ_CAPA).days // 7 if gun >= POZ_CAPA else None
+    if tur == "ay":
+        n = (gun.year - POZ_CAPA.year) * 12 + gun.month - POZ_CAPA.month
+        return n if n >= 0 else None
+    return None
+
+
+def poz_dizisi(n, kayma=0):
+    """n. adımın (olağan gün pozu, düşüş günü pozu). Durumsuz ama zincirli: her adımda bir önceki adımın iki olası pozu
+    (olağan ya da düşüş) yasaktır; böylece dün hangi yönde kapanmış olursa olsun bugün aynı poz gelmez."""
+    yasak = set()
+    olagan = dusus = "istif"
+    for i in range(n + 1):
+        bas = (2 * i + i // 5 + kayma) % len(POZLAR)   # her hafta bir kayar: aynı gün hep aynı poz olmasın
+        olagan = next(p for j in range(len(POZLAR)) if (p := POZLAR[(bas + j) % len(POZLAR)]) not in yasak)
+        bas = (i + kayma) % len(POZ_DUSUS)
+        dusus = next(p for j in range(len(POZ_DUSUS)) if (p := POZ_DUSUS[(bas + j) % len(POZ_DUSUS)]) not in yasak)
+        yasak = {olagan, dusus}
+    return olagan, dusus
+
+
+def dusus_mu(v):
+    """Görselde ▼ olan gün (%0,00 dahil; bot/insan.py'deki balon kuralıyla aynı)."""
+    g = v.get("gram_deg") or {}
+    return g.get("yon") == "dusus" or (g.get("yuzde") or 0) < 0
+
+
+def poz_okunur_mu(poz):
+    try:
+        return all((POZ_KLASOR / f"{poz}.{u}").read_text(encoding="utf-8").strip() for u in ("svg", "js"))
+    except Exception:
+        return False
+
+
+def istif_pozu(v, tur, gun, ornek=False):
+    """İstif hâlinin çizimi (#74): POZLAR'dan biri. Kapalıysa, çapadan önceyse ya da her hatada "istif".
+    Önizleme: GORIL_POZ (yalnız --ornek ile) pozu zorlar; düşüş kuralını aşmaz."""
+    try:
+        z = os.environ.get("GORIL_POZ", "").strip() if ornek else ""
+        if z in POZLAR:
+            poz = z if (z in POZ_DUSUS or not dusus_mu(v)) else "istif"
+        else:
+            if not POZ_ACIK:
+                return "istif"
+            n = _adim(gun, tur)
+            if n is None:
+                return "istif"
+            olagan, dusus = poz_dizisi(n, POZ_KAYMA.get(tur, 0))
+            poz = dusus if dusus_mu(v) else olagan
+        return poz if poz == "istif" or poz_okunur_mu(poz) else "istif"
+    except Exception:
+        return "istif"
+
+
+def poz_alanlari(poz):
+    return {"goril_poz": poz, "maskot": f"goril/{poz}.svg", "maskot_js": f"goril/{poz}.js"}
+
+
+def poz_takvimi(bas, son, tur="post"):
+    """#74 önizleme ve onay için: bas–son arasındaki her günün (olağan, düşüş) pozu."""
+    satirlar, gun = [], bas
+    while gun <= son:
+        n = _adim(gun, tur)
+        if n is not None:
+            o, d = poz_dizisi(n, POZ_KAYMA.get(tur, 0))
+            satirlar.append(f"{gun.isoformat()} {('Pzt', 'Sal', 'Çar', 'Per', 'Cum')[gun.weekday()] if gun.weekday() < 5 else ''}"
+                            f"  olağan={o:7s} düşüş={d}")
+        gun += timedelta(days=1)
+    return satirlar
+
+
 def kutlama_satiri(o, tur, v=None):
     """Haftalık/aylık özette goril kutlarken açıklamanın 2. satırı: nedenini söyler (Rıdvan, 18 Ekim 2026: kutlamanın
     nedeni görünsün). o: v["donem_ozel"] (bot/baslik.py → donem_ozel). Aylık özet ertesi ay paylaşıldığı için
@@ -114,8 +214,11 @@ def sablon_verisi(v, tur, gun, ornek=False):
         satir = SATIR[tur]
     elif d == "ozel" and tur in DONEM and v.get("donem_ozel"):
         satir = kutlama_satiri(v["donem_ozel"], tur, v)
-    return {"goril": d, "maskot": f"goril/{d}.svg", "maskot_js": f"goril/{d}.js",
-            "goril_satiri": (satir + "\n") if satir else ""}
+    alanlar = {"goril": d, "maskot": f"goril/{d}.svg", "maskot_js": f"goril/{d}.js",
+               "goril_satiri": (satir + "\n") if satir else "", "goril_poz": None}
+    if d == "istif":
+        alanlar.update(poz_alanlari(istif_pozu(v, tur, gun, ornek)))
+    return alanlar
 
 
 def etiket_ekle(etiket, durum_):
@@ -129,3 +232,12 @@ def etiket_ayir(etiket):
     bas, son = etiket.split(ETIKET_AYRAC, 1)
     d, _, kalan = son.partition(" ")
     return (bas + (" " + kalan if kalan else "")), (d if d in DURUMLAR else None)
+
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) >= 4 and sys.argv[1] == "poz-takvim":
+        print("\n".join(poz_takvimi(date.fromisoformat(sys.argv[2]), date.fromisoformat(sys.argv[3]),
+                                     sys.argv[4] if len(sys.argv) > 4 else "post")))
+    else:
+        print("Kullanım: python bot/goril.py poz-takvim 2026-12-21 2027-01-15 [post|reels|hafta|ay]")

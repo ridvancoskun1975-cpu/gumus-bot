@@ -23,6 +23,9 @@
       onaylı alt sınırına kadar (y 1628; `kart_yuk` = 1367 × 1,03); (2) boşluklar biraz daralır (`k_*`; yazı boyları
       ve oranlar aynı); (3) alt notlar tek satırda kalır. Ancak bunlardan sonra da sığmazsa aşağıdaki betik çerçeveyi
       bütünüyle küçültür (yalnız son güvenlik; gerçek kartlarla gerekmiyor). Kartsız günde hiçbir şey değişmez. -#}
+  {#- #74 özel an (31 Aralık akşamı): balon kartın yerine çıkar (bot/insan.py → balon_kart_yerine); balon düşerse
+      (yerleşim, gorilsiz yol) kart olduğu gibi geri gelir. Bayrak yoksa bugünkü gibi. -#}
+  {% set gunun_notu = None if (maskot and goril_balon and balon_kart_yerine) else gunun_notu %}
   {% set k = gunun_notu %}{% set kart_yuk = 1367 %}
   <div class="cerceve" style="position: absolute; left: 96px; top: 220px; width: 814px; {{ 'min-height' if gunun_notu else 'height' }}: 1280px; display: flex;
        flex-direction: column; justify-content: space-between; transform: scale(1.03); transform-origin: 0 0">

@@ -313,6 +313,8 @@ kontrol(main.YORUM_REELS_HABER_SN >= 10, "müzikli (yedek) sürümde haber sahne
 # 5e) #70 geçiş cümleleri (ONAY BEKLİYOR): sesli okumada 6 yuva haftaya göre A/B/C döner; ekran, öğe adları ve sahne
 #     sayısı değişmez; bayrak kapalıyken birebir bugünkü okunuş; her hata A; yasal cümle her hafta aynen.
 YASAL = "Bu yorum üst düzey yapay zekâ ile üretilmiştir; bir değerlendirmedir, yatırım tavsiyesi değildir."
+# 5e #70'in kendi okunuşunu sınar: #74 açılış selamı burada kapalı (kendi sınaması 5f'de)
+_selam_eski, yorum.ACILIS_SELAMI = yorum.ACILIS_SELAMI, False
 vg = {**v, "haberler": hb, "hafta_araligi": "14–18 Aralık", "tarih": "20 Aralık 2026"}
 vg["vadeler"] = [{**x, "onceki": None} for x in vg["vadeler"]]
 
@@ -446,6 +448,85 @@ print("#70 geçiş takvimi:\n  " + "\n  ".join(tk))
 kontrol(len(tk) == 3 and tk[0].startswith("2026-12-20  ileri=B  vade_baslik=C  haber_baslik=A  haber_konu=B  site=C  son=A")
         and tk[2].startswith("2027-01-03  ileri=A  vade_baslik=B  haber_baslik=C  haber_konu=A  site=B  son=C"),
         "#70 takvim çıktısı")
+yorum.ACILIS_SELAMI = _selam_eski
+
+# 5f) #74 açılış selamı (Rıdvan, 21 Aralık 2026: "b ve c olsun dönüşümlü olabilir. ek 2 tane de gerekiyor"; ses
+#     örneklerinden sonra "hepsi uygun"): kapak sahnesinin en başında, "Gümüş görünümü: …"dan önce yalnız okunur;
+#     27 Aralık 2026 pazarından başlar, dört onaylı cümle haftaya göre bu sırayla döner; ayrı bayrak; her hata selamsız.
+SELAMLAR = ["Merhaba, haftalık gümüş özetine hoş geldiniz.",
+            "İyi pazarlar, geçen haftanın gümüş özetiyle buradayız.",
+            "Günaydın, haftanın gümüş özeti karşınızda.",
+            "Merhaba, gümüşte bir haftayı daha geride bıraktık."]
+kontrol(list(yorum.GECIS_TABLOSU["acilis"]) == SELAMLAR, "#74 selam tablosu: onaylı dört cümle, bu sırayla")
+kontrol(yorum.ACILIS_SELAMI is True and yorum.ACILIS_BASLANGIC == date(2026, 12, 27), "#74 selam açık, 27 Ara 2026'dan")
+kontrol("acilis" not in yorum.GECIS_YUVALARI and yorum.GECIS_YUVALARI
+        == ("ileri", "vade_baslik", "haber_baslik", "haber_konu", "site", "son"), "#74 #70 yuvaları ve sırası değişmedi")
+_p0 = date(2026, 12, 27)
+_sel = [yorum.acilis_selami(_p0 + timedelta(days=7 * i)) for i in range(12)]
+kontrol(_sel[:4] == SELAMLAR and _sel[4:8] == SELAMLAR and all(_sel[i] != _sel[i + 1] for i in range(11)),
+        "#74 selam haftaya göre sırayla döner, art arda iki pazar aynı değil")
+kontrol(yorum.acilis_selami(date(2026, 12, 20)) == "" and yorum.acilis_selami(date(2026, 12, 26)) == SELAMLAR[0]
+        and yorum.acilis_selami(date(2026, 12, 21)) == SELAMLAR[0] and yorum.acilis_selami(date(2027, 1, 3)) == SELAMLAR[1],
+        "#74 başlangıçtan önce selam yok; hafta içi tarih gelen pazarın selamını alır (cumartesi denemesi)")
+# #70 geçiş seçimi selamdan etkilenmez
+kontrol(all(yorum.gecis_secimi(_p0 + timedelta(days=7 * i)) == secimler[11 + i] for i in range(9)),
+        "#74 #70 geçiş seçimleri aynen")
+# okunuş: yalnız kapağın ilk öğesinin başına eklenir; öğe adları, sahne sayısı, öbür her şey birebir
+_vs = {**vg, "tarih": "27 Aralık 2026"}
+_acik = yorum.seslendirme_parcalari(_vs)
+yorum.ACILIS_SELAMI = False
+try:
+    _kapali = yorum.seslendirme_parcalari(_vs)
+finally:
+    yorum.ACILIS_SELAMI = _selam_eski
+kontrol(_acik[0][0] == ("baslik", SELAMLAR[0] + " " + _kapali[0][0][1]) and _kapali[0][0][1].startswith("Gümüş görünümü: "),
+        "#74 selam 'Gümüş görünümü'nden önce, aynı öğede")
+kontrol(_adlar(_acik) == _adlar(_kapali) and _acik[0][1:] == _kapali[0][1:] and _acik[1:] == _kapali[1:],
+        "#74 selam dışında okunuş, öğe adları ve sahne sayısı birebir")
+kontrol(dict(yorum.seslendirme_parcalari({**vg, "tarih": "3 Ocak 2027"})[0])["baslik"].startswith(SELAMLAR[1] + " Gümüş görünümü:")
+        and dict(yorum.seslendirme_parcalari(vg, bugun=date(2027, 1, 10))[0])["baslik"].startswith(SELAMLAR[2] + " ")
+        and dict(yorum.seslendirme_parcalari(vg, bugun=date(2027, 1, 17))[0])["baslik"].startswith(SELAMLAR[3] + " "),
+        "#74 3, 10, 17 Ocak: B, D, E sırasıyla")
+kontrol(dict(yorum.seslendirme_parcalari(vg)[0])["baslik"].startswith("Gümüş görünümü: "), "#74 20 Ara: selam yok")
+# #70 kapalıyken de selam kendi bayrağıyla okunur (ayrı bayrak)
+_gecis_eski2, yorum.GECIS_CUMLELERI = yorum.GECIS_CUMLELERI, False
+try:
+    kontrol(dict(yorum.seslendirme_parcalari(_vs)[0])["baslik"].startswith(SELAMLAR[0] + " "), "#74 #70 kapalıyken selam var")
+finally:
+    yorum.GECIS_CUMLELERI = _gecis_eski2
+# hata yolları: selamsız
+for tarih_ in (None, "", "bozuk", "32 Aralık 2026"):
+    kontrol(dict(yorum.seslendirme_parcalari({**vg, "tarih": tarih_})[0])["baslik"].startswith("Gümüş görünümü: "),
+            f"#74 tarih yok/bozuk ({tarih_!r}): selamsız")
+for bozuk in ([], None, ["", "  "], [None, 3], "x"):
+    _t = dict(yorum.GECIS_TABLOSU)
+    _t["acilis"] = bozuk
+    _tab_eski, yorum.GECIS_TABLOSU = yorum.GECIS_TABLOSU, _t
+    try:
+        kontrol(yorum.acilis_selami(_p0) == "" and dict(yorum.seslendirme_parcalari(_vs)[0])["baslik"]
+                .endswith("Gümüş görünümü: " + _kapali[0][0][1].split("Gümüş görünümü: ", 1)[1]),
+                f"#74 selam listesi bozuk ({bozuk!r}): kırılmaz")
+    finally:
+        yorum.GECIS_TABLOSU = _tab_eski
+_t = {k: x for k, x in yorum.GECIS_TABLOSU.items() if k != "acilis"}
+_tab_eski, yorum.GECIS_TABLOSU = yorum.GECIS_TABLOSU, _t
+try:
+    kontrol(yorum.acilis_selami(_p0) == "", "#74 selam yuvası yoksa selamsız")
+finally:
+    yorum.GECIS_TABLOSU = _tab_eski
+# liste uzayınca (ileride yeni onaylı cümle) dönüş kendiliğinden: 5 cümleyle 5 haftada bir
+_t = dict(yorum.GECIS_TABLOSU)
+_t["acilis"] = SELAMLAR + ["Beşinci deneme cümlesi."]
+_tab_eski, yorum.GECIS_TABLOSU = yorum.GECIS_TABLOSU, _t
+try:
+    _s5 = [yorum.acilis_selami(_p0 + timedelta(days=7 * i)) for i in range(10)]
+    kontrol(_s5[:5] == _t["acilis"] and _s5[5:] == _t["acilis"], "#74 liste uzunluğu değişince dönüş doğru")
+finally:
+    yorum.GECIS_TABLOSU = _tab_eski
+kontrol(all(len(x) <= 60 and not any(c.isdigit() for c in x) for x in SELAMLAR), "#74 selamlarda rakam yok (para okunuşu etkilenmez)")
+tk2 = yorum.gecis_takvimi(date(2026, 12, 27), date(2027, 1, 17))
+print("#74 selam takvimi:\n  " + "\n  ".join(tk2))
+kontrol(all(f'selam="{x}"' in t for x, t in zip(SELAMLAR, tk2)), "#74 takvim çıktısında selam")
 
 
 # 6) Siyasi gelişmeler (Rıdvan, 6 Kasım 2026; Projede claude/pazar-siyaset.md): kurum adı serbest, kişi/parti adı yok;

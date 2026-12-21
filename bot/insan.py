@@ -30,19 +30,34 @@ istiyorum"; 10:23: "1 2 3 görelim. Ama çok sık olmamalı." Karar notu Projede
    balon başlığın yerini alır (balon_baslik_yerine, reels.html); açıklamada ve kapakta başlık kalır; balon düşerse
    başlık geri gelir. Goril yoksa balon da yok (şablon `maskot and goril_balon`).
 
+4. Takipçi teşekkürü (#74; Rıdvan, 21 Aralık 2026: "diğerleri uygun"): takipçi sayısı 1.500, 2.000, 2.500, 3.000
+   eşiğini ilk aştıktan sonraki ilk uygun hafta içi akşam özetinde gorilin balonunda bir kez (TESEKKUR). Uygun akşam:
+   pazartesi, çarşamba, cuma (salı/perşembe kart günü); manşet, günün başlığı, özel gün, düşüş günü ve
+   sevinen/üzülen gorilde yok (sonraki uygun akşama kayar). Sayı ve gösterilen eşikler özel gumus-kayit'ten
+   (takipci.md ve insan/tesekkur.json) iş akışında veri/tesekkur.json'a iner (tesekkur_indir); "bir kez"i
+   bot/kayit.py paylaşımdan sonra insan/tesekkur.json'a yazar. TESEKKUR_BASLANGIC'tan önce aşılmış eşik gösterilmez
+   (TESEKKUR_GECIKMELI'ye yazılan hariç). Sayı hiçbir zaman günlüğe yazılmaz. Her hata balonsuz paylaşım.
+5. Özel an balonları (#74): OZEL_ANLAR'daki iki tarih (31 Aralık 2026 akşamı "N yıl önce" kartının yerine; 4 Ocak 2027
+   sabahı başlığın yerine, #67 gibi). Düşüş ve manşet gününde yok; balon düşerse kart / başlık geri gelir.
+
+Cuma akşamı balonuna 21 Aralık 2026'da üç cümle eklendi (#74, Rıdvan "diğerleri uygun"); dönüş ve düşüş kuralı aynı.
+
 Hiçbir hata paylaşımı durdurmaz: main.insan_alanlari her hatada eklemesiz devam eder. Kapatmak için ACIK = False.
 Yalnızca standart kütüphane (neden kartı anthropic'i yalnız gerektiğinde yükler). Sınama: python bot/test_insan.py
 """
+import json
 import os
 import re
 import threading
 from datetime import date, timedelta
+from pathlib import Path
 
 ACIK = True
 # Canlıya alma: Rıdvan, 12 Kasım 2026 00:33: "ilk paylaşımda başla" (Claude 16 Kasım raporundan sonrasını önermişti).
 BASLANGIC = date(2026, 11, 12)
 
-YOK = {"gunun_notu": None, "goril_balon": None, "balon_baslik_yerine": False}
+YOK = {"gunun_notu": None, "goril_balon": None, "balon_baslik_yerine": False, "balon_kart_yerine": False,
+       "tesekkur": None}
 
 # ---------------------------------------------------------------- 1. hesap kartı
 
@@ -126,6 +141,10 @@ BALON = {
         "İyi hafta sonları!",
         "Sakin günler de güzel. Yarın özetteyiz.",
         "Hafta sonu. Herkese iyi dinlenmeler!",
+        # #74 (Rıdvan, 21 Aralık 2026 "diğerleri uygun"): hem sakin hem hareketli cumaya
+        "İyi hafta sonları, pazartesi görüşürüz.",
+        "Keyifli bir hafta sonu dilerim.",
+        "Cumartesi haftalık özette buluşalım.",
     ],
     ("cuma", "gezinen"): [
         "Hareketli bir haftayı geride bıraktık.",
@@ -136,10 +155,37 @@ BALON = {
         "Hareketli bir cuma. İyi hafta sonları!",
         "Bu haftayı yarın birlikte özetleyelim.",
         "Volta bitti, hafta sonu dinleniyorum.",
+        "İyi hafta sonları, pazartesi görüşürüz.",
+        "Keyifli bir hafta sonu dilerim.",
+        "Cumartesi haftalık özette buluşalım.",
     ],
 }
 BALON_EN_UZUN = 46                # karakter: balon (400 px, 30 px yazı) iki satırı geçmesin
-ZORLA = ("hesap", "gecmis", "balon", "neden")
+ZORLA = ("hesap", "gecmis", "balon", "neden", "tesekkur")
+
+# ---------------------------------------------------------------- 4. takipçi teşekkürü (#74)
+TESEKKUR_ACIK = True
+TESEKKUR = {   # Rıdvan'ın onayladığı cümleler, birebir
+    1500: "1.500 kişi olduk, teşekkürler!",
+    2000: "2.000 kişiyiz. İyi ki varsınız!",
+    2500: "2.500! Birlikte büyüyoruz.",
+    3000: "3.000 kişi olduk. Çok teşekkürler!",
+}
+TESEKKUR_GUNLERI = {0, 2, 4}      # pazartesi, çarşamba, cuma akşamı (salı/perşembe kart günü)
+# Bu tarihten önce aşılmış eşik gösterilmez, sıradaki beklenir (1.500 14 Aralık 2026'da aşıldı). Geç teşekkür
+# istenirse eşik TESEKKUR_GECIKMELI'ye yazılır (ör. {1500}): o zaman da ilk uygun akşamda bir kez çıkar.
+TESEKKUR_BASLANGIC = date(2026, 12, 22)
+TESEKKUR_GECIKMELI = frozenset()
+TESEKKUR_DOSYA = Path(__file__).resolve().parent.parent / "veri" / "tesekkur.json"   # iş akışı indirir
+TESEKKUR_KAYIT = "insan/tesekkur.json"   # gumus-kayit: gösterilen eşikler (bot/kayit.py yazar)
+ORNEK_TESEKKUR = 2000                     # önizleme (INSAN_ZORLA=tesekkur)
+
+# ---------------------------------------------------------------- 5. özel an balonları (#74)
+OZEL_AN_ACIK = True
+OZEL_ANLAR = {   # (gün, tür): cümle — yalnız bu iki tarih (Rıdvan, 21 Aralık 2026)
+    (date(2026, 12, 31), "post"): "Yılın son özeti. İyi seneler!",          # "N yıl önce" kartının yerine
+    (date(2027, 1, 4), "reels"): "Yeni yılın ilk haftası, hayırlı olsun!",   # başlığın yerine (#67 gibi)
+}
 
 
 def _tr(x, basamak=2):
@@ -442,6 +488,125 @@ def goril_balonu(v, gecmis_gram, tur, gun, zorla=None):
     return balon_cumlesi(an, hal, gun)
 
 
+def _balon_engeli(v, baslik_serbest=False):
+    """Balonun genel engelleri (hâl, manşet, başlık, özel gün, düşüş günü). Engel varsa True."""
+    if v.get("goril") not in ("istif", "gezinen"):
+        return True
+    if v.get("buyuk_hareket") or v.get("ozel") or (v.get("gun_baslik") and not baslik_serbest):
+        return True
+    return v["gram_deg"]["yon"] == "dusus" or v["gram_deg"]["yuzde"] < 0
+
+
+def ozel_an_balonu(v, tur, gun):
+    """#74: OZEL_ANLAR'daki gün ve türde cümle; yoksa ya da engel varsa None. 4 Ocak sabahı başlık engel değil
+    (balon başlığın yerine çıkar); 31 Aralık akşamı başlık varsa balon yok (kart kalır)."""
+    if not (OZEL_AN_ACIK and aktif_mi(gun)):
+        return None
+    cumle = OZEL_ANLAR.get((gun, tur))
+    if not cumle or _balon_engeli(v, baslik_serbest=(tur == "reels")):
+        return None
+    return cumle
+
+
+def tesekkur_durumu(dosya=None, gun=None):
+    """veri/tesekkur.json (iş akışı bugün indirir): {"sayi", "ilk_asim", "gosterilen", "tarih"}. Yoksa, bozuksa ya da
+    bugünün değilse None."""
+    try:
+        d = json.loads(Path(dosya or TESEKKUR_DOSYA).read_text(encoding="utf-8"))
+        if gun is not None and d.get("tarih") != gun.isoformat():
+            return None
+        return d if isinstance(d.get("sayi"), int) else None
+    except Exception:
+        return None
+
+
+def tesekkur_esigi(durum, gun):
+    """Gösterilecek eşik ya da None: sayı eşiğin üstünde, eşik daha önce gösterilmemiş ve TESEKKUR_BASLANGIC'tan
+    (ya da TESEKKUR_GECIKMELI'de) sonra aşılmış. Birden çoksa en büyüğü (kayıt küçükleri de gösterilmiş sayar)."""
+    if not durum:
+        return None
+    sayi, ilk = durum["sayi"], durum.get("ilk_asim") or {}
+    gosterilen = {int(k) for k in (durum.get("gosterilen") or {})}
+    uygun = []
+    for esik in sorted(TESEKKUR):
+        if sayi < esik or esik in gosterilen or any(g > esik for g in gosterilen):
+            continue
+        asim = ilk.get(str(esik))
+        if esik not in TESEKKUR_GECIKMELI and (not asim or date.fromisoformat(asim) < TESEKKUR_BASLANGIC):
+            continue
+        uygun.append(esik)
+    return uygun[-1] if uygun else None
+
+
+def tesekkur_balonu(v, tur, gun, zorla=None, durum=None):
+    """(cümle, eşik) ya da (None, None). Yalnız hafta içi pzt/çar/cuma akşam özeti; genel balon engelleri geçerli."""
+    if tur != "post":
+        return None, None
+    if zorla == "tesekkur":
+        esik = ORNEK_TESEKKUR
+    else:
+        if not (TESEKKUR_ACIK and aktif_mi(gun)) or gun.weekday() not in TESEKKUR_GUNLERI:
+            return None, None
+        esik = tesekkur_esigi(durum if durum is not None else tesekkur_durumu(gun=gun), gun)
+    if not esik or _balon_engeli(v):
+        return None, None
+    return TESEKKUR[esik], esik
+
+
+def takipci_satirlari(metin):
+    """takipci.md tablosu: [(tarih, sayı), …] eskiden yeniye (bot/kayit.py → satirlari_oku)."""
+    import kayit
+    return [(t, n) for t, _s, _a, n in kayit.satirlari_oku(metin)]
+
+
+def tesekkur_hesapla(takipci_md, kayit_json, bugun):
+    """İndirilen iki dosyadan veri/tesekkur.json içeriği (sayı günlüğe yazılmaz)."""
+    satirlar = takipci_satirlari(takipci_md)
+    if not satirlar:
+        raise ValueError("takipci.md'de kayıt yok")
+    ilk = {}
+    for esik in TESEKKUR:
+        ust = [t for t, n in satirlar if n >= esik]
+        if ust:
+            ilk[str(esik)] = ust[0]
+    try:
+        gosterilen = (json.loads(kayit_json) if kayit_json else {}).get("gosterilen") or {}
+    except Exception:
+        gosterilen = {}
+    return {"tarih": bugun.isoformat(), "sayi": satirlar[-1][1], "ilk_asim": ilk, "gosterilen": gosterilen}
+
+
+def tesekkur_indir(bugun=None):
+    """İş akışı (paylas.yml → "Takipçi teşekkür bilgisi"): gumus-kayit'ten takipci.md ve insan/tesekkur.json'u okuyup
+    veri/tesekkur.json'a yazar. Sayı yazdırılmaz (depo ve günlükler herkese açık)."""
+    import kayit
+    from datetime import datetime
+    bugun = bugun or datetime.now(kayit.TR_SAAT).date()
+    md, _ = kayit.dosyayi_al()
+    try:
+        kj, _ = kayit.dosyayi_al(TESEKKUR_KAYIT)
+    except kayit.KayitHatasi:
+        kj = ""
+    d = tesekkur_hesapla(md, kj, bugun)
+    TESEKKUR_DOSYA.parent.mkdir(parents=True, exist_ok=True)
+    TESEKKUR_DOSYA.write_text(json.dumps(d), encoding="utf-8")
+    print("Takipçi teşekkür bilgisi indirildi (sayı günlüğe yazılmaz).")
+
+
+def tesekkur_isle(kayit_json, esik, gun):
+    """Gösterilen eşiği (ve altındakileri) insan/tesekkur.json içeriğine ekler; yeni metni döndürür."""
+    try:
+        d = json.loads(kayit_json) if kayit_json else {}
+    except Exception:
+        d = {}
+    g = d.get("gosterilen") or {}
+    for e in TESEKKUR:
+        if e <= esik and str(e) not in g:
+            g[str(e)] = gun.isoformat()
+    d["gosterilen"] = g
+    return json.dumps(d, ensure_ascii=False, indent=2) + "\n"
+
+
 # ---------------------------------------------------------------- hepsi
 
 def sablon_verisi(v, gecmis_gram, tur, gun, ornek=False, kalan_sn=None, ons=None):
@@ -457,6 +622,31 @@ def sablon_verisi(v, gecmis_gram, tur, gun, ornek=False, kalan_sn=None, ons=None
         kart = gecmis_karti(v, gecmis_gram, tur, gun, zorla=z, ons=ons)
     if kart is None and z in (None, "hesap"):
         kart = hesap_karti(v, gecmis_gram, tur, gun, zorla=z)
-    balon = goril_balonu(v, gecmis_gram, tur, gun, zorla=z)
-    return {"gunun_notu": kart, "goril_balon": balon,
-            "balon_baslik_yerine": bool(balon) and balon_baslik_yerine(v, tur, gun)}
+    balon = goril_balonu(v, gecmis_gram, tur, gun, zorla=z if z != "tesekkur" else None)
+    baslik_yerine = bool(balon) and balon_baslik_yerine(v, tur, gun)
+    kart_yerine, tesekkur = False, None
+    # #74: tek balon; öncelik özel an > takipçi teşekkürü > olağan balon. Her hata olağan balona düşer.
+    try:
+        an = ozel_an_balonu(v, tur, gun)
+        if an:
+            balon, baslik_yerine = an, tur == "reels" and bool(v.get("gun_baslik"))
+            kart_yerine = tur == "post" and kart is not None
+        else:
+            t_cumle, t_esik = tesekkur_balonu(v, tur, gun, zorla=z)
+            if t_cumle:
+                balon, baslik_yerine, tesekkur = t_cumle, False, t_esik
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::Özel balon belirlenemedi ({type(e).__name__}); olağan balonla devam.")
+    return {"gunun_notu": kart, "goril_balon": balon, "balon_baslik_yerine": baslik_yerine,
+            "balon_kart_yerine": kart_yerine, "tesekkur": tesekkur}
+
+
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["tesekkur-indir"]:
+        try:
+            tesekkur_indir()
+        except Exception as e:  # noqa: BLE001 — balon çıkmaz, paylaşım etkilenmez
+            print(f"::warning::Takipçi teşekkür bilgisi alınamadı ({type(e).__name__}); bu akşam teşekkür balonu yok.")
+    else:
+        print("Kullanım: python bot/insan.py tesekkur-indir")

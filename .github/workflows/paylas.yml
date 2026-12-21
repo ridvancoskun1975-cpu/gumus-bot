@@ -435,6 +435,17 @@ jobs:
             echo "::warning::Seslendirme anahtarı alınamadı; rehber Reels'i yalnızca müzikle üretilecek."
           fi
 
+      # Takipçi teşekkür balonu (#74; bot/insan.py → tesekkur_indir): akşam özetinde takipçi sayısı ve gösterilmiş
+      # eşikler özel gumus-kayit'ten (takipci.md, insan/tesekkur.json) veri/tesekkur.json'a iner. Sayı günlüğe yazılmaz.
+      # Hata verirse o akşam teşekkür balonu çıkmaz; paylaşım etkilenmez.
+      - name: Takipçi teşekkür bilgisi
+        if: needs.kontrol.outputs.tur == 'post'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          KAYIT_PAT: ${{ secrets.KAYIT_PAT }}
+        run: python bot/insan.py tesekkur-indir
+
       - name: Görseli / videoyu üret
         id: uret
         # rehber ve arşiv Reels'i: bölümün tamamı kare kare seslendirilir (Gemini dakikalık sınırında bekleme olabilir)
