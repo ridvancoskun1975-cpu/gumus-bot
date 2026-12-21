@@ -1972,7 +1972,7 @@ def goril_alanlari(veri, tur, ornek=False):
 
 
 INSAN_YOK = {"gunun_notu": None, "goril_balon": None, "balon_baslik_yerine": False, "balon_kart_yerine": False,
-             "tesekkur": None}
+             "tesekkur": None, "ozel_balon": False}
 
 
 def bugunku_ons(f):
@@ -1991,6 +1991,18 @@ def insan_alanlari(veri, fiyat, tur, ornek=False):
     except Exception as e:
         print(f"::warning::İnsan dokunuşu belirlenemedi, eklemesiz devam ediliyor: {type(e).__name__}: {e}")
         return dict(INSAN_YOK)
+
+
+def ozel_balon_pozu(veri):
+    """#74: özel balon gününde (takipçi teşekkürü, 31 Aralık, 4 Ocak) istif hâlindeki goril el sallar; dönüşümlü sakin
+    gün pozu kullanılmaz. Gezinen ve öbür hâller değişmez. Her hatada çizim olduğu gibi kalır."""
+    try:
+        if veri.get("ozel_balon") and veri.get("goril_balon") and veri.get("goril") == "istif" and veri.get("maskot"):
+            import goril
+            return goril.el_alanlari()
+    except Exception as e:
+        print(f"::warning::El sallayan goril seçilemedi ({type(e).__name__}); çizim olduğu gibi kalıyor.")
+    return {}
 
 
 def kozmetik_alanlari(veri, tur):
@@ -2162,8 +2174,13 @@ def goril_ciz(girdi, sonuc):
         if binen:
             balon_dustu = ", ".join(binen)
             d["veri"]["goril_balon"] = None
+    # #74: el sallayan yalnız balonla; balon düştüyse olağan istif (dönüşümlü poz kullanılmaz)
+    el_dustu = None
+    if not d["veri"].get("goril_balon") and d["veri"].get("goril_poz") == "el":
+        d["veri"].update(_istif_alanlari())
+        el_dustu = "el (balon yok)"
     # Sakin gün pozu (#74; bot/goril.py → istif_pozu): ölçülemezse ya da bir yazıya binerse olağan istife döner.
-    poz, poz_dustu = d["veri"].get("goril_poz"), None
+    poz, poz_dustu = d["veri"].get("goril_poz"), el_dustu
     # Olağan istif de aynı yazılara biniyorsa (ör. 3 haneli fiyatta ₺) poz kalır: istife dönmek bir şey kazandırmaz.
     if poz and poz != "istif" and d["veri"].get("goril") == "istif":
         try:
@@ -3863,6 +3880,7 @@ def _hazirla(tur, cikti, ornek, konu=None):
     veri.update(goril_alanlari(veri, tur, ornek))
     # İnsan dokunuşu (#33; bot/insan.py): hesap / neden kartı ve goril balonu. Her hatada eklemesiz devam.
     veri.update(insan_alanlari(veri, fiyat, tur, ornek))
+    veri.update(ozel_balon_pozu(veri))          # #74: özel balon gününde el sallayan goril
     veri.update(kozmetik_alanlari(veri, tur))   # bot/kozmetik.py; ayarlar kapalıyken hiçbir şey eklemez
     damga = datetime.now(TR_SAAT).strftime("%Y%m%d-%H%M")
     # Özel günde (eşik aşıldı / en az bir aylık en yüksek) aynı paylaşım özel görselle gider.

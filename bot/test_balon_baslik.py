@@ -79,7 +79,7 @@ bekle(main.INSAN_YOK["balon_kart_yerine"] is False and main.INSAN_YOK["tesekkur"
 import baslik  # noqa: E402
 from datetime import datetime  # noqa: E402
 GUN = datetime.now(main.TR_SAAT).date()
-YENI_AKSAM = (insan.BALON[("cuma", "istif")][-3:] + list(insan.TESEKKUR.values())
+YENI_AKSAM = (insan.BALON[("cuma", "istif")][-3:] + [insan.tesekkur_cumlesi(e) for e in insan.esikler(10000)]
               + [insan.OZEL_ANLAR[(date_, "post")] for date_, t_ in insan.OZEL_ANLAR if t_ == "post"])
 YENI_SABAH = [c for (d_, t_), c in insan.OZEL_ANLAR.items() if t_ == "reels"]
 
@@ -123,7 +123,7 @@ for taban in (84.05, 104.05, 150.05):
                 binen = main.balon_yerlesimi_denetle("reels", a_)
                 bekle(binen == [], f"#74 sabah {taban} ₺ {hal} başlık={bool(b_)}: '{c}' binmiyor ({binen})")
 # sakin gün pozlarıyla da (balon ve goril birlikte)
-for poz in ("cay", "esneme", "gazete", "saat"):
+for poz in ("cay", "esneme", "gazete", "saat", "el"):
     for gun_ici in (True, False):
         v = kur("post", 84.05, gun_ici, "istif", poz)
         bekle(v.get("goril_poz") == poz, f"#74 {poz}: poz seçildi")

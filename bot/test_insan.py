@@ -116,9 +116,9 @@ bekle(insan.goril_balonu(veri(0.2), hafta_arti, "reels", CUM) is None, "cuma sab
 c1 = insan.balon_cumlesi("pazartesi", "istif", PZT)
 c2 = insan.balon_cumlesi("pazartesi", "istif", PZT + timedelta(days=7))
 bekle(c1 != c2, "haftaya göre dönüyor")
-tum = {insan.balon_cumlesi("cuma", "istif", CUM + timedelta(days=7 * i)) for i in range(10)}
+tum = {insan.balon_cumlesi("cuma", "istif", insan.CUMA_SIRA_BASLANGIC + timedelta(days=7 * i)) for i in range(10)}
 bekle(len(tum) == 10, "10 haftada 10 farklı sakin cuma cümlesi")
-tum = {insan.balon_cumlesi("cuma", "gezinen", CUM + timedelta(days=7 * i)) for i in range(11)}
+tum = {insan.balon_cumlesi("cuma", "gezinen", insan.CUMA_SIRA_BASLANGIC + timedelta(days=7 * i)) for i in range(11)}
 bekle(len(tum) == 11, "11 haftada 11 farklı hareketli cuma cümlesi")
 # #74 (7): cumaya eklenen üç cümle iki grupta da, birebir; pazartesi grupları değişmedi
 YENI_CUMA = ["İyi hafta sonları, pazartesi görüşürüz.", "Keyifli bir hafta sonu dilerim.",
@@ -126,9 +126,23 @@ YENI_CUMA = ["İyi hafta sonları, pazartesi görüşürüz.", "Keyifli bir haft
 bekle(insan.BALON[("cuma", "istif")][-3:] == YENI_CUMA and insan.BALON[("cuma", "gezinen")][-3:] == YENI_CUMA,
       "#74 cuma: üç yeni cümle sakin ve hareketli grupta")
 bekle(len(insan.BALON[("pazartesi", "istif")]) == 9 and len(insan.BALON[("pazartesi", "gezinen")]) == 9, "#74 pazartesi aynı")
-gelen = {insan.goril_balonu(veri(0.2, "istif"), seri(CUM + timedelta(days=7 * i), [100.0, 100.0, 100.0, 100.0, 98.0, 98.0]),
-                           "post", CUM + timedelta(days=7 * i)) for i in range(10)}
-bekle(set(YENI_CUMA) <= gelen, "#74 yeni cuma cümleleri dönüşte gerçekten gelir")
+# B (Rıdvan 21 Ara "uygun"): yeni üç cümle 25 Aralık 2026'dan başlayan ilk üç cumada, sonra eskiler kendi sırasıyla
+C0 = insan.CUMA_SIRA_BASLANGIC
+bekle(C0 == date(2026, 12, 25) and C0.weekday() == 4, "#74 cuma sırası 25 Ara 2026 cumasından")
+for hal_ in ("istif", "gezinen"):
+    eski_ = insan.BALON[("cuma", hal_)][:-3]
+    gelen_ = [insan.goril_balonu(veri(0.2, hal_), seri(C0 + timedelta(days=7 * i), [100.0, 100.0, 100.0, 100.0, 98.0, 98.0]),
+                                 "post", C0 + timedelta(days=7 * i)) for i in range(len(eski_) + 3 + 3)]
+    bekle(gelen_[:3] == YENI_CUMA and gelen_[3:3 + len(eski_)] == eski_ and gelen_[3 + len(eski_):] == YENI_CUMA,
+          f"#74 B {hal_}: ilk üç cuma yeni cümleler, sonra eskiler sırasıyla, sonra başa döner: {gelen_[:5]}")
+    bekle(all(gelen_[i] != gelen_[i + 1] for i in range(len(gelen_) - 1)), f"#74 B {hal_}: art arda aynı cümle yok")
+bekle(insan.balon_cumlesi("cuma", "istif", date(2026, 12, 18)) == insan.BALON[("cuma", "istif")][(date(2026, 12, 18).toordinal() // 7) % 10],
+      "#74 B: başlangıçtan önceki cumalar eski formülle")
+bekle(insan.balon_cumlesi("pazartesi", "istif", date(2026, 12, 28)) == insan.BALON[("pazartesi", "istif")][(date(2026, 12, 28).toordinal() // 7) % 9],
+      "#74 B: pazartesi sırası değişmedi")
+bekle(insan.goril_balonu(veri(-0.2, "istif"), seri(C0, [100.0, 100.0, 100.0, 100.0, 98.0, 98.0]), "post", C0) is None,
+      "#74 B: düşüş cumasında yine balon yok")
+print("#74 cuma takvimi:\n  " + "\n  ".join(f"{g} sakin: {a} · hareketli: {b}" for g, a, b in insan.cuma_takvimi(C0)))
 bekle(insan.goril_balonu(veri(-0.2, "istif"), hafta_arti, "post", CUM + timedelta(days=7 * 7)) is None,
       "#74 yeni cümlelerin haftasında da düşüşte balon yok")
 
@@ -377,6 +391,40 @@ try:
         bekle(kayit.tesekkur_kaydet(False, Path(_d) / "yok.json", _simdi) is False, "#74 meta yoksa yazılmaz")
 finally:
     kayit.dosyayi_al, kayit.dosyayi_yaz = _al, _yaz
+
+# 3.000'den sonra her 500'ün katı (Rıdvan 21 Ara: "daha sonra her 500 ve katları"); 1.500 atlanır (A)
+bekle(insan.TESEKKUR_GECIKMELI == frozenset(), "#74 A: 1.500 geç teşekkür kapalı")
+bekle(insan.esikler(4100) == [1500, 2000, 2500, 3000, 3500, 4000] and insan.esikler(1499) == [], "#74 eşik dizisi")
+bekle([insan.tesekkur_cumlesi(e) for e in (2000, 2500, 3000)] == [insan.TESEKKUR[2000], insan.TESEKKUR[2500], insan.TESEKKUR[3000]],
+      "#74 2.000–3.000 onaylı cümleler aynen")
+bekle([insan.tesekkur_cumlesi(e) for e in (3500, 4000, 4500, 5000, 5500)] ==
+      ["3.500 kişi olduk, teşekkürler!", "4.000 kişiyiz. İyi ki varsınız!", "4.500! Birlikte büyüyoruz.",
+       "5.000 kişi olduk. Çok teşekkürler!", "5.500 kişi olduk, teşekkürler!"], "#74 3.000 sonrası onaylı kalıplar sırayla")
+bekle(all(len(insan.tesekkur_cumlesi(e)) <= insan.BALON_EN_UZUN for e in insan.esikler(10000)),
+      "#74 10.000'e kadar her teşekkür balona sığar")
+bekle(insan.tesekkur_cumlesi(10000) == "10.000 kişi olduk, teşekkürler!" or insan.tesekkur_cumlesi(10000).startswith("10.000"),
+      "#74 10.000 binlik noktalı")
+d4 = {"tarih": "2027-06-02", "sayi": 3620, "ilk_asim": {"2000": "2027-01-09", "2500": "2027-02-20", "3000": "2027-04-01",
+                                                          "3500": "2027-06-01"}, "gosterilen": {"2000": "x", "2500": "x", "3000": "x"}}
+bekle(insan.tesekkur_esigi(d4, date(2027, 6, 2)) == 3500, "#74 3.500 aşıldı: gösterilir")
+bekle(insan.tesekkur_esigi(dict(d4, gosterilen={"2000": "x"}), date(2027, 6, 2)) == 3500, "#74 birden çok eşik: yalnız en büyüğü")
+_dd = insan.tesekkur_hesapla("| 2027-06-01 | 09:55 | Reels | 3620 | +4 |\n| 2027-01-09 | 19:55 | Günlük özet | 2003 | +4 |",
+                             "", date(2027, 6, 2))
+bekle(_dd["ilk_asim"] == {"1500": "2027-01-09", "2000": "2027-01-09", "2500": "2027-06-01", "3000": "2027-06-01", "3500": "2027-06-01"},
+      f"#74 ilk aşım 3.000 sonrasını da kapsar: {_dd['ilk_asim']}")
+bekle(sorted(_json.loads(insan.tesekkur_isle("", 4000, date(2027, 7, 1)))["gosterilen"]) == ["1500", "2000", "2500", "3000", "3500", "4000"],
+      "#74 kayıt: gösterilen ve altındaki bütün eşikler")
+# özel balon bayrağı (main.ozel_balon_pozu el sallayan goril için)
+insan.tesekkur_durumu, _eski_d2 = (lambda dosya=None, gun=None: dict(d2, tarih=(gun or CUM2).isoformat())), insan.tesekkur_durumu
+try:
+    bekle(insan.sablon_verisi(veri(0.2, "istif"), seri(CUM2, [100.0] * 8), "post", CUM2)["ozel_balon"] is True, "#74 teşekkür: özel balon")
+finally:
+    insan.tesekkur_durumu = _eski_d2
+bekle(insan.sablon_verisi(veri(0.3, "istif", gram=84.05), gy, "post", YIL_SON)["ozel_balon"] is True, "#74 31 Ara: özel balon")
+bekle(insan.sablon_verisi(veri(0.3, "istif"), g4, "reels", YENI_YIL)["ozel_balon"] is True, "#74 4 Oca: özel balon")
+bekle(insan.sablon_verisi(veri(0.2, "istif"), hafta_arti, "post", CUM)["ozel_balon"] is False, "#74 olağan cuma: özel balon değil")
+bekle(insan.sablon_verisi(veri(-0.3, "istif", gram=84.05), gy, "post", YIL_SON)["ozel_balon"] is False, "#74 düşüş: özel balon yok")
+bekle(insan.YOK["ozel_balon"] is False, "#74 YOK bayrağı kapalı")
 
 # bütün yeni cümleler balona sığar
 YENILER = YENI_CUMA + list(insan.TESEKKUR.values()) + list(insan.OZEL_ANLAR.values())

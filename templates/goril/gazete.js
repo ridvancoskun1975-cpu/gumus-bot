@@ -1,13 +1,15 @@
 /* © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE */
 // Gazete okuyan goril (sakin gün pozu, #74): iki eliyle gazeteyi tutar; gözleri satırları soldan sağa izler, başı
-// her satırda hafifçe iner, ara ara kaşını kaldırıp gazeteyi düzeltir. Gazetede okunur yazı yok (yalnız çizgiler).
+// her satırda hafifçe iner, ara ara kaşını kaldırıp gazeteyi düzeltir. Büyük açık yaprak göğüs hizasında, goril
+// üstünden bakar; manşet şeridi, sütunlar, resim kutusu var, okunur yazı yok (yalnız şerit ve çizgi).
 // Bot her kare için window.kare(t) çağırır; çağrılmazsa durağan poz çizilir.
 (function () {
   const svg = document.getElementById('goril-gazete');
   if (!svg) return;
   const $ = id => document.getElementById(id);
   const hepsi = $('gg-hepsi'), govde = $('gg-govde'), bas = $('gg-bas'), gozbebek = $('gg-gozbebek'),
-        kas = $('gg-kas'), gazete = $('gg-gazete'), kollar = $('gg-kollar');
+        kas = $('gg-kas'), gazete = $('gg-gazete'), kollar = $('gg-kollar'),
+        eller = $('gg-eller');
 
   const GIRIS = 1.35, GIRIS_SURE = 0.45, T0 = GIRIS + GIRIS_SURE;
   const SATIR = 1.15, HISIR = 5.0;                  // bir satırı okuma süresi; gazeteyi düzeltme aralığı
@@ -39,8 +41,9 @@
       h = q < 1 ? Math.sin(Math.PI * q) : 0;
     }
     const ac = 0.8 * Math.sin(2 * Math.PI * tt / 3.1) + 2.5 * h;
-    gazete.setAttribute('transform', `translate(160 ${(246 - 4 * h).toFixed(2)}) rotate(${ac.toFixed(2)})`);
+    gazete.setAttribute('transform', `translate(160 ${(232 - 4 * h).toFixed(2)}) rotate(${ac.toFixed(2)})`);
     kollar.setAttribute('transform', `translate(0 ${(-4 * h).toFixed(2)})`);
+    eller.setAttribute('transform', `translate(0 ${(-4 * h).toFixed(2)})`);
     kas.setAttribute('transform', `translate(0 ${(-3 * h).toFixed(2)})`);
     govde.setAttribute('transform', `translate(160 334) scale(1 ${(1 + 0.012 * Math.sin(2 * Math.PI * tt / 2.4)).toFixed(4)}) translate(-160 -334)`);
   }

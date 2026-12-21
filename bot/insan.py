@@ -37,6 +37,8 @@ istiyorum"; 10:23: "1 2 3 görelim. Ama çok sık olmamalı." Karar notu Projede
    (takipci.md ve insan/tesekkur.json) iş akışında veri/tesekkur.json'a iner (tesekkur_indir); "bir kez"i
    bot/kayit.py paylaşımdan sonra insan/tesekkur.json'a yazar. TESEKKUR_BASLANGIC'tan önce aşılmış eşik gösterilmez
    (TESEKKUR_GECIKMELI'ye yazılan hariç). Sayı hiçbir zaman günlüğe yazılmaz. Her hata balonsuz paylaşım.
+   3.000'den sonra her 500'ün katında onaylı dört kalıp sayı değiştirilerek döner (esikler, tesekkur_cumlesi).
+   Özel balon günlerinde (teşekkür, özel an) istif hâlinde goril el sallar (goril.POZ_OZEL; main.ozel_balon_pozu).
 5. Özel an balonları (#74): OZEL_ANLAR'daki iki tarih (31 Aralık 2026 akşamı "N yıl önce" kartının yerine; 4 Ocak 2027
    sabahı başlığın yerine, #67 gibi). Düşüş ve manşet gününde yok; balon düşerse kart / başlık geri gelir.
 
@@ -57,7 +59,7 @@ ACIK = True
 BASLANGIC = date(2026, 11, 12)
 
 YOK = {"gunun_notu": None, "goril_balon": None, "balon_baslik_yerine": False, "balon_kart_yerine": False,
-       "tesekkur": None}
+       "tesekkur": None, "ozel_balon": False}
 
 # ---------------------------------------------------------------- 1. hesap kartı
 
@@ -171,6 +173,11 @@ TESEKKUR = {   # Rıdvan'ın onayladığı cümleler, birebir
     2500: "2.500! Birlikte büyüyoruz.",
     3000: "3.000 kişi olduk. Çok teşekkürler!",
 }
+# 3.000'den sonra her 500'ün katı (Rıdvan, 21 Aralık 2026: "2000 olunca otomatik çıksın. daha sonra her 500 ve
+# katları"): yeni cümle yazılmaz, onaylı dört kalıp sayı değiştirilerek sırayla döner (3.500 → 1., 4.000 → 2., …).
+TESEKKUR_ADIM = 500
+TESEKKUR_KALIPLARI = ("{n} kişi olduk, teşekkürler!", "{n} kişiyiz. İyi ki varsınız!", "{n}! Birlikte büyüyoruz.",
+                      "{n} kişi olduk. Çok teşekkürler!")
 TESEKKUR_GUNLERI = {0, 2, 4}      # pazartesi, çarşamba, cuma akşamı (salı/perşembe kart günü)
 # Bu tarihten önce aşılmış eşik gösterilmez, sıradaki beklenir (1.500 14 Aralık 2026'da aşıldı). Geç teşekkür
 # istenirse eşik TESEKKUR_GECIKMELI'ye yazılır (ör. {1500}): o zaman da ilk uygun akşamda bir kez çıkar.
@@ -446,9 +453,28 @@ def haftalik_degisim(gecmis_gram, gun, gram):
     return (gram / onceki[-1][1] - 1) * 100
 
 
+# Cuma sırası (#74; Rıdvan 21 Aralık 2026 "uygun", önerilen B): üç yeni cuma cümlesi (listenin son üçü) ilk cumalardan
+# başlar, sonra eski cümleler kendi sırasıyla. Durumsuz: CUMA_SIRA_BASLANGIC'tan haftalar sayılır (o hafta düşüşse o
+# haftanın cümlesi atlanır, bugünkü kural). Bu tarihten önceki cumalar eski formülle (geçmiş değişmez).
+CUMA_YENI_SAYI = 3
+CUMA_SIRA_BASLANGIC = date(2026, 12, 25)   # main'e alındıktan sonraki ilk cuma; alma gecikirse o cumaya çekilir
+
+
 def balon_cumlesi(an, hal, gun):
     liste = BALON.get((an, hal)) or []
-    return liste[(gun.toordinal() // 7) % len(liste)] if liste else None
+    if not liste:
+        return None
+    if an == "cuma" and gun >= CUMA_SIRA_BASLANGIC and len(liste) > CUMA_YENI_SAYI:
+        sira = liste[-CUMA_YENI_SAYI:] + liste[:-CUMA_YENI_SAYI]
+        return sira[((gun - CUMA_SIRA_BASLANGIC).days // 7) % len(sira)]
+    return liste[(gun.toordinal() // 7) % len(liste)]
+
+
+def cuma_takvimi(bas, adet=8):
+    """#74: bas'tan itibaren adet cumanın (sakin, hareketli) cümlesi — onay ve rapor için."""
+    gun = bas + timedelta(days=(4 - bas.weekday()) % 7)
+    return [(gun + timedelta(days=7 * i), balon_cumlesi("cuma", "istif", gun + timedelta(days=7 * i)),
+             balon_cumlesi("cuma", "gezinen", gun + timedelta(days=7 * i))) for i in range(adet)]
 
 
 def balon_baslik_yerine(v, tur, gun):
@@ -520,6 +546,24 @@ def tesekkur_durumu(dosya=None, gun=None):
         return None
 
 
+def esikler(ust):
+    """ust'e kadarki teşekkür eşikleri: TESEKKUR'dakiler ve en büyüğünden sonra her TESEKKUR_ADIM."""
+    sonuc = [e for e in sorted(TESEKKUR) if e <= ust]
+    e = max(TESEKKUR) + TESEKKUR_ADIM
+    while e <= ust:
+        sonuc.append(e)
+        e += TESEKKUR_ADIM
+    return sonuc
+
+
+def tesekkur_cumlesi(esik):
+    """Eşiğin balon cümlesi: onaylı tablodan; 3.000'den sonrası onaylı kalıplar sırayla, sayı binlik noktalı."""
+    if esik in TESEKKUR:
+        return TESEKKUR[esik]
+    i = (esik - max(TESEKKUR)) // TESEKKUR_ADIM - 1
+    return TESEKKUR_KALIPLARI[i % len(TESEKKUR_KALIPLARI)].format(n=_tr(esik, 0))
+
+
 def tesekkur_esigi(durum, gun):
     """Gösterilecek eşik ya da None: sayı eşiğin üstünde, eşik daha önce gösterilmemiş ve TESEKKUR_BASLANGIC'tan
     (ya da TESEKKUR_GECIKMELI'de) sonra aşılmış. Birden çoksa en büyüğü (kayıt küçükleri de gösterilmiş sayar)."""
@@ -528,7 +572,7 @@ def tesekkur_esigi(durum, gun):
     sayi, ilk = durum["sayi"], durum.get("ilk_asim") or {}
     gosterilen = {int(k) for k in (durum.get("gosterilen") or {})}
     uygun = []
-    for esik in sorted(TESEKKUR):
+    for esik in esikler(sayi):
         if sayi < esik or esik in gosterilen or any(g > esik for g in gosterilen):
             continue
         asim = ilk.get(str(esik))
@@ -550,7 +594,7 @@ def tesekkur_balonu(v, tur, gun, zorla=None, durum=None):
         esik = tesekkur_esigi(durum if durum is not None else tesekkur_durumu(gun=gun), gun)
     if not esik or _balon_engeli(v):
         return None, None
-    return TESEKKUR[esik], esik
+    return tesekkur_cumlesi(esik), esik
 
 
 def takipci_satirlari(metin):
@@ -565,7 +609,7 @@ def tesekkur_hesapla(takipci_md, kayit_json, bugun):
     if not satirlar:
         raise ValueError("takipci.md'de kayıt yok")
     ilk = {}
-    for esik in TESEKKUR:
+    for esik in esikler(max(n for _, n in satirlar)):
         ust = [t for t, n in satirlar if n >= esik]
         if ust:
             ilk[str(esik)] = ust[0]
@@ -600,8 +644,8 @@ def tesekkur_isle(kayit_json, esik, gun):
     except Exception:
         d = {}
     g = d.get("gosterilen") or {}
-    for e in TESEKKUR:
-        if e <= esik and str(e) not in g:
+    for e in esikler(esik):
+        if str(e) not in g:
             g[str(e)] = gun.isoformat()
     d["gosterilen"] = g
     return json.dumps(d, ensure_ascii=False, indent=2) + "\n"
@@ -624,21 +668,21 @@ def sablon_verisi(v, gecmis_gram, tur, gun, ornek=False, kalan_sn=None, ons=None
         kart = hesap_karti(v, gecmis_gram, tur, gun, zorla=z)
     balon = goril_balonu(v, gecmis_gram, tur, gun, zorla=z if z != "tesekkur" else None)
     baslik_yerine = bool(balon) and balon_baslik_yerine(v, tur, gun)
-    kart_yerine, tesekkur = False, None
+    kart_yerine, tesekkur, ozel = False, None, False
     # #74: tek balon; öncelik özel an > takipçi teşekkürü > olağan balon. Her hata olağan balona düşer.
     try:
         an = ozel_an_balonu(v, tur, gun)
         if an:
             balon, baslik_yerine = an, tur == "reels" and bool(v.get("gun_baslik"))
-            kart_yerine = tur == "post" and kart is not None
+            kart_yerine, ozel = tur == "post" and kart is not None, True
         else:
             t_cumle, t_esik = tesekkur_balonu(v, tur, gun, zorla=z)
             if t_cumle:
-                balon, baslik_yerine, tesekkur = t_cumle, False, t_esik
+                balon, baslik_yerine, tesekkur, ozel = t_cumle, False, t_esik, True
     except Exception as e:  # noqa: BLE001
         print(f"::warning::Özel balon belirlenemedi ({type(e).__name__}); olağan balonla devam.")
     return {"gunun_notu": kart, "goril_balon": balon, "balon_baslik_yerine": baslik_yerine,
-            "balon_kart_yerine": kart_yerine, "tesekkur": tesekkur}
+            "balon_kart_yerine": kart_yerine, "tesekkur": tesekkur, "ozel_balon": ozel}
 
 
 if __name__ == "__main__":

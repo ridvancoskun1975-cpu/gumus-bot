@@ -166,7 +166,7 @@ YENI = ("cay", "esneme", "gazete", "saat")
 esit("poz listesi", goril.POZLAR, ("istif",) + YENI)
 esit("düşüş pozları", goril.POZ_DUSUS, ("istif", "cay", "gazete"))
 onekler = {}
-for poz in YENI:
+for poz in YENI + ("el",):
     svg_ = (KLASOR / f"{poz}.svg").read_text(encoding="utf-8")
     js_ = (KLASOR / f"{poz}.js").read_text(encoding="utf-8")
     esit(f"{poz}: svg kimliği", f'<svg id="goril-{poz}" viewBox="0 0 320 350"' in svg_, True)
@@ -186,7 +186,7 @@ eski_onek = set()
 for d in goril.DURUMLAR:
     eski_onek |= {i.split("-")[0] for i in re.findall(r'id="([^"]+)"', (KLASOR / f"{d}.svg").read_text(encoding="utf-8"))
                   if not i.startswith("goril-")}
-esit("önekler birbirinden ve eski çizimlerden ayrı", len(set(onekler.values())) == 4 and not (set(onekler.values()) & eski_onek), True)
+esit("önekler birbirinden ve eski çizimlerden ayrı", len(set(onekler.values())) == 5 and not (set(onekler.values()) & eski_onek), True)
 
 # durumsuz dizi: art arda iki adımda aynı poz yok (dün hangi yönde kapanmış olursa olsun), hepsi gelir
 for tur_, k in goril.POZ_KAYMA.items():
@@ -264,6 +264,25 @@ esit("GORIL_POZ yalnız örnekle", goril.sablon_verisi(sakin(), "post", POZ_PZT)
 esit("GORIL_POZ örnekle", goril.sablon_verisi(sakin(), "post", POZ_PZT, ornek=True)["goril_poz"], "gazete")
 os.environ["GORIL_POZ"] = "esneme"
 esit("GORIL_POZ düşüş kuralını aşmaz", goril.sablon_verisi(sakin(-0.1), "post", POZ_PZT, ornek=True)["goril_poz"], "istif")
+del os.environ["GORIL_POZ"]
+# el sallayan (#74): dönüşüme girmez; yalnız özel balon günü (main.ozel_balon_pozu)
+esit("el sallayan dönüşümde yok", goril.POZ_OZEL not in goril.POZLAR and goril.POZ_OZEL not in goril.POZ_DUSUS, True)
+esit("el sallayan hiçbir gün dönüşümle gelmez",
+     any(goril.istif_pozu(sakin(y_), t_, POZ_PZT + timedelta(days=i)) == "el"
+         for i in range(400) for t_ in ("reels", "post", "hafta", "ay") for y_ in (0.2, -0.2)), False)
+esit("el alanları", goril.el_alanlari(), {"goril_poz": "el", "maskot": "goril/el.svg", "maskot_js": "goril/el.js"})
+_k = goril.POZ_KLASOR
+with tempfile.TemporaryDirectory() as _d:
+    goril.POZ_KLASOR = Path(_d)
+    esit("el dosyası okunamazsa olağan istif", goril.el_alanlari()["goril_poz"], "istif")
+goril.POZ_KLASOR = _k
+_e = goril.POZ_ACIK
+goril.POZ_ACIK = False
+esit("poz bayrağı kapalıyken el de yok (olağan istif)", goril.el_alanlari()["goril_poz"], "istif")
+goril.POZ_ACIK = _e
+os.environ["GORIL_POZ"] = "el"
+esit("GORIL_POZ=el önizleme", goril.sablon_verisi(sakin(), "post", POZ_PZT, ornek=True)["goril_poz"], "el")
+esit("GORIL_POZ=el düşüşte istif", goril.sablon_verisi(sakin(-0.1), "post", POZ_PZT, ornek=True)["goril_poz"], "istif")
 del os.environ["GORIL_POZ"]
 esit("sitedeki goril değişmedi", "goril/istif.svg" in (BOT.parent / "templates" / "tanitim.html").read_text(encoding="utf-8"), True)
 print("#74 poz takvimi (akşam):\n  " + "\n  ".join(goril.poz_takvimi(date(2026, 12, 21), date(2027, 1, 8))))
@@ -459,7 +478,7 @@ def poz_veri(tur, poz, gram=None, gun_ici=False, yuzde=0.2):
     return v_
 
 
-for poz in YENI:
+for poz in YENI + ("el",):
     for tur, gram, gun_ici in (("post", 84.05, True), ("post", 84.05, False), ("post", 104.05, True), ("post", 150.05, False),
                                ("reels", 84.05, False), ("reels", 104.05, False), ("reels", 150.05, False), ("hafta", None, False)):
         v = poz_veri(tur, poz, gram, gun_ici)
@@ -487,7 +506,7 @@ OK_OLC = """() => { const ok = document.getElementById('goril-balon-ok'); const 
   const balon = document.getElementById('goril-balon'); const o = balon.getBoundingClientRect().width / balon.offsetWidth;
   const p = ok.getAttribute('points').split(' ').map(x => x.split(',').map(Number));
   return {uc: kuyruk.left + p[2][0] * o, bas_sol: b.left, bas_sag: b.right, bas_ust: b.top, uc_y: kuyruk.top + p[2][1] * o}; }"""
-for poz in ("istif",) + YENI:
+for poz in ("istif",) + YENI + ("el",):
     for tur in ("post", "reels"):
         v = poz_veri(tur, poz, 84.05, tur == "post")
         v["goril_balon"] = "Cumartesi haftalık özette buluşalım." if tur == "post" else "Yeni yılın ilk haftası, hayırlı olsun!"
@@ -570,6 +589,20 @@ finally:
     os.environ.pop("GORIL_POZ", None)
     os.environ.pop("GORIL_ZORLA", None)
 esit("geçici dosya kalmadı", [p.name for p in KLASOR.glob("_*")] + [p.name for p in main.SABLONLAR.glob("_*.html")], [])
+# el sallayan bağlantısı (main.ozel_balon_pozu): yalnız özel balon + istif hâli; balon düşerse olağan istif
+v = poz_veri("post", "cay", 84.05, True)
+esit("özel balon: el sallayan", main.ozel_balon_pozu(dict(v, ozel_balon=True, goril_balon="x"))["goril_poz"], "el")
+esit("olağan balon: değişmez", main.ozel_balon_pozu(dict(v, ozel_balon=False, goril_balon="x")), {})
+esit("balon yoksa değişmez", main.ozel_balon_pozu(dict(v, ozel_balon=True, goril_balon=None)), {})
+esit("gezinen hâlde değişmez", main.ozel_balon_pozu(dict(v, ozel_balon=True, goril_balon="x", goril="gezinen")), {})
+esit("gorilsizde değişmez", main.ozel_balon_pozu(dict(v, ozel_balon=True, goril_balon="x", **main.GORIL_YOK)), {})
+v = poz_veri("post", "el", 84.05, True)
+v["goril_balon"] = "Çok uzun bir balon " * 30         # her yazıya binen balon: düşer → el sallayan da düşer, olağan istif
+main.butce.baslat("post")
+with tempfile.TemporaryDirectory() as d:
+    png, mp4 = Path(d) / "post-x.png", Path(d) / "post-x.mp4"
+    esit("balon düşen el: gorilli sürer", main.goril_ile_uret("post", v, png, mp4, 10), True)
+    esit("balon düşen el: olağan istif ve balonsuz", (v["goril_poz"], v["goril_balon"]), ("istif", None))
 print(f"#74 poz yedek yolu: {sayac} sınama geçti.")
 
 

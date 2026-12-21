@@ -71,7 +71,10 @@ POZ_CAPA = date(2026, 12, 21)                           # durumsuz dizinin 0. ad
 POZ_KAYMA = {"reels": 0, "post": 2, "hafta": 1, "ay": 3}   # aynı gün sabah ve akşam farklı başlasın
 POZ_KLASOR = Path(__file__).resolve().parent.parent / "templates" / "goril"
 POZ_ADLARI = {"istif": "istifçi (külçe dizer)", "cay": "çay içiyor", "esneme": "esneyip geriniyor",
-              "gazete": "gazete okuyor", "saat": "saatine bakıyor"}
+              "gazete": "gazete okuyor", "saat": "saatine bakıyor", "el": "el sallıyor"}
+# El sallayan (#74; Rıdvan 21 Aralık 2026): yalnız özel balon günlerinde (takipçi teşekkürü, 31 Aralık, 4 Ocak) istif
+# hâlinin çizimi; sakin gün dönüşümüne girmez (POZLAR'da yok). main.ozel_balon_pozu bağlar.
+POZ_OZEL = "el"
 
 
 def aktif_mi(gun):
@@ -156,7 +159,7 @@ def istif_pozu(v, tur, gun, ornek=False):
     Önizleme: GORIL_POZ (yalnız --ornek ile) pozu zorlar; düşüş kuralını aşmaz."""
     try:
         z = os.environ.get("GORIL_POZ", "").strip() if ornek else ""
-        if z in POZLAR:
+        if z in POZLAR + (POZ_OZEL,):
             poz = z if (z in POZ_DUSUS or not dusus_mu(v)) else "istif"
         else:
             if not POZ_ACIK:
@@ -169,6 +172,11 @@ def istif_pozu(v, tur, gun, ornek=False):
         return poz if poz == "istif" or poz_okunur_mu(poz) else "istif"
     except Exception:
         return "istif"
+
+
+def el_alanlari():
+    """Özel balon gününün çizimi: el sallayan; dosyası okunamazsa olağan istif (dönüşümlü poz kullanılmaz)."""
+    return poz_alanlari(POZ_OZEL if POZ_ACIK and poz_okunur_mu(POZ_OZEL) else "istif")
 
 
 def poz_alanlari(poz):
