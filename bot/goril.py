@@ -68,7 +68,7 @@ POZ_ACIK = True
 POZLAR = ("istif", "cay", "esneme", "gazete")           # dönüş sırası (istif = olağan istifçi goril)
 POZ_DUSUS = ("istif", "cay", "gazete")                  # düşüş gününde yalnız bunlar (esneme yok)
 POZ_CAPA = date(2026, 12, 21)                           # durumsuz dizinin 0. adımı (pazartesi)
-POZ_KAYMA = {"reels": 0, "post": 2, "hafta": 1, "ay": 3}   # aynı gün sabah ve akşam farklı başlasın
+POZ_KAYMA = {"hafta": 1, "ay": 3}   # haftalık ve aylık kendi dizisinde (sabah ve akşam: gunluk_dizisi)
 POZ_KLASOR = Path(__file__).resolve().parent.parent / "templates" / "goril"
 POZ_ADLARI = {"istif": "istifçi (külçe dizer)", "cay": "çay içiyor", "esneme": "esneyip geriniyor",
               "gazete": "gazete okuyor", "el": "el sallıyor"}
@@ -141,6 +141,32 @@ def poz_dizisi(n, kayma=0):
     return olagan, dusus
 
 
+def gunluk_dizisi(n):
+    """n. adımın (olağan, düşüş) pozu (gunluk_liste'nin son öğesi)."""
+    return gunluk_liste(n)[-1]
+
+
+def gunluk_liste(n):
+    """Hafta içi sabah Reels'i ve akşam özetinin ortak zaman sırası (#74 denetim düzeltmesi): adım n = 2 × iş günü +
+    (akşam 1, sabah 0). n. adımın (olağan, düşüş) pozu. Durumsuz, zincirli: bir önceki adımın (aynı günün sabahı ya da
+    önceki iş gününün akşamı, cuma akşamı → pazartesi sabahı dahil) iki olası pozu kesin yasak; iki önceki adımın (aynı
+    türün önceki iş günü) pozları da mümkünse yasak. Düşüş pozu, olağan poz düşüş listesindeyse onunla aynıdır."""
+    onceki = []
+    for i in range(n + 1):
+        kesin = set(onceki[-1]) if onceki else set()
+        yumusak = kesin | (set(onceki[-2]) if len(onceki) > 1 else set())
+        bas = (3 * i + 3 * (i // 10)) % len(POZLAR)   # adım 3 (4 pozla aralarında asal), haftada 3 kayar
+        aday = [POZLAR[(bas + j) % len(POZLAR)] for j in range(len(POZLAR))]
+        olagan = next((p for p in aday if p not in yumusak), None) or next(p for p in aday if p not in kesin)
+        if olagan in POZ_DUSUS:
+            dusus = olagan
+        else:
+            aday = [POZ_DUSUS[(i + j) % len(POZ_DUSUS)] for j in range(len(POZ_DUSUS))]
+            dusus = next((p for p in aday if p not in yumusak), None) or next(p for p in aday if p not in kesin)
+        onceki.append((olagan, dusus))
+    return onceki
+
+
 def dusus_mu(v):
     """Görselde ▼ olan gün (%0,00 dahil; bot/insan.py'deki balon kuralıyla aynı)."""
     g = v.get("gram_deg") or {}
@@ -167,7 +193,10 @@ def istif_pozu(v, tur, gun, ornek=False):
             n = _adim(gun, tur)
             if n is None:
                 return "istif"
-            olagan, dusus = poz_dizisi(n, POZ_KAYMA.get(tur, 0))
+            if tur in GUNLUK:   # sabah ve akşam tek zaman sırasında
+                olagan, dusus = gunluk_dizisi(2 * n + (1 if tur == "post" else 0))
+            else:
+                olagan, dusus = poz_dizisi(n, POZ_KAYMA.get(tur, 0))
             poz = dusus if dusus_mu(v) else olagan
         return poz if poz == "istif" or poz_okunur_mu(poz) else "istif"
     except Exception:
@@ -188,7 +217,11 @@ def poz_takvimi(bas, son, tur="post"):
     satirlar, gun = [], bas
     while gun <= son:
         n = _adim(gun, tur)
-        if n is not None:
+        if n is not None and tur in GUNLUK:
+            (so, sd), (ao, ad) = gunluk_dizisi(2 * n), gunluk_dizisi(2 * n + 1)
+            satirlar.append(f"{gun.isoformat()} {('Pzt', 'Sal', 'Çar', 'Per', 'Cum')[gun.weekday()]}  sabah olağan={so:7s} "
+                            f"düşüş={sd:7s} · akşam olağan={ao:7s} düşüş={ad}")
+        elif n is not None:
             o, d = poz_dizisi(n, POZ_KAYMA.get(tur, 0))
             satirlar.append(f"{gun.isoformat()} {('Pzt', 'Sal', 'Çar', 'Per', 'Cum')[gun.weekday()] if gun.weekday() < 5 else ''}"
                             f"  olağan={o:7s} düşüş={d}")

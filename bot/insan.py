@@ -30,15 +30,17 @@ istiyorum"; 10:23: "1 2 3 görelim. Ama çok sık olmamalı." Karar notu Projede
    balon başlığın yerini alır (balon_baslik_yerine, reels.html); açıklamada ve kapakta başlık kalır; balon düşerse
    başlık geri gelir. Goril yoksa balon da yok (şablon `maskot and goril_balon`).
 
-4. Takipçi teşekkürü (#74; Rıdvan, 21 Aralık 2026: "diğerleri uygun"): takipçi sayısı 1.500, 2.000, 2.500, 3.000
-   eşiğini ilk aştıktan sonraki ilk uygun hafta içi akşam özetinde gorilin balonunda bir kez (TESEKKUR). Uygun akşam:
-   pazartesi, çarşamba, cuma (salı/perşembe kart günü); manşet, günün başlığı, özel gün, düşüş günü ve
-   sevinen/üzülen gorilde yok (sonraki uygun akşama kayar). Sayı ve gösterilen eşikler özel gumus-kayit'ten
-   (takipci.md ve insan/tesekkur.json) iş akışında veri/tesekkur.json'a iner (tesekkur_indir); "bir kez"i
-   bot/kayit.py paylaşımdan sonra insan/tesekkur.json'a yazar. TESEKKUR_BASLANGIC'tan önce aşılmış eşik gösterilmez
-   (TESEKKUR_GECIKMELI'ye yazılan hariç). Sayı hiçbir zaman günlüğe yazılmaz. Her hata balonsuz paylaşım.
-   3.000'den sonra her 500'ün katında onaylı dört kalıp sayı değiştirilerek döner (esikler, tesekkur_cumlesi).
-   Özel balon günlerinde (teşekkür, özel an) istif hâlinde goril el sallar (goril.POZ_OZEL; main.ozel_balon_pozu).
+4. Takipçi teşekkürü (#74; Rıdvan, 21 Aralık 2026): 1.500 atlanır; 2.000, 2.500, 3.000 (onaylı cümleler) ve sonra her
+   500'ün katı (onaylı dört kalıp sayı değiştirilerek sırayla; esikler, tesekkur_cumlesi). Eşik aşıldıktan sonraki ilk
+   uygun hafta içi akşam özetinde gorilin balonunda bir kez; bir akşamda birden çok eşik aşıldıysa yalnız en büyüğü.
+   Uygun akşam: pazartesi, çarşamba, cuma (salı/perşembe kart günü); manşet, günün başlığı, özel gün, düşüş günü,
+   sevinen/üzülen goril ve cuma akşamı haftalık değişim düşüşteyse yok (sonraki uygun akşama kayar). Sayı ve
+   gösterilmiş eşikler özel gumus-kayit'ten (takipci.md ve insan/tesekkur.json) iş akışında, hedef saat beklemesinden
+   önce veri/tesekkur.json'a iner (tesekkur_indir). "Bir kez" kaydını paylaşım GİTTİKTEN sonra yayinla işi yazar
+   (bot/kayit.py --tesekkur, indirilen site/meta.json'daki eşikten; paylaşım düşerse yazılmaz, sonraki uygun akşam
+   yinelenir). TESEKKUR_BASLANGIC'tan önce aşılmış eşik gösterilmez (TESEKKUR_GECIKMELI'ye yazılan hariç; boş). Sayı
+   hiçbir zaman günlüğe yazılmaz. Her hata balonsuz (ya da olağan balonlu) paylaşım. Özel balon günlerinde (teşekkür,
+   özel an) istif hâlinde goril el sallar (goril.POZ_OZEL; main.ozel_balon_pozu).
 5. Özel an balonları (#74): OZEL_ANLAR'daki iki tarih (31 Aralık 2026 akşamı "N yıl önce" kartının yerine; 4 Ocak 2027
    sabahı başlığın yerine, #67 gibi). Düşüş ve manşet gününde yok; balon düşerse kart / başlık geri gelir.
 
@@ -464,9 +466,11 @@ def balon_cumlesi(an, hal, gun):
     liste = BALON.get((an, hal)) or []
     if not liste:
         return None
-    if an == "cuma" and gun >= CUMA_SIRA_BASLANGIC and len(liste) > CUMA_YENI_SAYI:
-        sira = liste[-CUMA_YENI_SAYI:] + liste[:-CUMA_YENI_SAYI]
-        return sira[((gun - CUMA_SIRA_BASLANGIC).days // 7) % len(sira)]
+    if an == "cuma" and len(liste) > CUMA_YENI_SAYI:
+        if gun >= CUMA_SIRA_BASLANGIC:
+            sira = liste[-CUMA_YENI_SAYI:] + liste[:-CUMA_YENI_SAYI]
+            return sira[((gun - CUMA_SIRA_BASLANGIC).days // 7) % len(sira)]
+        liste = liste[:-CUMA_YENI_SAYI]   # geçmiş cumalar: eski liste, eski formül (yayımlanan cümle değişmez)
     return liste[(gun.toordinal() // 7) % len(liste)]
 
 
@@ -582,8 +586,9 @@ def tesekkur_esigi(durum, gun):
     return uygun[-1] if uygun else None
 
 
-def tesekkur_balonu(v, tur, gun, zorla=None, durum=None):
-    """(cümle, eşik) ya da (None, None). Yalnız hafta içi pzt/çar/cuma akşam özeti; genel balon engelleri geçerli."""
+def tesekkur_balonu(v, tur, gun, zorla=None, durum=None, gecmis_gram=None):
+    """(cümle, eşik) ya da (None, None). Yalnız hafta içi pzt/çar/cuma akşam özeti; genel balon engelleri geçerli.
+    Cuma akşamı haftalık değişim düşüşteyse (ya da hesaplanamıyorsa) yok: #33'ün cuma balonu kuralı."""
     if tur != "post":
         return None, None
     if zorla == "tesekkur":
@@ -594,6 +599,10 @@ def tesekkur_balonu(v, tur, gun, zorla=None, durum=None):
         esik = tesekkur_esigi(durum if durum is not None else tesekkur_durumu(gun=gun), gun)
     if not esik or _balon_engeli(v):
         return None, None
+    if gun.weekday() == 4:
+        h = haftalik_degisim(gecmis_gram, gun, v.get("gram_sayi"))
+        if h is None or h < 0:
+            return None, None
     return tesekkur_cumlesi(esik), esik
 
 
@@ -676,7 +685,7 @@ def sablon_verisi(v, gecmis_gram, tur, gun, ornek=False, kalan_sn=None, ons=None
             balon, baslik_yerine = an, tur == "reels" and bool(v.get("gun_baslik"))
             kart_yerine, ozel = tur == "post" and kart is not None, True
         else:
-            t_cumle, t_esik = tesekkur_balonu(v, tur, gun, zorla=z)
+            t_cumle, t_esik = tesekkur_balonu(v, tur, gun, zorla=z, gecmis_gram=gecmis_gram)
             if t_cumle:
                 balon, baslik_yerine, tesekkur, ozel = t_cumle, False, t_esik, True
     except Exception as e:  # noqa: BLE001

@@ -221,6 +221,26 @@ for tur_ in ("reels", "post"):
                 esit(f"{tur_} {gun_}: art arda iki gün aynı poz yok", p_ == dun, False)
             dun = p_
         gun_ += timedelta(days=1)
+# zaman sırası (#74 denetim düzeltmesi): aynı günün sabahı ≠ akşamı, akşam ≠ ertesi iş gününün sabahı (cuma akşamı →
+# pazartesi sabahı dahil); 260+ iş günü, rastgele yönler, 0 ihlal
+rnd = random.Random(741)
+sira, gun_ = [], POZ_PZT
+while gun_ < POZ_PZT + timedelta(days=380):
+    if gun_.weekday() < 5:
+        for tur_ in ("reels", "post"):
+            sira.append((gun_, tur_, goril.istif_pozu(sakin(rnd.choice((0.2, -0.2, 0.0, -0.004, 0.3))), tur_, gun_)))
+    gun_ += timedelta(days=1)
+ihlal = [(a_[0], a_[1], b_[1], a_[2]) for a_, b_ in zip(sira, sira[1:]) if a_[2] == b_[2]]
+esit(f"zaman sırası: {len(sira) // 2} iş günü, art arda aynı poz yok ({ihlal[:3]})", (len(sira) >= 520, ihlal), (True, []))
+# dizinin kendisi: her adımın iki olası pozu öncekinin iki olası pozuyla kesişmez (yön ne olursa olsun), iki öncekiyle de
+_l = goril.gunluk_liste(3000)
+esit("gunluk_liste: ardışık adımlar ayrık", [i for i in range(1, len(_l)) if set(_l[i]) & set(_l[i - 1])], [])
+esit("gunluk_liste: aynı türün ardışık günleri ayrık (yumuşak kural hiç gevşemedi)",
+     [i for i in range(2, len(_l)) if set(_l[i]) & set(_l[i - 2])], [])
+esit("gunluk_liste: dört poz da döner", {o for o, _ in _l}, set(goril.POZLAR))
+esit("gunluk_liste: düşüş pozu düşüş listesinde", all(d in goril.POZ_DUSUS for _, d in _l), True)
+esit("gunluk_dizisi = listenin son öğesi", goril.gunluk_dizisi(57), _l[57])
+print("#74 sabah/akşam poz takvimi:\n  " + "\n  ".join(goril.poz_takvimi(date(2026, 12, 21), date(2027, 1, 8))))
 for tur_, gunler_ in (("hafta", [date(2026, 12, 26) + timedelta(days=7 * i) for i in range(60)]),
                      ("ay", [date(2027 + i // 12, i % 12 + 1, 4) for i in range(40)])):
     dun = None

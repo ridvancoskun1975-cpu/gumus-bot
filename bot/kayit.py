@@ -227,8 +227,15 @@ def tesekkur_kaydet(deneme=False, meta_yolu="site/meta.json", simdi=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tur", required=True)
+    ap.add_argument("--tur")
+    ap.add_argument("--tesekkur", action="store_true", help="yalnız takipçi teşekkürü kaydı (paylaşımdan sonra)")
+    ap.add_argument("--meta", default="site/meta.json")
     a = ap.parse_args()
+    if a.tesekkur:
+        tesekkur_main(a.meta)
+        return
+    if not a.tur:
+        ap.error("--tur gerekli")
     if not os.environ.get("KAYIT_PAT"):
         print("::notice::KAYIT_PAT tanımlı değil; takipçi kaydı atlandı.")
         return
@@ -242,9 +249,20 @@ def main():
         print(f"Takipçi kaydı güncellendi: {DEPO}/{DOSYA} (özel depo)")
     except KayitHatasi as e:
         print(f"::warning::Takipçi kaydı yazılamadı: {e}")
+
+
+def tesekkur_main(meta_yolu):
+    """#74: paylaşım gittikten sonra (paylas.yml → yayinla → "Takipçi teşekkürü kaydı") teşekkürün "bir kez" kaydı.
+    Her hata yalnız uyarı; paylaşımı hiçbir yolda etkilemez."""
     try:
-        if tesekkur_kaydet(deneme):
+        if not os.environ.get("KAYIT_PAT"):
+            print("::notice::KAYIT_PAT tanımlı değil; teşekkür kaydı atlandı.")
+            return
+        deneme = os.environ.get("DENEME", "").lower() == "true"
+        if tesekkur_kaydet(deneme, meta_yolu):
             print("Takipçi teşekkürü kaydedildi (özel depo; bir kez gösterilir).")
+        else:
+            print("Takipçi teşekkürü: bu paylaşımda yok.")
     except Exception as e:  # noqa: BLE001 — paylaşım etkilenmez
         print(f"::warning::Takipçi teşekkürü kaydedilemedi ({type(e).__name__}); balon bir sonraki uygun akşam yinelenebilir.")
 
