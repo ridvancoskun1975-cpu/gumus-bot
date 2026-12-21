@@ -164,7 +164,7 @@
   paylaşım durmaz, goril kalır ve Rıdvan'a bildirilir (gece kontrolü; Rıdvan, 16 Ekim 2026 22:43).
   Sitede yalnız istifçi goril, tanıtım kartında ve 404 sayfasında; fiyattan bağımsız, yön göstermez (Rıdvan, 19 Ekim
   2026 "2 ama istifçi goril", "onaylıyorum uygula"). Fiyatın yanına ya da güne göre değişen hâl koyma; kapatma `bot/sayfa.py` → `SITE_GORIL`.
-  **Sakin gün pozları (#74; Rıdvan, 21 Aralık 2026 "diğerleri uygun"):** istif hâlinde olağan istif + çay, esneme, gazete, saat pozu durumsuz döner (`goril.istif_pozu`); art arda iki gün aynı poz yok; düşüş gününde yalnız istif, çay, gazete. Poz okunamaz, ölçülemez ya da istiften fazla yazıya binerse olağan istif, o da olmazsa gorilsiz. Sitedeki istifçi goril değişmez. Yeni poz ya da poz değişikliği önce önizleme ve onay; kapatma `goril.POZ_ACIK = False`.
+  **Sakin gün pozları (#74; Rıdvan, 21 Aralık 2026 "diğerleri uygun"):** istif hâlinde olağan istif + çay, esneme, gazete pozu durumsuz döner (saat pozu 21 Aralık'ta kaldırıldı) (`goril.istif_pozu`); art arda iki gün aynı poz yok; düşüş gününde yalnız istif, çay, gazete. Poz okunamaz, ölçülemez ya da istiften fazla yazıya binerse olağan istif, o da olmazsa gorilsiz. Sitedeki istifçi goril değişmez. Yeni poz ya da poz değişikliği önce önizleme ve onay; kapatma `goril.POZ_ACIK = False`.
 - **İnsan dokunuşu (#33; Rıdvan, 11 Kasım 2026; README → "İnsan dokunuşu", `bot/insan.py`):** salı akşam hesap kartı, perşembe akşam "N yıl önce" kartı
   (#38; Rıdvan, 12 Kasım 2026 00:57: "A (önerilen) bir kere sen kontrol et sonra uygula"; yıllık ortalama USGS × ECB, dönem 5/10/15/1 yıl döner),
   %2+ akşam neden kartı, pazartesi sabah / cuma akşam goril balonu; paylaşım başına en fazla bir kart, haftada en çok 2 kart.

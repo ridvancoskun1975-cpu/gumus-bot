@@ -123,7 +123,7 @@ for taban in (84.05, 104.05, 150.05):
                 binen = main.balon_yerlesimi_denetle("reels", a_)
                 bekle(binen == [], f"#74 sabah {taban} ₺ {hal} başlık={bool(b_)}: '{c}' binmiyor ({binen})")
 # sakin gün pozlarıyla da (balon ve goril birlikte)
-for poz in ("cay", "esneme", "gazete", "saat", "el"):
+for poz in ("cay", "esneme", "gazete", "el"):
     for gun_ici in (True, False):
         v = kur("post", 84.05, gun_ici, "istif", poz)
         bekle(v.get("goril_poz") == poz, f"#74 {poz}: poz seçildi")

@@ -162,7 +162,7 @@ esit("etiket ayır, bozuk hâl", goril.etiket_ayir("Günlük özet · goril: ?")
 import re  # noqa: E402
 from datetime import timedelta  # noqa: E402
 KLASOR = BOT.parent / "templates" / "goril"
-YENI = ("cay", "esneme", "gazete", "saat")
+YENI = ("cay", "esneme", "gazete")   # saat pozu kaldırıldı (Rıdvan 21 Ara 2026)
 esit("poz listesi", goril.POZLAR, ("istif",) + YENI)
 esit("düşüş pozları", goril.POZ_DUSUS, ("istif", "cay", "gazete"))
 onekler = {}
@@ -186,7 +186,9 @@ eski_onek = set()
 for d in goril.DURUMLAR:
     eski_onek |= {i.split("-")[0] for i in re.findall(r'id="([^"]+)"', (KLASOR / f"{d}.svg").read_text(encoding="utf-8"))
                   if not i.startswith("goril-")}
-esit("önekler birbirinden ve eski çizimlerden ayrı", len(set(onekler.values())) == 5 and not (set(onekler.values()) & eski_onek), True)
+esit("saat pozu yok", not (KLASOR / "saat.svg").exists() and not (KLASOR / "saat.js").exists()
+     and "saat" not in goril.POZLAR and "saat" not in goril.POZ_ADLARI, True)
+esit("önekler birbirinden ve eski çizimlerden ayrı", len(set(onekler.values())) == 4 and not (set(onekler.values()) & eski_onek), True)
 
 # durumsuz dizi: art arda iki adımda aynı poz yok (dün hangi yönde kapanmış olursa olsun), hepsi gelir
 for tur_, k in goril.POZ_KAYMA.items():

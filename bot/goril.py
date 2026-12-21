@@ -35,8 +35,8 @@ goril kalır, günlüğe "Goril üst üste biniyor" uyarısı düşer ve gece ko
 2026 22:43). Kapatmak için GORIL_ACIK = False.
 
 Sakin gün pozları (#74; Rıdvan, 21 Aralık 2026: "diğerleri uygun"): istif hâlinde goril hep külçe dizmesin diye
-istifçi goril dört pozla sırayla döner: çay içen (cay), esneyip gerinen (esneme), gazete okuyan (gazete), saatine bakan
-(saat). Hâl yine "istif"tir (kayıt, rapor, balon kuralları değişmez); yalnız çizim dosyası (maskot) değişir. Seçim
+istifçi goril üç pozla sırayla döner: çay içen (cay), esneyip gerinen (esneme), gazete okuyan (gazete). Saatine bakan
+poz Rıdvan'ın 21 Aralık 2026 önizleme notuyla kaldırıldı ("saat hiç olmadı. ya kaldır"). Hâl yine "istif"tir (kayıt, rapor, balon kuralları değişmez); yalnız çizim dosyası (maskot) değişir. Seçim
 durumsuzdur (istif_pozu): tarihten hesaplanır, aynı paylaşım türünde art arda iki gün (iş günü; haftalıkta iki hafta,
 aylıkta iki ay) aynı poz gelmez. Düşüş gününde (görselde ▼, %0,00 dahil) yalnız istif, çay ve gazete. Poz dosyası
 okunamazsa olağan istif; main.goril_ciz yerleşim denetimi düşen ya da üst üste binen pozu olağan istife çevirir, o da
@@ -65,13 +65,13 @@ SURE_SINIRI = 120                              # sn: gorilli üretim bu sürede 
 
 # ---------------------------------------------------------------- sakin gün pozları (#74)
 POZ_ACIK = True
-POZLAR = ("istif", "cay", "esneme", "gazete", "saat")   # dönüş sırası (istif = olağan istifçi goril)
-POZ_DUSUS = ("istif", "cay", "gazete")                  # düşüş gününde yalnız bunlar (esneme ve saat yok)
+POZLAR = ("istif", "cay", "esneme", "gazete")           # dönüş sırası (istif = olağan istifçi goril)
+POZ_DUSUS = ("istif", "cay", "gazete")                  # düşüş gününde yalnız bunlar (esneme yok)
 POZ_CAPA = date(2026, 12, 21)                           # durumsuz dizinin 0. adımı (pazartesi)
 POZ_KAYMA = {"reels": 0, "post": 2, "hafta": 1, "ay": 3}   # aynı gün sabah ve akşam farklı başlasın
 POZ_KLASOR = Path(__file__).resolve().parent.parent / "templates" / "goril"
 POZ_ADLARI = {"istif": "istifçi (külçe dizer)", "cay": "çay içiyor", "esneme": "esneyip geriniyor",
-              "gazete": "gazete okuyor", "saat": "saatine bakıyor", "el": "el sallıyor"}
+              "gazete": "gazete okuyor", "el": "el sallıyor"}
 # El sallayan (#74; Rıdvan 21 Aralık 2026): yalnız özel balon günlerinde (takipçi teşekkürü, 31 Aralık, 4 Ocak) istif
 # hâlinin çizimi; sakin gün dönüşümüne girmez (POZLAR'da yok). main.ozel_balon_pozu bağlar.
 POZ_OZEL = "el"
@@ -133,7 +133,7 @@ def poz_dizisi(n, kayma=0):
     yasak = set()
     olagan = dusus = "istif"
     for i in range(n + 1):
-        bas = (2 * i + i // 5 + kayma) % len(POZLAR)   # her hafta bir kayar: aynı gün hep aynı poz olmasın
+        bas = (3 * i + 3 * (i // 5) + kayma) % len(POZLAR)   # adım 3 (4 pozla aralarında asal), haftada 3 kayar: dengeli
         olagan = next(p for j in range(len(POZLAR)) if (p := POZLAR[(bas + j) % len(POZLAR)]) not in yasak)
         bas = (i + kayma) % len(POZ_DUSUS)
         dusus = next(p for j in range(len(POZ_DUSUS)) if (p := POZ_DUSUS[(bas + j) % len(POZ_DUSUS)]) not in yasak)
