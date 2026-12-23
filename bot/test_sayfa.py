@@ -65,6 +65,8 @@ kontrol("yorum açıklaması PAZAR_BASLIK ile başlar",
 DUGME_YAZI = "Son pazar analizi&nbsp;· 18\u00a0Ekim"
 cikti = Path(tempfile.mkdtemp())
 gecmis = sayfa.ornek_gecmis()
+FIKIR_CANLI = sayfa.FIKIR_KUTUSU   # canlıdaki ayar; aşağıdaki sınamalar kutunun açık hâlini de denetler
+sayfa.FIKIR_KUTUSU = True
 sayfa.uret(cikti, gecmis, pazar={"url": "https://i/p/yorum-kay/", "tarih": "18 Ekim"}, kati=True)
 ana = (cikti / "index.html").read_text(encoding="utf-8")
 kontrol("düğme ana sayfada", DUGME_YAZI in ana and 'href="https://i/p/yorum-kay/"' in ana)
@@ -190,5 +192,15 @@ kontrol("öneri sayfasının ikinci yazımı hata verirse site ve ilk sayfa kal�
 kontrol("FIKIR_KUTUSU kapalıyken sayfa, bağlantı ve yasal cümle yok",
         not (_c4 / "fikir").exists() and "fikrim var" not in _a4 and "gg_fikir" not in _a4
         and "fikir/" not in (_c4 / "sitemap.xml").read_text(encoding="utf-8"))
+_uc = sayfa.FIKIR_UCU.split("//")[1]
+_sayfalar = [f.read_text(encoding="utf-8") for f in _c4.rglob("*.html")]
+kontrol("FIKIR_KUTUSU kapalıyken hiçbir sayfa uca istek atmaz, bağlantı vermez",
+        len(_sayfalar) > 20 and not any(_uc in s or 'fikir/"' in s or "gg_cihaz" in s for s in _sayfalar))
+# Site, yorum okuma ve öneri postu birlikte açılıp kapanır: biri açık kalırsa kapalı kutuya yazı gider ya da
+# takipçi olmayan sayfaya yönlenir (23 Aralık 2026)
+import fikir_postu  # noqa: E402
+import yorum_topla  # noqa: E402
+kontrol("öneri kutusu, yorum okuma ve öneri postu aynı durumda",
+        FIKIR_CANLI == yorum_topla.YORUM_TOPLA == fikir_postu.FIKIR_POSTU)
 
 print(f"\ntest_sayfa: {gecen} sınama geçti")

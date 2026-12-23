@@ -28,7 +28,8 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-YORUM_TOPLA = True
+# KAPALI, 23 Aralık 2026 (Rıdvan'ın kararı); açılma şartı: bot/sayfa.py → FIKIR_KUTUSU
+YORUM_TOPLA = False
 UC = "https://fikir.kiaraworks.com"   # bot/sayfa.py → FIKIR_UCU ile aynı (sınanır)
 UYGULAMA = "gunluk-gumus"
 KAYNAK = "instagram"          # kaydın "surum" alanı: Dilek Kuyusu'nda siteden gelenden ayrılır

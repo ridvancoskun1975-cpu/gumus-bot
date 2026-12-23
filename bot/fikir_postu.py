@@ -30,7 +30,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 TR = ZoneInfo("Europe/Istanbul")
-FIKIR_POSTU = True
+FIKIR_POSTU = False   # DURDU, 23 Aralık 2026: gönderi kapalı olan fikir/ sayfasına yönlendirir; bot/sayfa.py → FIKIR_KUTUSU
 TUR = "hafta"                                              # bu türün çalıştırmasında gider
 OCAK = (date(2027, 1, 2), date(2027, 1, 30))               # 9, 16, 23 Ocak kitap tanıtımı
 KURAL_BASLANGIC = date(2027, 2, 1)                         # buradan sonra ayın 1. ve 3. cumartesisi

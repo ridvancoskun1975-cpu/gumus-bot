@@ -18,6 +18,7 @@ import sinir  # noqa: E402
 import yorum_topla  # noqa: E402
 
 gecen = 0
+fp.FIKIR_POSTU = True   # canlıda kapalı olsa da kuralları sınanır (kapalı hâli aşağıda)
 
 
 def esit(a, b, ad):

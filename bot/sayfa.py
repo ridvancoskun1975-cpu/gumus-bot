@@ -47,7 +47,9 @@ GOOGLE_DOGRULAMA = "googleade97aa5989bb9eb.html"
 SITE_GORIL = True
 # Öneri Kutusu (#61): "💡 Bir fikrim var" sayfası ve bağlantıları. Ortak uç bütün uygulamalarla aynı (depo oneri-kutusu).
 # Kapatma: False (sayfa ve bağlantılar kalkar, sitenin gerisi aynı).
-FIKIR_KUTUSU = True
+# KAPALI, 23 Aralık 2026 (Rıdvan'ın kararı): kutu yenilenene kadar uca hiçbir istek gitmez. Yalnız Rıdvan'ın onayıyla,
+# yorum_topla.YORUM_TOPLA ve fikir_postu.FIKIR_POSTU ile birlikte açılır (bot/test_sayfa.py üçünü birlikte denetler).
+FIKIR_KUTUSU = False
 FIKIR_UCU = "https://fikir.kiaraworks.com"
 
 # Künye (5651 sayılı Kanun md. 3, Yönetmelik md. 5: içerik sağlayıcının tanıtıcı bilgileri ana sayfadan ulaşılan

@@ -11,6 +11,7 @@ import yorum_topla as yt  # noqa: E402
 
 SIMDI = datetime(2026, 12, 21, 6, 10, tzinfo=timezone.utc)
 gecen = 0
+yt.YORUM_TOPLA = True   # canlıda kapalı olsa da kuralları sınanır (kapalı hâli aşağıda)
 
 
 def esit(a, b, ad):
