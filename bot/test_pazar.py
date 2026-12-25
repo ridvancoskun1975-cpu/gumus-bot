@@ -259,6 +259,69 @@ finally:
     else:
         os.environ["ANTHROPIC_API_KEY"] = eski_anahtar
 
+# Model (25 Aralık 2026): asıl model Opus 5.6; hata ya da yarım yanıtta aynı istek bir kez 5.5 ile (pazar durmaz)
+import contextlib as _cl  # noqa: E402
+import io as _io  # noqa: E402
+eski_api, eski_model = yorum._api, yorum.MODEL
+_IYI = {"stop_reason": "end_turn", "usage": {}, "content": [{"type": "text", "text": _json.dumps(
+    {**copy.deepcopy(yorum.ORNEK_YORUM), "haberler": yorum.ORNEK_HABERLER}, ensure_ascii=False)}]}
+_KAYNAKLI = {"stop_reason": "end_turn", "usage": {}, "content": [{"type": "text", "text": "Ons gümüş geriledi (24.12).",
+             "citations": [{"url": "https://www.aa.com.tr/x", "title": "x"}]}]}
+_KAYNAKSIZ = {"stop_reason": "end_turn", "usage": {}, "content": [{"type": "text", "text": "bulunamadı"}]}
+
+
+def _sahte_api(yanitlar, istekler):
+    def cagir(anahtar, govde, zaman_asimi=None):
+        istekler.append(govde["model"])
+        y = yanitlar[min(len(istekler), len(yanitlar)) - 1]
+        if isinstance(y, Exception):
+            raise y
+        return {**y, "model": govde["model"]}
+    return cagir
+
+
+def _dene(is_, *yanitlar):
+    """is_ sahte API ile: (sonuç ya da hata, istenen modeller, günlük)."""
+    istekler, gunluk = [], _io.StringIO()
+    yorum._api = _sahte_api(yanitlar, istekler)
+    with _cl.redirect_stdout(gunluk):
+        try:
+            s = is_()
+        except RuntimeError as e:
+            s = e
+    return s, istekler, gunluk.getvalue()
+
+
+try:
+    A, B = "claude-opus-5-6", "claude-opus-5-5"
+    kontrol((yorum.MODEL, yorum.YEDEK_MODEL, yorum.CABA) == (A, B, "xhigh") or os.environ.get("YZ_MODEL"),
+            "asıl model Opus 5.6, yedek 5.5, çaba ekstra yüksek")
+    yorum.MODEL = A
+    _yaz = lambda: yorum._cagir("sahte", [{"role": "user", "content": "x"}])  # noqa: E731
+    _tara = lambda: yorum.haftanin_gelismeleri(date(2026, 12, 27), "sahte")   # noqa: E731
+    s, m, g = _dene(_yaz, _IYI)
+    kontrol(m == [A] and s[1]["model"] == A and "::warning::" not in g, "yorum 5.6 ile, tek istek")
+    s, m, g = _dene(_yaz, RuntimeError("HTTP 400"), _IYI)
+    kontrol(m == [A, B] and s[1]["model"] == B and "::warning::" in g, "5.6 hata verirse 5.5, uyarıyla")
+    for neden in ("refusal", "max_tokens", "schema_enforcement_failed"):
+        s, m, g = _dene(_yaz, {**_IYI, "stop_reason": neden}, _IYI)
+        kontrol(m == [A, B] and s[1]["model"] == B, f"yarım yanıtta ({neden}) 5.5")
+    s, m, g = _dene(_yaz, RuntimeError("bir"), RuntimeError("iki"))
+    kontrol(m == [A, B] and str(s) == "iki", "ikisi de olmazsa hata, sonsuz deneme yok")
+    s, m, g = _dene(_tara, _KAYNAKLI)
+    kontrol(m == [A] and s["model"] == A and len(s["kaynaklar"]) == 1, "haber taraması 5.6 ile, tek istek")
+    s, m, g = _dene(_tara, RuntimeError("HTTP 400"), _KAYNAKLI)
+    kontrol(m == [A, B] and s["model"] == B, "tarama hatasında 5.5")
+    s, m, g = _dene(_tara, _KAYNAKSIZ)
+    kontrol(m == [A] and s is None, "kaynaksız özette burada yeniden tarama yok (kredi)")
+    s, m, g = _dene(_tara, RuntimeError("bir"))
+    kontrol(m == [A, B] and s is None, "tarama ikisinde de olmazsa None (yorum haberlesiz yazılır)")
+    yorum.MODEL = B
+    s, m, g = _dene(_yaz, RuntimeError("bir"))
+    kontrol(m == [B] and isinstance(s, RuntimeError), "asıl model zaten 5.5 ise ikinci istek yok")
+finally:
+    yorum._api, yorum.MODEL = eski_api, eski_model
+
 # Şablon: 4. sayfa yalnız haber varsa; Reels açıklaması kaydırmalının sayfa sayısını söyler
 s4 = env.get_template("yorum.html").render(**{**ortak, "sayfa": 3, "toplam": 4, "haberler": hb, "hafta_araligi": "26–30 Ekim"})
 kontrol("<h2>Haftanın gelişmeleri</h2>" in s4 and "kaynak: ornek-ajans.com" in s4 and "04 / 04" in s4, "4. sayfa çizilir")

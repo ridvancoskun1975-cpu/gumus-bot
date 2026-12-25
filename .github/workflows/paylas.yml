@@ -223,7 +223,7 @@ jobs:
     # zaten paylaşıldıysa (ör. GitHub geciken zamanlı çalışmayı elle paylaşımdan sonra başlattı) üretilmez, paylaşılmaz.
     if: needs.kontrol.outputs.calis == 'true' && needs.kontrol.outputs.tekrar != 'evet'
     runs-on: ubuntu-24.04   # sabit sürüm: ubuntu-latest 19 Ekim 2026 itibarıyla Ubuntu 26e geçiyor
-    # Pazar yorumu Opus 5.5 "ekstra yüksek" çabayla yazılır; düşünme dakikalar sürebilir, süre geniş.
+    # Pazar yorumu Opus 5.6 "ekstra yüksek" çabayla yazılır; düşünme dakikalar sürebilir, süre geniş.
     # Zamanlı çalışma hedef saate kadar en çok ~50 dk bekler (aşağıda "Hedef saate kadar bekle"); süreler buna göre +50.
     timeout-minutes: ${{ needs.kontrol.outputs.tur == 'yorum' && 95 || (needs.kontrol.outputs.tur == 'bilgi' || needs.kontrol.outputs.tur == 'kisa') && 75 || 65 }}
     outputs:
@@ -455,7 +455,7 @@ jobs:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           METALCHARTS_KEY: ${{ secrets.METALCHARTS_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # pazar yorumu ve akşam özetinin neden kartı (bot/insan.py)
-          YZ_MODEL: ${{ vars.YZ_MODEL }}                         # boşsa claude-opus-5-5
+          YZ_MODEL: ${{ vars.YZ_MODEL }}                         # boşsa claude-opus-5-6
           YZ_CABA: ${{ vars.YZ_CABA }}                           # boşsa xhigh (ekstra yüksek)
           API_HARCAMA_DOSYA: ${{ runner.temp }}/api-harcama.jsonl  # pazar yorumunun token/arama sayıları
           KONU: ${{ inputs.konu }}

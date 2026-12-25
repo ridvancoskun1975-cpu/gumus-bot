@@ -46,6 +46,7 @@ BILLING_URL = "https://platform.claude.com/settings/billing"
 # Milyon token başına USD (girdi, çıktı). Düşünme tokenları çıktıya dahildir.
 # Kaynak: platform.claude.com/docs/en/models/overview (14 Ekim 2026).
 FIYAT = {
+    "claude-opus-5-6": (4.0, 20.0),   # 25 Aralık 2026: fiyat 5.5 ile aynı
     "claude-opus-5-5": (4.0, 20.0),
     "claude-sonnet-5-5": (2.0, 10.0),
 }
@@ -176,7 +177,7 @@ def dosyayi_olustur(veri):
         "işi (pazartesi ve cumartesi ~12:20) kırmızı biter, hata maili gelir.",
         "",
         "Bu dosyayı gumus-bot kendisi günceller (bot/bakiye.py); elle değiştirme. Saatler Türkiye saatidir. "
-        "Tutarlar token sayısından hesaplanan tahmindir (Opus 5.5: milyon token 4 $ girdi / 20 $ çıktı, arama 1 sent).",
+        "Tutarlar token sayısından hesaplanan tahmindir (Opus 5.6: milyon token 4 $ girdi / 20 $ çıktı, arama 1 sent).",
         "",
         "## Kredi yüklemeleri (makbuzlardan, KDV hariç)",
         "",

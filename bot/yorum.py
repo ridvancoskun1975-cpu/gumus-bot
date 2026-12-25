@@ -66,8 +66,8 @@ bulmadı (yedek; …)"). Sayım yapılmaz; günlükteki satır okunarak görüle
 TCMB listesinin kapsamı TAKVIM_BAKIM_GUN gün içinde bitiyorsa her pazar ::warning:: düşer (takvim_bakim_uyarisi). TÜİK için
 kural yedeği olduğundan uyarı yok.
 
-Yapay zekâ: Anthropic Claude API (ANTHROPIC_API_KEY), Claude Opus 5.5, "ekstra yüksek" (xhigh) çaba
-(14 Ekim 2026, Rıdvan'ın isteği). Haftada 2 çağrı + birkaç web araması. Yanıtlar akışla (streaming)
+Yapay zekâ: Anthropic Claude API (ANTHROPIC_API_KEY), Claude Opus 5.6, "ekstra yüksek" (xhigh) çaba
+(14 Ekim 2026, Rıdvan'ın isteği; 25 Aralık 2026'da 5.5'ten 5.6'ya; 5.6 yanıt veremezse 5.5 yedek). Haftada 2 çağrı + birkaç web araması. Yanıtlar akışla (streaming)
 alınır: yüksek çabada düşünme uzun sürebilir, akış bağlantının boşta kalıp kopmasını önler.
 """
 import json
@@ -79,11 +79,15 @@ from urllib.parse import urlparse
 
 ONS_GRAM = 31.1034768
 API_URL = "https://api.anthropic.com/v1/messages"
-# Pazar yorumu Claude Opus 5.5 ile, "ekstra yüksek" (xhigh) çabayla yazılır (14 Ekim 2026, Rıdvan).
+# Pazar yorumu Claude Opus 5.6 ile, "ekstra yüksek" (xhigh) çabayla yazılır (çaba: 14 Ekim 2026, Rıdvan). Kural:
+# Fable'ın altındaki en üst model; yeni Opus aynı fiyattaysa geçilir (Rıdvan, 22 ve 25 Aralık 2026).
 # Değiştirmek için GitHub → Variables: YZ_MODEL (model), YZ_CABA (low/medium/high/xhigh/max).
-MODEL = os.environ.get("YZ_MODEL", "").strip() or "claude-opus-5-5"
+MODEL = os.environ.get("YZ_MODEL", "").strip() or "claude-opus-5-6"
+# Asıl model hata verirse ya da yanıtı tamamlamazsa aynı istek bir kez bununla yapılır: pazar paylaşımı yeni model
+# yüzünden durmaz. Kurallara uymayan yorumun yeniden istenmesi (yz_yorum, 3 deneme) ayrıdır, değişmedi.
+YEDEK_MODEL = "claude-opus-5-5"
 CABA = os.environ.get("YZ_CABA", "").strip() or "xhigh"
-# Opus 5.5'te düşünme (thinking) her zaman açık ve düşünme tokenları max_tokens'a dahil. Sınır düşük
+# Opus 5.5 ve 5.6'da düşünme (thinking) her zaman açık ve düşünme tokenları max_tokens'a dahil. Sınır düşük
 # kalırsa model yanıtı yazmadan kesilir (stop_reason: max_tokens; 14 Ekim 2026 Sonnet denemesi).
 # Belgeler yüksek çabada 64k ile başlamayı öneriyor. Gerçek maliyet kullanılan tokena göredir.
 YANIT_SINIRI = 64000
@@ -396,18 +400,23 @@ def _alan_adi(url):
     return alan[4:] if alan.startswith("www.") else alan
 
 
-def haftanin_gelismeleri(bugun, anahtar=None):
+def haftanin_gelismeleri(bugun, anahtar=None, model=None):
     """Web aramasıyla haftanın gelişmeleri özeti: {"metin", "kaynaklar", "arama", "model"} ya da None.
 
     Metinde her kaynaklı cümlenin sonuna "(kaynak: alan.com)" eklenir; kaynaklar yorum açıklamasında
     listelenir (Claude API web araması şartı: kullanıcıya gösterilen çıktıda kaynak gösterilmeli).
     Hiç kaynak yoksa özet kullanılmaz. Hata olursa uyarı yazılır, None döner; yorum yine yazılır.
+    Asıl model yanıt veremezse (API hatası, yarım yanıt) tarama bir kez yedek modelle yapılır. Kaynaksız özet bu yolla
+    yinelenmez: onu main.yorum_hazirla zaten bir kez yeniden ister (her tarama kredi harcar).
     """
     anahtar = anahtar or os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not anahtar:
         return None
+    modeller = _modeller()
+    model = model or modeller[0]
+    yanit_tamam = False
     govde = {
-        "model": MODEL,
+        "model": model,
         "max_tokens": YANIT_SINIRI,
         "output_config": {"effort": CABA},
         "system": ARASTIRMA_SISTEM,
@@ -432,6 +441,7 @@ def haftanin_gelismeleri(bugun, anahtar=None):
             raise RuntimeError("arama turu tamamlanmadı (pause_turn)")
         if cevap.get("stop_reason") not in ("end_turn", "stop_sequence"):
             raise RuntimeError(f"yanıt tamamlanmadı (stop_reason: {cevap.get('stop_reason')})")
+        yanit_tamam = True
 
         parcalar, kaynaklar = [], {}
         for b in bloklar:
@@ -463,9 +473,12 @@ def haftanin_gelismeleri(bugun, anahtar=None):
                                + (f", arama hataları: {', '.join(hatalar)}" if hatalar else "") + ")")
         print(f"Haftanın gelişmeleri derlendi ({arama} arama, {len(kaynaklar)} kaynak, {len(ozet)} karakter, "
               f"{cikti_token} çıktı token)")
-        return {"metin": ozet, "kaynaklar": list(kaynaklar.values()), "arama": arama, "model": MODEL,
+        return {"metin": ozet, "kaynaklar": list(kaynaklar.values()), "arama": arama, "model": model,
                 "oy_gunu": oy_gunu}
     except Exception as e:
+        if model != modeller[-1] and not yanit_tamam:
+            print(f"::warning::Haber taraması {model} ile olmadı ({e}); {modeller[-1]} ile deneniyor")
+            return haftanin_gelismeleri(bugun, anahtar, model=modeller[-1])
         print(f"::warning::Haftanın gelişmeleri alınamadı ({e}); yorum yalnızca fiyat ve kur verileriyle yazılacak")
         return None
 
@@ -1122,16 +1135,31 @@ def _harcama_ekle(model, kullanim):
         print(f"Uyarı: API harcaması kaydedilemedi ({type(e).__name__})", file=sys.stderr)
 
 
+def _modeller():
+    """Denenecek modeller, sırayla: asıl model ve (ondan farklıysa) yedek."""
+    return list(dict.fromkeys((MODEL, YEDEK_MODEL)))
+
+
 def _cagir(anahtar, mesajlar, vadeler=None):
-    cevap = _api(anahtar, {
-        "model": MODEL,
-        "max_tokens": YANIT_SINIRI,
-        "system": sistem(vadeler),
-        "messages": mesajlar,
-        "output_config": {"effort": CABA, "format": {"type": "json_schema", "schema": sema(vadeler)}},
-    })
-    if cevap.get("stop_reason") not in ("end_turn", "stop_sequence"):
-        raise RuntimeError(f"Claude yanıtı tamamlanmadı (stop_reason: {cevap.get('stop_reason')})")
+    """Yorum isteği. Asıl model hata verirse ya da yanıtı yarım kalırsa (stop_reason: refusal, max_tokens,
+    schema_enforcement_failed…) aynı istek bir kez yedek modelle yapılır; o da olmazsa RuntimeError."""
+    modeller = _modeller()
+    for model in modeller:
+        try:
+            cevap = _api(anahtar, {
+                "model": model,
+                "max_tokens": YANIT_SINIRI,
+                "system": sistem(vadeler),
+                "messages": mesajlar,
+                "output_config": {"effort": CABA, "format": {"type": "json_schema", "schema": sema(vadeler)}},
+            })
+            if cevap.get("stop_reason") not in ("end_turn", "stop_sequence"):
+                raise RuntimeError(f"Claude yanıtı tamamlanmadı (stop_reason: {cevap.get('stop_reason')})")
+            break
+        except RuntimeError as e:
+            if model == modeller[-1]:
+                raise
+            print(f"::warning::Pazar yorumu {model} ile alınamadı ({e}); {modeller[-1]} ile deneniyor")
     metin = "".join(b.get("text", "") for b in cevap.get("content", []) if b.get("type") == "text")
     return metin, cevap
 
@@ -1197,7 +1225,7 @@ def yz_yorum(girdi, gelismeler=None, vadeler=None, onceki=None):
                 son_saglam = yorum
                 if haber_tamam:
                     kullanim = cevap.get("usage", {})
-                    print(f"Yapay zekâ yorumu alındı ({MODEL}, {kullanim.get('input_tokens')} girdi / "
+                    print(f"Yapay zekâ yorumu alındı ({cevap.get('model') or MODEL}, {kullanim.get('input_tokens')} girdi / "
                           f"{kullanim.get('output_tokens')} çıktı token, {tur + 1}. deneme)")
                     if haber_hatalari:
                         print(f"::warning::Haftanın gelişmeleri: kurala uymayan maddeler atıldı ({haber_hatalari}); "
