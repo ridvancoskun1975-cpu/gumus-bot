@@ -326,6 +326,8 @@ try:
     _bozuk = {**_IYI, "content": [{"type": "text", "text": "{}x"}]}
     s, m, g = _dene(lambda: yorum.yz_yorum({}, yorum.ORNEK_GELISMELER), _bozuk, _bozuk, _IYI)
     kontrol(m == [A, A, B] and s["kisa"], "kurallara iki kez uymazsa üçüncü deneme 5.5 ile")
+    s, m, g = _dene(lambda: yorum.yz_yorum({}, yorum.ORNEK_GELISMELER), _bozuk, _bozuk, RuntimeError("529"), _IYI)
+    kontrol(m == [A, A, B, A] and s["kisa"], "üçüncü denemede 5.5 hata verirse 5.6 yazar")
     s, m, g = _dene(lambda: yorum.yz_yorum({}, yorum.ORNEK_GELISMELER), _bozuk)
     kontrol(m == [A, A, B] and isinstance(s, RuntimeError), "üç denemede de olmazsa hata, dördüncü istek yok")
     yorum.MODEL = B

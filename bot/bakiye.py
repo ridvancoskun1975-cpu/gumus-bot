@@ -41,6 +41,7 @@ import kayit
 
 TR_SAAT = ZoneInfo("Europe/Istanbul")
 DOSYA = "api-bakiye.md"
+BASLIK = "# Claude API kredisi"
 BILLING_URL = "https://platform.claude.com/settings/billing"
 
 # Milyon token başına USD (girdi, çıktı). Düşünme tokenları çıktıya dahildir.
@@ -198,18 +199,21 @@ def dosyayi_olustur(veri):
 # ---------------------------------------------------------------- özel depo
 
 def _al():
-    kayit.DOSYA = DOSYA
-    return kayit.dosyayi_al()
+    """(metin, sha). Dosya adı açıkça verilir: kayit'in varsayılanı takipci.md'dir (21–25 Aralık 2026'da varsayılana
+    düştü, harcama kaydı takipçi geçmişinin üstüne yazdı). Metin bu dosyanın değilse yazmaya geçilmez."""
+    metin, sha = kayit.dosyayi_al(DOSYA)
+    if metin.strip() and not metin.startswith(BASLIK):
+        raise kayit.KayitHatasi(f"{DOSYA} beklenen başlıkla başlamıyor; üstüne yazılmadı")
+    return metin, sha
 
 
 def _guncelle(degistir, mesaj):
     """Dosyayı okur, degistir(veri) uygular, yazar (aynı anda yazımda 3 kez dener). Güncel veriyi döndürür."""
-    kayit.DOSYA = DOSYA
     for _ in range(3):
-        metin, sha = kayit.dosyayi_al()
+        metin, sha = _al()
         veri = veriyi_oku(metin)
         degistir(veri)
-        if kayit.dosyayi_yaz(dosyayi_olustur(veri), sha, mesaj):
+        if kayit.dosyayi_yaz(dosyayi_olustur(veri), sha, mesaj, yol=DOSYA):
             return veri
     raise kayit.KayitHatasi("dosya üç denemede de kaydedilemedi (aynı anda başka yazım)")
 

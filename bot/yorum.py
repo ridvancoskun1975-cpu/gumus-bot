@@ -1211,8 +1211,8 @@ def yz_yorum(girdi, gelismeler=None, vadeler=None, onceki=None):
         print(f"::warning::{bakim}")
     son_saglam = None                       # vadeleri kurallara uyan son yanıt (haberler sorunlu olsa da)
     for tur in range(3):
-        # Son deneme yedek modelle: kurallara uymama asıl modele özgüyse pazar paylaşımı yine de çıkar
-        metin, cevap = _cagir(anahtar, mesajlar, vadeler, _modeller()[-1:] if tur == 2 else None)
+        # Son denemede önce yedek model: kurallara uymama asıl modele özgüyse pazar paylaşımı yine de çıkar
+        metin, cevap = _cagir(anahtar, mesajlar, vadeler, _modeller()[::-1] if tur == 2 else None)
         try:
             yorum = json.loads(metin)
         except ValueError:
