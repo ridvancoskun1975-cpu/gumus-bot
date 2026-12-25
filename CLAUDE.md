@@ -25,6 +25,8 @@
   projeler"):** WebFetch yalnızca WebSearch sonuçlarında çıkan adreslerle; hafızadan ya da adresi elle değiştirerek URL
   üretilmez (her yeni site onay sorusu açıp işi yavaşlatıyor). Mümkünse arama sonuçlarının kendisinden doğrula; kaynak
   yeterince toplanınca yazmaya geç. Ajanlara (yazar, denetçi ve öbürleri) verilen her tarife bu kural yazılır.
+  Aylık tazelik kontrolünde de geçer (Rıdvan, 25 Aralık 2026: "Uygun"): dosyalardaki KAYNAK adresleri doğrudan
+  açılmaz; yalnız WebSearch sonuçlarında çıkan sayfalar açılır, görev istemi başka dese de.
 - **Günlük sınır: günde en fazla 4** (14 Ekim 2026 21:23'ten beri; önce 3). **19 Ekim 2026'dan beri takipçinin gördüğü
   her şey sayılır: akış gönderisi, Reels ve hikâye ayrı ayrı** (Rıdvan: "takipçiler bizden gelecek, bizle ilgili
   görecekleri post, bildirim, reels, hikâye sayısından bahsediyorum"). Gün aşılacaksa önce hikâye kopyası düşer
