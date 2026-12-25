@@ -316,11 +316,27 @@ try:
     kontrol(m == [A] and s is None, "kaynaksız özette burada yeniden tarama yok (kredi)")
     s, m, g = _dene(_tara, RuntimeError("bir"))
     kontrol(m == [A, B] and s is None, "tarama ikisinde de olmazsa None (yorum haberlesiz yazılır)")
+    s, m, g = _dene(_yaz, AssertionError("boş akış"), _IYI)
+    kontrol(m == [A, B] and s[1]["model"] == B, "SDK'nın kendi hatasında da 5.5")
+    _iki = {**_IYI, "content": [{"type": "text", "text": '{"kisa": {'}] + _IYI["content"]}
+    s, m, g = _dene(_yaz, _iki)
+    kontrol(m == [A] and _json.loads(s[0])["kisa"], "iki metin bloğunda JSON sonuncudan okunur")
+    kontrol(yorum._json_metni({"content": []}) == "", "metin bloğu yoksa boş")
+    os.environ["ANTHROPIC_API_KEY"] = "sahte"
+    _bozuk = {**_IYI, "content": [{"type": "text", "text": "{}x"}]}
+    s, m, g = _dene(lambda: yorum.yz_yorum({}, yorum.ORNEK_GELISMELER), _bozuk, _bozuk, _IYI)
+    kontrol(m == [A, A, B] and s["kisa"], "kurallara iki kez uymazsa üçüncü deneme 5.5 ile")
+    s, m, g = _dene(lambda: yorum.yz_yorum({}, yorum.ORNEK_GELISMELER), _bozuk)
+    kontrol(m == [A, A, B] and isinstance(s, RuntimeError), "üç denemede de olmazsa hata, dördüncü istek yok")
     yorum.MODEL = B
     s, m, g = _dene(_yaz, RuntimeError("bir"))
     kontrol(m == [B] and isinstance(s, RuntimeError), "asıl model zaten 5.5 ise ikinci istek yok")
 finally:
     yorum._api, yorum.MODEL = eski_api, eski_model
+    if eski_anahtar is None:
+        os.environ.pop("ANTHROPIC_API_KEY", None)
+    else:
+        os.environ["ANTHROPIC_API_KEY"] = eski_anahtar
 
 # Şablon: 4. sayfa yalnız haber varsa; Reels açıklaması kaydırmalının sayfa sayısını söyler
 s4 = env.get_template("yorum.html").render(**{**ortak, "sayfa": 3, "toplam": 4, "haberler": hb, "hafta_araligi": "26–30 Ekim"})

@@ -21,7 +21,7 @@ depodaki api-bakiye.md'de durur.
 Kullanım:
   python bot/bakiye.py kaydet --tur yorum            (iş akışı; KAYIT_PAT, API_HARCAMA_DOSYA, DENEME)
   python bot/bakiye.py kontrol                       (bakiye.yml; ANTHROPIC_API_KEY, KAYIT_PAT)
-  python bot/bakiye.py yukleme --usd 20 --tarih 2026-10-13T14:45+03:00 --kaynak "makbuz #2902-7959-3803" \
+  python bot/bakiye.py yukleme --usd 20 --tarih 2026-10-13T14:45+03:00 --kaynak "makbuz #0000-0000-0000" \
          --yerel <api-bakiye.md>                     (Claude, özel deponun klonunda; aynı makbuz iki kez işlenmez)
   python bot/bakiye.py okuma --usd 7.40 --yerel <api-bakiye.md>   (Claude: Billing'deki bakiye, isteğe bağlı)
   python bot/bakiye.py durum --yerel <api-bakiye.md>               (Claude: dosyadaki durumu yazdırır)
@@ -380,7 +380,7 @@ def main():
     a_yukleme = alt.add_parser("yukleme")
     a_yukleme.add_argument("--usd", required=True)
     a_yukleme.add_argument("--tarih", required=True, help="makbuzdaki ödeme zamanı, ISO (ör. 2026-10-13T14:45+03:00)")
-    a_yukleme.add_argument("--kaynak", required=True, help='ör. "makbuz #2902-7959-3803"')
+    a_yukleme.add_argument("--kaynak", required=True, help='ör. "makbuz #0000-0000-0000"')
     a_yukleme.add_argument("--yerel", required=True)
     a_durum = alt.add_parser("durum")
     a_durum.add_argument("--yerel", required=True)

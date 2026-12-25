@@ -84,7 +84,7 @@ API_URL = "https://api.anthropic.com/v1/messages"
 # Değiştirmek için GitHub → Variables: YZ_MODEL (model), YZ_CABA (low/medium/high/xhigh/max).
 MODEL = os.environ.get("YZ_MODEL", "").strip() or "claude-opus-5-6"
 # Asıl model hata verirse ya da yanıtı tamamlamazsa aynı istek bir kez bununla yapılır: pazar paylaşımı yeni model
-# yüzünden durmaz. Kurallara uymayan yorumun yeniden istenmesi (yz_yorum, 3 deneme) ayrıdır, değişmedi.
+# yüzünden durmaz. Yorum kurallara uymazsa yine en çok 3 kez istenir (yz_yorum); üçüncüsü de bu modelle.
 YEDEK_MODEL = "claude-opus-5-5"
 CABA = os.environ.get("YZ_CABA", "").strip() or "xhigh"
 # Opus 5.5 ve 5.6'da düşünme (thinking) her zaman açık ve düşünme tokenları max_tokens'a dahil. Sınır düşük
@@ -1140,10 +1140,18 @@ def _modeller():
     return list(dict.fromkeys((MODEL, YEDEK_MODEL)))
 
 
-def _cagir(anahtar, mesajlar, vadeler=None):
+def _json_metni(cevap):
+    """Yapısal yanıtın metni: birden çok metin bloğu gelirse yalnız sonuncusu (Opus 5.6 geçiş kılavuzu: önceki blok
+    yarım JSON olabilir). Tek blokta eskisiyle aynı."""
+    bloklar = [b.get("text", "") for b in cevap.get("content", []) if b.get("type") == "text"]
+    dolu = [m for m in bloklar if m.strip()]
+    return dolu[-1] if dolu else ""
+
+
+def _cagir(anahtar, mesajlar, vadeler=None, modeller=None):
     """Yorum isteği. Asıl model hata verirse ya da yanıtı yarım kalırsa (stop_reason: refusal, max_tokens,
-    schema_enforcement_failed…) aynı istek bir kez yedek modelle yapılır; o da olmazsa RuntimeError."""
-    modeller = _modeller()
+    schema_enforcement_failed…) aynı istek bir kez yedek modelle yapılır; o da olmazsa hata. modeller: denenecek modeller (varsayılan ikisi)."""
+    modeller = modeller or _modeller()
     for model in modeller:
         try:
             cevap = _api(anahtar, {
@@ -1156,12 +1164,11 @@ def _cagir(anahtar, mesajlar, vadeler=None):
             if cevap.get("stop_reason") not in ("end_turn", "stop_sequence"):
                 raise RuntimeError(f"Claude yanıtı tamamlanmadı (stop_reason: {cevap.get('stop_reason')})")
             break
-        except RuntimeError as e:
+        except Exception as e:  # noqa: BLE001 — SDK'nın kendi hataları da yedeğe düşmeli
             if model == modeller[-1]:
                 raise
             print(f"::warning::Pazar yorumu {model} ile alınamadı ({e}); {modeller[-1]} ile deneniyor")
-    metin = "".join(b.get("text", "") for b in cevap.get("content", []) if b.get("type") == "text")
-    return metin, cevap
+    return _json_metni(cevap), cevap
 
 
 def _turkiye_uyar(haberler, gelismeler, oy_gunu, girdi=None):
@@ -1204,7 +1211,8 @@ def yz_yorum(girdi, gelismeler=None, vadeler=None, onceki=None):
         print(f"::warning::{bakim}")
     son_saglam = None                       # vadeleri kurallara uyan son yanıt (haberler sorunlu olsa da)
     for tur in range(3):
-        metin, cevap = _cagir(anahtar, mesajlar, vadeler)
+        # Son deneme yedek modelle: kurallara uymama asıl modele özgüyse pazar paylaşımı yine de çıkar
+        metin, cevap = _cagir(anahtar, mesajlar, vadeler, _modeller()[-1:] if tur == 2 else None)
         try:
             yorum = json.loads(metin)
         except ValueError:
@@ -1378,7 +1386,7 @@ def uzun_yaz(kayit):
         except RuntimeError as e:
             print(f"::warning::Ayrıntılı açıklama isteği başarısız: {e}")
             return None
-        metin = "".join(b.get("text", "") for b in cevap.get("content", []) if b.get("type") == "text")
+        metin = _json_metni(cevap)
         try:
             uzun = json.loads(metin)
         except ValueError:
