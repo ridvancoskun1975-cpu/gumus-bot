@@ -567,8 +567,8 @@ BOLUMLER = [
             {
                 "baslik": "Dünyada",
                 "maddeler": [
-                    "İngiliz sterlini adını “sterling” denen gümüş peniden alır; başlangıçta bir pound "
-                    "ağırlığındaki gümüşe dayanıyordu.",
+                    "İngiliz sterlinindeki “sterling”, önce gümüş peni sikkesinin adıydı; pound başlangıçta "
+                    "bir pound ağırlığındaki gümüşe dayanıyordu.",
                     "Bugün dolaşımdaki paralarda gümüş neredeyse hiç kullanılmıyor.",
                 ],
             },
