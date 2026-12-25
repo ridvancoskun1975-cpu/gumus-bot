@@ -567,7 +567,7 @@ BOLUMLER = [
             {
                 "baslik": "Dünyada",
                 "maddeler": [
-                    "İngiliz sterlini adını “sterling” gümüşten alır; başlangıçta bir pound "
+                    "İngiliz sterlini adını “sterling” denen gümüş peniden alır; başlangıçta bir pound "
                     "ağırlığındaki gümüşe dayanıyordu.",
                     "Bugün dolaşımdaki paralarda gümüş neredeyse hiç kullanılmıyor.",
                 ],
@@ -704,7 +704,7 @@ BOLUMLER = [
                 "baslik": "Altından farkı: soy metal",
                 "maddeler": [
                     "Altın ve platin havada kararmaz; nitrik asitte bile çözünmez, ama kral suyunda çözünür. Bunlara soy metal denir.",
-                    "Gümüş havadaki kükürtle kararır ve nitrik asitte çözünür; ders kitaplarında “yarı soy” metal sayılır.",
+                    "Gümüş havadaki kükürtle kararır ve nitrik asitte çözünür; Türkçe kimya kaynaklarında “yarı soy” metal sayılır.",
                     "Yine de paslanmaz; kararma yalnızca yüzeydedir. Dayanıklı, bölünebilir ve taşınabilir olduğu için yüzyıllarca para oldu."
                 ]
             }
