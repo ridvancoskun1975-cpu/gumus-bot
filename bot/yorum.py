@@ -330,7 +330,7 @@ SEMA = sema()
 
 # ---------------------------------------------------------------- haftanın gelişmeleri (web araması)
 
-ARAMA_SINIRI = 8   # haftada en fazla 8 arama (~8 sent; 6 Kasım 2026 siyaset başlığıyla 6'dan)
+ARAMA_SINIRI = 2   # yalnız deneme dalı (#76): kredi tasarrufu, main'e alınmaz
 # Forum ve sosyal medya sonuçları dışarıda kalsın; kalan sonuçlarda model haber ajanslarını ve
 # resmi kurumları tercih eder.
 ENGELLI_SITELER = ["reddit.com", "x.com", "twitter.com", "facebook.com", "instagram.com", "tiktok.com",
