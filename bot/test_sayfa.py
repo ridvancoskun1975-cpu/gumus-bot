@@ -218,16 +218,19 @@ kontrol("üst menüde İletişim sekmesi, altında künye",
         all('<li><a href="#iletisim">İletişim</a></li>' in s and 'id="iletisim"' in s for s in (ana, hesap, rehber_s, giz)))
 kontrol("şirket ve yardımcı adı yalnız gizlilik sayfasında",
         "Claude" in giz and not any("Claude" in s or "Anthropic" in s for s in (ana, hesap, rehber_s, bulunamadi)))
+kontrol("öneri kutusu canlıda açılırsa gizlilik metni onu da anlatır",
+        not FIKIR_CANLI or "öneri kutusu" in giz.lower())
 kontrol("gizlilik sayfası site haritasında",
         f"<loc>{url}gizlilik/</loc><lastmod>{sayfa.GIZLILIK_ISO}</lastmod>" in (cikti / "sitemap.xml").read_text(encoding="utf-8"))
 
 
-def _gizlilik_uret(acik=True, bozuk=False):
+def _gizlilik_uret(acik=True, bozuk=False, fikir_da=False):
     d, eski = Path(tempfile.mkdtemp()), sayfa.GIZLILIK
-    _gt = _j2.Environment.get_template
+    _gt, say = _j2.Environment.get_template, [0]
 
     def getir(self, ad, *a, **k):
-        if bozuk and ad == "gizlilik.html":
+        say[0] += ad == "fikir.html"
+        if (bozuk and ad == "gizlilik.html") or (fikir_da and ad == "fikir.html" and say[0] > 1):
             raise RuntimeError("deneme")
         return _gt(self, ad, *a, **k)
     sayfa.GIZLILIK, _j2.Environment.get_template = acik, getir
@@ -244,5 +247,9 @@ for _ad, _ayar in (("kapalıyken", {"acik": False}), ("üretilemezse", {"bozuk":
             not (_gd / "gizlilik").exists() and "gizlilik/" not in (_gd / "sitemap.xml").read_text(encoding="utf-8")
             and all("gizlilik/" not in f.read_text(encoding="utf-8") and "yalnızca size yanıt vermek" in f.read_text(encoding="utf-8")
                     for f in _gd.rglob("*.html") if f.name != sayfa.GOOGLE_DOGRULAMA))
+
+_gd = _gizlilik_uret(bozuk=True, fikir_da=True)
+kontrol("gizlilik ve öneri sayfasının ikinci yazımı birlikte hata verirse site yine üretilir",
+        (_gd / "index.html").exists() and 'gizlilik/"' not in (_gd / "index.html").read_text(encoding="utf-8"))
 
 print(f"\ntest_sayfa: {gecen} sınama geçti")

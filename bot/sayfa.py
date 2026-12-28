@@ -423,7 +423,10 @@ def uret(cikti, gecmis, simdi=None, euro=None, pazar=None, kati=False, arsiv=Non
             env.globals["gizlilik"] = False
             shutil.rmtree(cikti / "gizlilik", ignore_errors=True)
             if env.globals["fikir_kutusu"]:   # öneri sayfası bağlantıyla yazılmıştı
-                fikir_yaz(*menuler)
+                try:
+                    fikir_yaz(*menuler)
+                except Exception as e2:   # site hiçbir zaman bu yüzden durmaz
+                    print(f"::warning::Öneri sayfası yenilenemedi, ilk hâli kalıyor: {type(e2).__name__}: {e2}")
     # Ayrıntılı pazar analizi (pazar/ ve pazar/YYYY-AA-GG/). Hata verirse düğme eskisi gibi Instagram'a döner,
     # site yine yayınlanır (paylaşım ve fiyat sayfası bu yüzden hiçbir zaman durmaz).
     pazar_harita = []
