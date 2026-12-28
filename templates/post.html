@@ -1,5 +1,5 @@
 {#- © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE -#}
-{% from "makrolar.html" import degisim, ag_etiketi, manset, gun_basligi, not_karti, goril_balonu %}<!doctype html>
+{% from "makrolar.html" import degisim, ag_etiketi, manset, gun_basligi, not_karti, goril_balonu, takip_seridi, takip_dugmesi %}<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -22,12 +22,12 @@
       özet ~%11 küçük çıkmıştı). Bu yüzden kartlı günde: (1) çerçeve aşağı doğru uzar, en çok haftalık ve aylık özetin
       onaylı alt sınırına kadar (y 1628; `kart_yuk` = 1367 × 1,03); (2) boşluklar biraz daralır (`k_*`; yazı boyları
       ve oranlar aynı); (3) alt notlar tek satırda kalır. Ancak bunlardan sonra da sığmazsa aşağıdaki betik çerçeveyi
-      bütünüyle küçültür (yalnız son güvenlik; gerçek kartlarla gerekmiyor). Kartsız günde hiçbir şey değişmez. -#}
+      bütünüyle küçültür (yalnız son güvenlik; gerçek kartlarla gerekmiyor). Kartsız günde takip şeridi (#79) için çerçeve yine 1367 px olur. -#}
   {#- #74 özel an (31 Aralık akşamı): balon kartın yerine çıkar (bot/insan.py → balon_kart_yerine); balon düşerse
       (yerleşim, gorilsiz yol) kart olduğu gibi geri gelir. Bayrak yoksa bugünkü gibi. -#}
   {% set gunun_notu = None if (maskot and goril_balon and balon_kart_yerine) else gunun_notu %}
   {% set k = gunun_notu %}{% set kart_yuk = 1367 %}
-  <div class="cerceve" style="position: absolute; left: 96px; top: 220px; width: 814px; {{ 'min-height' if gunun_notu else 'height' }}: 1280px; display: flex;
+  <div class="cerceve" style="position: absolute; left: 96px; top: 220px; width: 814px; {{ 'min-height' if gunun_notu else 'height' }}: {{ 1367 if takip and not gunun_notu else 1280 }}px; display: flex;
        flex-direction: column; justify-content: space-between; transform: scale(1.03); transform-origin: 0 0">
   <div class="ust">
     <div class="ust-sol" style="gap: {{ 16 if k else 21 }}px">
@@ -105,8 +105,10 @@
     </div>
   </div>
 
-  <div class="alt" style="border-top: 2px solid var(--cizgi); padding-top: {{ 22 if k else 32 }}px">
-    <b style="font-size: 39px"><span style="position: relative"><span style="position: absolute; right: 100%; top: .3em; margin-right: .2em; font-size: .62em; line-height: 1">©</span>{{ hesap }}</span></b>
+  {% if takip and not k %}{{ takip_seridi() }}{% endif %}
+  <div class="alt" style="{% if k or not takip %}border-top: 2px solid var(--cizgi); {% endif %}padding-top: {{ 22 if k else (0 if takip else 32) }}px">
+    {#- #79: kartlı günde şeride yer yok; çağrı, küçük notların solundaki boşlukta hesap adının üstünde durur -#}
+    <b style="font-size: 39px; position: relative">{% if takip and k %}{{ takip_dugmesi(35, "position: absolute; left: 0; bottom: calc(100% + 8px)") }}{% endif %}<span style="position: relative"><span style="position: absolute; right: 100%; top: .3em; margin-right: .2em; font-size: .62em; line-height: 1">©</span>{{ hesap }}</span></b>
     {#- Kartlı günde alt notlar kırılmaz (neden notu 12 Kasım 2026'da iki satıra inip görseli küçültüyordu): sütun daralabilir
         (min-width: 0), uzun satır sola, hesap adının üstündeki boşluğa taşar. Hesap adı yalnız son iki satırın hizasında
         olduğu için çakışmaz (kart notu son üçüncü satırda). -#}

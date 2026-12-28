@@ -12,6 +12,7 @@
   const nokta = document.getElementById('nokta');
   const manset = document.getElementById('manset');
   const isik = document.querySelector('.isik');
+  const takip = document.getElementById('takip-serit'), takipDugme = document.getElementById('takip-dugme');
   const satirlar = Array.from(document.querySelectorAll('.satir'));
   const gunIci = document.getElementById('gun-ici');   // akşam özeti: gün içi en düşük / en yüksek
   const cizgi = document.getElementById('grafik-cizgi');
@@ -73,6 +74,14 @@
     if (manset) manset.style.transform = `scale(${1 + 0.035 * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / 1.2))})`;
     // 5) Başlıktaki nokta canlı yayın gibi atar
     if (nokta) nokta.style.opacity = 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(2 * Math.PI * t / 1.2));
+    // 5c) Takip çağrısı (#79): fiyat sayımı bitince belirir; şeritte "Takip edin" ara ara hafifçe genişler
+    if (takip) {
+      const q = ara(t, 1.6, 2.1);
+      takip.style.opacity = q;
+      takip.style.transform = `translateY(${(1 - q) * 30}px)`;
+      const n = (t % 3.2) - 2.3;
+      if (takipDugme) takipDugme.style.paddingRight = `${28 + (n > 0 && n < 0.7 ? 10 * Math.sin(Math.PI * n / 0.7) : 0)}px`;
+    }
     // 6) Gümüş parıltısı ekranı iki kez çapraz geçer
     if (isik) {
       const gecis = a => { const r = (t - a) / 1.3; return r >= 0 && r <= 1 ? r : null; };

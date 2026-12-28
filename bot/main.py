@@ -1692,6 +1692,7 @@ def gorsel_uret(tur, veri, png_yolu):
              "kart-gram": (1080, 1920), "kart-parite": (1080, 1920), "sayfa-og": (1200, 630),
              "yorum-reels": (1080, 1920), "site-reels": (1080, 1920),
              "kitap": (1080, 1920), "kitap-gonderi": (1080, 1350),   # kitap tanıtımı (bot/kitap_tanitim.py)
+             "kiyas": (1080, 1920),                                 # yıl sonu kıyası (bot/kiyas.py)
              "fikir-gonderi": (1080, 1350)}[tur]   # öneri çağrısı (#73)
     # Instagram görsel gönderilerde yalnızca JPEG kabul ediyor; uzantı .jpg ise JPEG kaydedilir.
     jpeg = {"quality": 92} if Path(png_yolu).suffix.lower() in (".jpg", ".jpeg") else {}
@@ -1767,6 +1768,12 @@ VIDEO_FPS = 30
 # Rıdvan, 23 Ekim 2026 "günlük özet bilgi çok zaman az" → 12, aynı gece "Yeni zaman 13 sn olacak"; önce 10).
 # Hareketler ilk ~2,5 sn'de biter (templates/hareket.js), goril hareketleri de durağan bir sona oturur: ek süre son
 # hâlin ekranda kalmasıdır. Akşam, haftalık ve aylık özet özel gün görseline dönse de kendi süresinde kalır.
+# Takip çağrısı (#79; Rıdvan, 28 Aralık 2026: "Reklam vermeden de takipçiyi arttıracak bir şeyler düşünmen lazım.";
+# önizlemelere "Hepsi uygun"): fiyat videolarında "Takip edin" (makrolar.html → takip_seridi, takip_dugmesi). Özel gün
+# görselinde (ozel.html) yok. Haftalık ve aylık özetteki kısa düğme hazır; Rıdvan önizlemesini onaylayınca
+# TAKIP_TURLERI'ne "hafta" ve "ay" eklenir. Kapatma: TAKIP_CAGRISI = False.
+TAKIP_CAGRISI = True
+TAKIP_TURLERI = ("reels", "post")
 VIDEO_SURESI = {"reels": 7, "post": 13, "ozel": 10, "hafta": 13, "ay": 13}
 
 
@@ -1876,7 +1883,7 @@ def hareketli_video_uret(tur, veri, mp4_yolu, sure=7, seslendirme=None, muzik=No
              "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(mp4_yolu)]
     boyut = {"reels": (1080, 1920), "kisa": (1080, 1920), "ozel": (1080, 1920), "hafta": (1080, 1920), "ay": (1080, 1920), "post": (1080, 1920),
              "kart-gram": (1080, 1920), "kart-parite": (1080, 1920), "yorum-reels": (1080, 1920),
-             "site-reels": (1080, 1920), "kitap": (1080, 1920)}.get(tur, (1080, 1350))
+             "site-reels": (1080, 1920), "kitap": (1080, 1920), "kiyas": (1080, 1920)}.get(tur, (1080, 1350))
     try:
         with sync_playwright() as p:
             kwargs = {"executable_path": os.environ["CHROME_YOLU"]} if os.environ.get("CHROME_YOLU") else {}
@@ -3882,6 +3889,7 @@ def _hazirla(tur, cikti, ornek, konu=None):
     veri.update(insan_alanlari(veri, fiyat, tur, ornek))
     veri.update(ozel_balon_pozu(veri))          # #74: özel balon gününde el sallayan goril
     veri.update(kozmetik_alanlari(veri, tur))   # bot/kozmetik.py; ayarlar kapalıyken hiçbir şey eklemez
+    veri["takip"] = TAKIP_CAGRISI and tur in TAKIP_TURLERI
     damga = datetime.now(TR_SAAT).strftime("%Y%m%d-%H%M")
     # Özel günde (eşik aşıldı / en az bir aylık en yüksek) aynı paylaşım özel görselle gider.
     # Özel görsel üretilemezse paylaşım olağan görselle yapılır.

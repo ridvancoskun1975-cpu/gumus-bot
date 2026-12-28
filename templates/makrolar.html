@@ -83,3 +83,20 @@ window.sesRozeti = function (t) {
     <polygon id="goril-balon-ok" points="0,0 0,0 0,0" style="fill: var(--yazi)"></polygon></svg>
 </div>
 {%- endmacro %}
+
+{#- Takip çağrısı (#79; Rıdvan, 28 Aralık 2026 "Hepsi uygun"; bot/main.py → TAKIP_CAGRISI). Şerit: sabah Reels'i ve kartsız
+    akşam özeti; alt satırın hemen üstünde, yeri baştan ayrılır (hiçbir öğe küçülmez), videoda ~1,6–2,1 sn'de belirir
+    (ortalama izlenme ~5 sn: sona konsa çoğu izleyici görmezdi). Düğme: şeride yer olmayan yerler (kartlı akşam,
+    haftalık ve aylık özet); hesap adının üstünde. Hareket: templates/hareket.js → takip-serit. -#}
+{% macro takip_seridi() -%}
+<div id="takip-serit" style="box-sizing: border-box; display: flex; align-items: center; height: 78px; border-radius: 18px;
+     border: 3px solid var(--vurgu); overflow: hidden; font-size: 37px; line-height: 1; white-space: nowrap">
+  <span id="takip-dugme" style="align-self: stretch; display: inline-flex; align-items: center; padding: 0 28px; background: var(--vurgu); color: var(--zemin); font-weight: 800">Takip edin</span>
+  <span style="flex: 1; text-align: center; font-weight: 600; color: var(--yazi)">Hafta içi her gün 10:00 ve 20:00</span>
+</div>
+{%- endmacro %}
+
+{% macro takip_dugmesi(yazi, ek="") -%}
+<span id="takip-serit" style="background: var(--vurgu); color: var(--zemin); font-size: {{ yazi }}px; font-weight: 800; line-height: 1;
+      padding: 10px 22px 11px; border-radius: 14px; white-space: nowrap; {{ ek }}">Takip edin</span>
+{%- endmacro %}

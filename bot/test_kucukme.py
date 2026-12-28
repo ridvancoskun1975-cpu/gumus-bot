@@ -40,7 +40,15 @@ OLC = """() => {
           ch: c.clientHeight, alt: Math.round(r.bottom), hatirlatma: h ? parseFloat(getComputedStyle(h).fontSize) : null,
           aybaz: kutu('#ay-baz'), rozet: kutu('#fiyat-deg'), fiyat: kutu('#fiyat'),
           ustu: kutu('#manset') || kutu('.kahraman-baslik'),
-          ustsatir: kutu('#ay-baz') && kutu('#ay-baz').satir};
+          ustsatir: kutu('#ay-baz') && kutu('#ay-baz').satir, takip: !!document.getElementById('takip-serit'), binen: binen()};
+  // #79: takip çağrısının üstüne binen yazılar (2 px'ten çok)
+  function binen() { const t = document.getElementById('takip-serit'); if (!t) return [];
+    const a = t.getBoundingClientRect(); const y = document.createTreeWalker(c, NodeFilter.SHOW_TEXT); const son = [];
+    while (y.nextNode()) { const n = y.currentNode; if (!n.data.trim() || t.contains(n) || n.parentElement.closest('style, script')) continue;
+      const g = document.createRange(); g.selectNodeContents(n);
+      for (const b of g.getClientRects()) if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2
+          && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) son.push(n.data.trim().slice(0, 40)); }
+    return son; }
   function kutu(s) { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect();
     const st = e.closest('.kahraman-sayi-kolon > div'); const sb = st ? st.getBoundingClientRect() : null;
     return {sol: b.left, ust: b.top, sag: b.right, alt: b.bottom, satir: sb ? sb.height : null}; }
@@ -166,6 +174,12 @@ def olc_html(sayfa, html, betik, once=None):
         gecici.unlink(missing_ok=True)
 
 
+def takip_denetle(ad, o):
+    """#79: takip çağrısı var, hiçbir yazıya binmiyor, çerçeve onaylı alt sınırı aşmıyor."""
+    if main.TAKIP_CAGRISI:
+        esit(ad + " takip çağrısı yazılara binmez", o["takip"] and not o["binen"] and o["alt"] <= ALT_SINIR, str(o))
+
+
 def aksam_verisi(gram, once, gun_ici, kart):
     f = {"gram": gram, "gram_once": once, "parite": 77.4, "parite_once": 76.83, "dolar": 50.26, "dolar_once": 50.23,
          "kur_tarihi": GUN.isoformat()}
@@ -188,6 +202,7 @@ def aksam_verisi(gram, once, gun_ici, kart):
         v["gunun_notu"] = insan.gecmis_karti(v, seri, "post", GUN, zorla="gecmis", ons=main.bugunku_ons(f))
     elif kart == "hesap":
         v["gunun_notu"] = insan.hesap_karti(v, seri, "post", GUN, zorla="hesap")
+    v["takip"] = main.TAKIP_CAGRISI   # #79: canlıdaki gibi takip çağrısıyla
     v.update(main.kozmetik_alanlari(v, "post"))   # kozmetik dokunuşlar (bot/kozmetik.py) ayarlarındaki hâliyle
     return v
 
@@ -208,6 +223,7 @@ with sync_playwright() as p:
                         v = aksam_verisi(gram, taban, gun_ici, kart)
                         o = olc(sayfa, "post", v)
                         ad = f"akşam kart={kart} gün_içi={gun_ici} {gram} ₺ goril={hal}:"
+                        takip_denetle(ad, o)
                         if kart:
                             esit(ad + " ölçek 1,03", o["olcek"] is not None and o["olcek"] >= 1.029, str(o))
                             esit(ad + " alt sınır", o["alt"] <= ALT_SINIR, str(o))
@@ -223,11 +239,13 @@ with sync_playwright() as p:
         v = main.veri_hazirla(f, "@gunlukgumus", tur)
         v["parite_cumle"] = main.gorsel_parite_cumlesi(v, tur)
         v.update(main.goril_alanlari(v, tur, True))
-        v.update({"gunun_notu": None, "goril_balon": None})
+        v.update({"gunun_notu": None, "goril_balon": None, "takip": main.TAKIP_CAGRISI})
         v.update(main.kozmetik_alanlari(v, tur))
         sablon = "ozel" if v.get("ozel") else tur
         o = olc(sayfa, sablon, v)
         esit(f"{sablon} {senaryo or 'düz'}: taşma yok", o["sh"] <= o["ch"] + 1, str(o))
+        if sablon != "ozel":
+            takip_denetle(f"{sablon} {senaryo or 'düz'}:", o)
     os.environ.pop("ORNEK_SENARYO", None)
 
     # 3) Haftalık ve aylık özet: taşma yok, pazar hatırlatması 27 px
@@ -243,9 +261,11 @@ with sync_playwright() as p:
                 if tur == "hafta":
                     v["pazar_hatirlatma"] = main.PAZAR_HATIRLATMA
                 v.update(main.goril_alanlari(v, tur, True))
+                v["takip"] = main.TAKIP_CAGRISI
                 o = olc(sayfa, tur, v)
                 ad = f"{tur} kısmi={kismi} ×{carpan}:"
                 esit(ad + " taşma yok", o["sh"] <= o["ch"] + 1, str(o))
+                takip_denetle(ad, o)
                 if tur == "hafta":
                     esit(ad + " hatırlatma 27 px", o["hatirlatma"] == 27, str(o))
                 if tur == "ay" and v.get("yil_deg"):

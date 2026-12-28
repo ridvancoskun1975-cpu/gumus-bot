@@ -11,3 +11,6 @@ assets/muzik-meta-*
 # Üretim sırasında yazılan geçici şablonlar (bot/main.py siler)
 templates/_hareket_*.html
 templates/_goril_denetim_*.html
+# Kıyas Reels'inin çıktısı ve özel gumus-kayit'ten inen fiyat kayıtları (bot/kiyas.py)
+kiyas/
+kiyas-veri/
