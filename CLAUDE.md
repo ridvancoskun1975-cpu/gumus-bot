@@ -163,6 +163,8 @@
   uzatma. Metin değişecekse önce önizleme ve onay, `sayfa.GIZLILIK_TARIHI` ve `GIZLILIK_ISO` da değişir. Kişisel bilgi alan yeni bir
   özellik (form, kutu, ölçüm) bu sayfa güncellenmeden açılmaz.
   Hizmet sağlayıcı adları (GitHub, Google, Meta) yalnız gizlilik sayfasında ve altbilgideki künyede yazılır.
+  Gelen e-postayı Claude sabah özetinde okur (Rıdvan 28 Aralık 2026 "Oku" · "Yayınla."); sayfa bunu "yapay zekâ yardımcımız" diye yazar, bu cümle
+  yayından kalkarsa okuma da durur.
 - Goril maskotu (README → "Goril maskotu", `bot/goril.py`): hafta içi sabah Reels'i (19 Ekim 2026'dan; Rıdvan 16 Ekim
   22:25 "sabaha şimdi koy"), akşam özeti, cumartesi haftalık özeti ve aylık özette (Rıdvan, 18 Ekim 2026: aylıkta %5'te
   sevinir; haftalık ve aylıkta dönemde eşik ilk kez aşılır ya da dönem 1 aylık en yüksekte kapanırsa kutlar). Pazar yorumuna hiçbir zaman goril
