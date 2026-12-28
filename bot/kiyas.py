@@ -39,11 +39,13 @@ SURE_SN = 12
 SON_SAAT = saat(18, 0)
 GEC_DK = 60                                    # haftalık özet hedefinden bu kadar geç bittiyse gitmez
 ARA_SN = int(os.environ.get("KIYAS_ARA_SN", "20"))
+YENIDEN_SN = int(os.environ.get("KIYAS_YENIDEN_SN", "240"))   # geçici engelde ikinci denemeden önce
+YENIDEN_SINIR_SN = 7 * 60                      # ilk deneme bundan uzun sürdüyse ikincisi yok (adımın sınırı 25 dk)
 OKUMA_ARA_SN = int(os.environ.get("KIYAS_OKUMA_ARA_SN", "10"))
 META = "kiyas.json"
 DOSYALAR = (("arsiv/metalcharts-gunluk.json", "arsiv.json"), ("yedek/gecmis.json", "gecmis.json"))
 ORAN_ARALIGI = (0.2, 5.0)                      # yıl içi değişim bunun dışındaysa kayıt bozuk sayılır
-MUZIK_SIRASI = ("pearl", "daybreak", "autumn") # o günkü haftalık özetin parçası atlanır
+MUZIK_SIRASI = ("pearl", "daybreak", "autumn")   # o günkü haftalık özetin ve ertesi paylaşımın parçası atlanır (#65)
 ETIKETLER = "#gümüş #gramgümüş #gümüşfiyatları #külçegümüş #silver"
 BULUNMA = ["ta", "ta", "ta", "da", "ta", "da", "da", "ta", "de", "de", "da", "ta"]   # Ocak'ta … Aralık'ta
 
@@ -127,16 +129,17 @@ def aciklama(h, kunye):
 # ---------------------------------------------------------------- üretim
 
 def _muzik(gun):
-    """O günkü haftalık özetin parçasından farklı, dosyası olan ilk parça; yoksa None (olağan müzik)."""
+    """Haftalık özetin ve ondan sonraki paylaşımın parçasından farklı, dosyası olan ilk parça (art arda aynı parça
+    çalmasın); öylesi yoksa haftalık özetinkinden farklı olan, o da yoksa None (olağan müzik)."""
     import main
     import muzik_havuzu as mh
     try:
-        sira = mh.ideal(gun, TUR, main.MUZIK_HAVUZU_TURLERI, main.MUZIK_HAVUZU_BASLANGIC, len(main.MUZIK_PARCALARI))["parca"]
-        haftalik = main.MUZIK_PARCALARI[sira]["anahtar"]
+        secim = mh.ideal(gun, TUR, main.MUZIK_HAVUZU_TURLERI, main.MUZIK_HAVUZU_BASLANGIC, len(main.MUZIK_PARCALARI))
+        haftalik, sonraki = (None if i is None else main.MUZIK_PARCALARI[i]["anahtar"] for i in (secim["parca"], secim["sonraki"]))
     except Exception:
-        haftalik = None
+        haftalik = sonraki = None
     parcalar = {p["anahtar"]: p for p in main.MUZIK_PARCALARI}
-    for a in [a for a in MUZIK_SIRASI if a != haftalik] + [haftalik]:
+    for a in sorted(MUZIK_SIRASI, key=lambda a: 2 * (a == haftalik) + (a == sonraki)):   # sıralama kararlı
         p = parcalar.get(a)
         if p and Path(p["yerel"]).exists() and (not p["kayit_yolu"] or main._muzik_cozulur(p["yerel"])):
             return p
@@ -217,7 +220,7 @@ def _yer_var_mi(simdi, gorunen_dosya):
 
 
 def yayinla(cikti, taban_url, gorunen_dosya, simdi=None):
-    """Haftalık özetten SONRA çağrılır, bir kez dener. Döner: takipçiye gösterilen içerik sayısı (0 ya da 1)."""
+    """Haftalık özetten SONRA çağrılır; en çok iki kez dener. Döner: takipçiye gösterilen içerik sayısı (0 ya da 1)."""
     import main
     import program
     yol = Path(cikti) / META
@@ -237,27 +240,32 @@ def yayinla(cikti, taban_url, gorunen_dosya, simdi=None):
     if not _yer_var_mi(simdi, gorunen_dosya):
         return 0
     imza = baslik(meta["yil"])
+    bas = time.monotonic()
     time.sleep(ARA_SN)
-    var = _bugun_var_mi(simdi, imza)
-    if var is None:
-        return 0
-    if var:
-        print("Kıyas Reels'i bugün Instagram'da var; yeniden paylaşılmadı.")
-        return 0
     atildi = False   # yayın isteği gitti: sonuç okunamazsa çıkmış sayılır (günlük sayı eksik kalmasın)
-    try:
-        taban = taban_url.rstrip("/")
-        url = f"{taban}/{meta['dosya']}"
-        main._url_hazir_mi(url, sure_sn=120)
-        kid = main.hesap_bilgisi()["user_id"]
-        k = main._reels_konteyneri(kid, url, meta, taban)
-        atildi = True
-        sonuc = main._istek("POST", f"{kid}/media_publish", creation_id=k["id"])
-        print(f"Paylaşıldı: kıyas Reels'i (medya id {sonuc.get('id')})")
-        return 1
-    except Exception as e:
-        # Hata metni yazılmaz: bağlantı hatasının metninde erişim anahtarı geçebilir, günlük herkese açık
-        print(f"::warning::Kıyas Reels'i paylaşılamadı ({type(e).__name__}).")
+    for deneme in range(2):   # ikinci deneme yalnız yayın isteği hiç gitmediyse ya da geçici engelde
+        var = _bugun_var_mi(simdi, imza)
+        if var is None:
+            return 1 if atildi else 0
+        if var:
+            print("Kıyas Reels'i bugün Instagram'da var; yeniden paylaşılmadı.")
+            return 1 if deneme else 0
+        try:
+            taban = taban_url.rstrip("/")
+            url = f"{taban}/{meta['dosya']}"
+            main._url_hazir_mi(url, sure_sn=120)
+            kid = main.hesap_bilgisi()["user_id"]
+            k = main._reels_konteyneri(kid, url, meta, taban)
+            atildi = True
+            sonuc = main._istek("POST", f"{kid}/media_publish", creation_id=k["id"])
+            print(f"Paylaşıldı: kıyas Reels'i (medya id {sonuc.get('id')})")
+            return 1
+        except Exception as e:
+            # Hata metni yazılmaz: bağlantı hatasının metninde erişim anahtarı geçebilir, günlük herkese açık
+            print(f"::warning::Kıyas Reels'i paylaşılamadı ({type(e).__name__}).")
+            if deneme or (atildi and not isinstance(e, main.ErisimEngeli)) or time.monotonic() - bas > YENIDEN_SINIR_SN:
+                break
+            time.sleep(YENIDEN_SN)
     return 1 if atildi and _bugun_var_mi(simdi, imza) is not False else 0
 
 

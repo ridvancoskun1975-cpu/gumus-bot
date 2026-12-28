@@ -103,7 +103,7 @@ FIYAT_HIKAYESI_MUAF = True
 # günleri; başka gün kitap içeriği olursa sayılır.
 KITAP_TANITIM_MUAF = True
 KITAP_ESER_ONEKI = "kitap-gorunen-"
-# Ayda iki öneri postu (bot/fikir_postu.py, #73): muafiyeti yok, her zaman o çalıştırmanın sayısına eklenir.
+# Ayda iki öneri postu (bot/fikir_postu.py, #73) ve yıl sonu kıyas Reels'i (bot/kiyas.py, #79): muafiyetleri yok, her zaman o çalıştırmanın sayısına eklenir.
 FIKIR_ESER_ONEKI = "fikir-gorunen-"
 # Bir çalıştırmanın takipçiye gösterdiği içerik sayısı (gerçek sayı eserde yoksa ve bu çalıştırma için):
 # reels sabah Reels'i + sabah hikâyesi (SABAH_HIKAYE, #56; önce hikâyesiz 1); post akşam özeti + hikâyesi;

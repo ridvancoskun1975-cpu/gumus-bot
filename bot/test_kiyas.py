@@ -9,7 +9,7 @@ import tempfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-os.environ.update(KIYAS_ARA_SN="0", KIYAS_OKUMA_ARA_SN="0")
+os.environ.update(KIYAS_ARA_SN="0", KIYAS_YENIDEN_SN="0", KIYAS_OKUMA_ARA_SN="0")
 sys.path.insert(0, str(Path(__file__).parent))
 import kitap_tanitim  # noqa: E402
 import kiyas as k  # noqa: E402
@@ -83,9 +83,11 @@ eskiler = (Path.exists, main._muzik_cozulur)
 Path.exists, main._muzik_cozulur = lambda self: True, lambda yol: True
 try:
     import muzik_havuzu as mh
-    haftalik = main.MUZIK_PARCALARI[mh.ideal(GUN, "hafta", main.MUZIK_HAVUZU_TURLERI, main.MUZIK_HAVUZU_BASLANGIC,
-                                             len(main.MUZIK_PARCALARI))["parca"]]
-    esit(k._muzik(GUN)["anahtar"] != haftalik["anahtar"], True, "haftalık özetten farklı parça")
+    secim = mh.ideal(GUN, "hafta", main.MUZIK_HAVUZU_TURLERI, main.MUZIK_HAVUZU_BASLANGIC, len(main.MUZIK_PARCALARI))
+    komsu = {main.MUZIK_PARCALARI[secim[x]]["anahtar"] for x in ("parca", "sonraki")}
+    esit(k._muzik(GUN)["anahtar"] in komsu, False, "haftalık özetten ve ertesi paylaşımdan farklı parça")
+    Path.exists = lambda self: self.name != "muzik.mp3"
+    esit(k._muzik(GUN)["anahtar"], main.MUZIK_PARCALARI[secim["sonraki"]]["anahtar"], "üçüncü parça yoksa haftalık özetten farklı olan")
 finally:
     Path.exists, main._muzik_cozulur = eskiler
 
@@ -137,7 +139,8 @@ SAAT = datetime(2027, 1, 2, 10, 5, tzinfo=k.TR)
 
 class Sahne:
     def __init__(self, instagram=(), sayi=0, gorunen="2", hata=None, cikti=False, okuma_hatasi=False, sayim_hatasi=False,
-                 sonra_okunamaz=False):
+                 sonra_okunamaz=False, kez=9, hazirlik_hatasi=0):
+        self.kez, self.hazirlik_hatasi = kez, hazirlik_hatasi
         self.olay, self.instagram, self.sayi, self.hata, self.cikti = [], list(instagram), sayi, hata, cikti
         self.okuma_hatasi, self.sayim_hatasi, self.sonra_okunamaz = okuma_hatasi, sayim_hatasi, sonra_okunamaz
         self.gorunen = Path(tempfile.mkdtemp()) / "gorunen.txt"
@@ -150,7 +153,8 @@ class Sahne:
                 raise RuntimeError("okunamadı")
             return {"data": self.instagram}
         self.olay.append("yayımla")
-        if self.hata:
+        if self.hata and self.kez:
+            self.kez -= 1
             self.okuma_hatasi = self.sonra_okunamaz
             if self.cikti:
                 self.instagram.append({"caption": tam, "timestamp": "2027-01-02T07:06:00+0000"})
@@ -159,6 +163,9 @@ class Sahne:
 
     def konteyner(self, kid, url, meta, taban):
         self.olay.append(("hazırla", url, taban))
+        if self.hazirlik_hatasi:
+            self.hazirlik_hatasi -= 1
+            raise RuntimeError(f"access_token={GIZLI}")
         return {"id": "k"}
 
     def say(self, simdi):
@@ -195,6 +202,18 @@ GIZLI = "IGAA" + "x" * 190
 for ad, kw, n in (("çıkmadı", {}, 0), ("hata döndü ama çıktı", {"cikti": True}, 1), ("belirsiz: sayılır", {"sonra_okunamaz": True}, 1)):
     s = Sahne(hata=RuntimeError(f"HTTPSConnectionPool: /me/media?access_token={GIZLI}"), **kw)
     esit((paylas(s), s.olay.count("yayımla"), "xxx" in s.gunluk, "paylaşılamadı" in s.gunluk), (n, 1, False, True), f"yayın hatası, {ad}")
+for ad, kw, bekle in (("hazırlık bir kez düştü: ikinci denemede gider", {"hazirlik_hatasi": 1}, (1, 2, 1)),
+                      ("hazırlık iki kez düştü: gitmez", {"hazirlik_hatasi": 2}, (0, 2, 0)),
+                      ("geçici engel: ikinci denemede gider", {"hata": main.ErisimEngeli("x"), "kez": 1}, (1, 2, 2)),
+                      ("engel dese de çıkmış: ikinci kez paylaşmaz", {"hata": main.ErisimEngeli("x"), "cikti": True}, (1, 1, 1)),
+                      ("engel, sonra okunamıyor: sayılır, yinelemez", {"hata": main.ErisimEngeli("x"), "sonra_okunamaz": True}, (1, 1, 1))):
+    s = Sahne(**kw)
+    esit((paylas(s), sum(o != "yayımla" for o in s.olay), s.olay.count("yayımla")), bekle, ad)
+    esit("xxx" in s.gunluk, False, f"anahtar günlüğe düşmez: {ad}")
+k.YENIDEN_SINIR_SN, eski = -1, k.YENIDEN_SINIR_SN
+s = Sahne(hazirlik_hatasi=1)
+esit((paylas(s), len(s.olay)), (0, 1), "ilk deneme uzun sürdüyse ikincisi yok")
+k.YENIDEN_SINIR_SN = eski
 esit(paylas(Sahne(), cikti=tempfile.mkdtemp()), 0, "içerik yoksa 0")
 
 

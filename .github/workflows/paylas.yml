@@ -376,7 +376,7 @@ jobs:
           python bot/kiyas.py bugun-mu || exit 0
           mkdir -p kiyas-veri
           python bot/kiyas.py indirilecekler | while IFS=$'\t' read -r yol yerel; do
-            curl -fsS --max-time 45 -H "Authorization: Bearer $KAYIT_PAT" -H "Accept: application/vnd.github.raw" \
+            curl -fsS --max-time 30 --retry 2 --retry-delay 3 -H "Authorization: Bearer $KAYIT_PAT" -H "Accept: application/vnd.github.raw" \
               "https://api.github.com/repos/ridvancoskun1975-cpu/gumus-kayit/contents/$yol" -o "kiyas-veri/$yerel" \
               || { rm -f "kiyas-veri/$yerel"; echo "::warning::Kıyas Reels'i: $yol indirilemedi."; }
           done
