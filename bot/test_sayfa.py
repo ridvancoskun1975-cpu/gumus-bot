@@ -209,6 +209,10 @@ GIZ = 'gizlilik/">Gizlilik</a>'
 kontrol("gizlilik sayfasında künye, haklar, başvuru ve tarih var",
         sayfa.KUNYE["ad"] in giz and giz.count("mailto:" + sayfa.KUNYE["eposta"]) >= 3 and "11. maddesine göre" in giz
         and "En geç 30 gün içinde" in giz and f"Son güncelleme: {sayfa.GIZLILIK_TARIHI}" in giz)
+kontrol("gizlilik kısa açılır: ayrıntı kapalı dört başlıkta, özet ve veri sorumlusu dışarıda",
+        giz.count("<details id=\"g-") == 4 and "<details open" not in giz
+        and "yurt dışındaki sunucularda durur" in giz.split("<details")[0] and "yapay zekâ" in giz.split("<details")[0]
+        and "Veri sorumlusu: " + sayfa.KUNYE["ad"] in giz.split("</details>")[-1])
 _gt_gun = _dt.fromisoformat(sayfa.GIZLILIK_ISO)
 kontrol("gizlilik tarihi iki biçimde aynı gün",
         sayfa.GIZLILIK_TARIHI == f"{_gt_gun.day} {bot.AYLAR[_gt_gun.month - 1]} {_gt_gun.year}")
