@@ -51,6 +51,10 @@ SITE_GORIL = True
 # yorum_topla.YORUM_TOPLA ve fikir_postu.FIKIR_POSTU ile birlikte açılır (bot/test_sayfa.py üçünü birlikte denetler).
 FIKIR_KUTUSU = False
 FIKIR_UCU = "https://fikir.kiaraworks.com"
+# Gizlilik sayfası (#78): gizlilik/ ve her sayfanın altındaki bağlantısı. Metin templates/gizlilik.html; değişince tarih de
+# değişir. Metin değişecekse önce önizleme ve onay. Kapatma: False (sayfa ve bağlantıları kalkar).
+GIZLILIK = True
+GIZLILIK_TARIHI, GIZLILIK_ISO = "28 Aralık 2026", "2026-12-28"
 
 # Künye (5651 sayılı Kanun md. 3, Yönetmelik md. 5: içerik sağlayıcının tanıtıcı bilgileri ana sayfadan ulaşılan
 # "İletişim" başlığı altında; yasal inceleme 25 Ekim 2026, 6. madde). Rıdvan, 26 Ekim 2026: "şimdiden ekleyelim",
@@ -395,12 +399,31 @@ def uret(cikti, gecmis, simdi=None, euro=None, pazar=None, kati=False, arsiv=Non
         (cikti / "fikir" / "index.html").write_text(html, encoding="utf-8")
 
     menuler = (bool(pazar_kayitlar), bool(ozet_kayitlar))
+
+    # Gizlilik sayfası (#78). Öbür sayfalardan önce (öneri sayfasından sonra) bir kez denenir: hata verirse bağlantıları hiçbir sayfada çıkmaz,
+    # site yine yayınlanır. Menü sekmeleri kesinleşince aşağıda bir kez daha yazılır.
+    env.globals.update(gizlilik=GIZLILIK, gizlilik_tarihi=GIZLILIK_TARIHI)
+
+    def gizlilik_yaz(pazar_menu, ozet_menu):
+        html = env.get_template("gizlilik.html").render(**{**v, "pazar_menu": pazar_menu, "ozet_menu": ozet_menu}, kok="../")
+        (cikti / "gizlilik").mkdir(exist_ok=True)
+        (cikti / "gizlilik" / "index.html").write_text(html, encoding="utf-8")
+
     if FIKIR_KUTUSU:
         try:
             fikir_yaz(*menuler)
         except Exception as e:
             print(f"::warning::Öneri sayfası üretilemedi, bağlantıları gizlendi: {type(e).__name__}: {e}")
             env.globals["fikir_kutusu"] = False
+    if GIZLILIK:
+        try:
+            gizlilik_yaz(*menuler)
+        except Exception as e:
+            print(f"::warning::Gizlilik sayfası üretilemedi, bağlantıları gizlendi: {type(e).__name__}: {e}")
+            env.globals["gizlilik"] = False
+            shutil.rmtree(cikti / "gizlilik", ignore_errors=True)
+            if env.globals["fikir_kutusu"]:   # öneri sayfası bağlantıyla yazılmıştı
+                fikir_yaz(*menuler)
     # Ayrıntılı pazar analizi (pazar/ ve pazar/YYYY-AA-GG/). Hata verirse düğme eskisi gibi Instagram'a döner,
     # site yine yayınlanır (paylaşım ve fiyat sayfası bu yüzden hiçbir zaman durmaz).
     pazar_harita = []
@@ -429,6 +452,11 @@ def uret(cikti, gecmis, simdi=None, euro=None, pazar=None, kati=False, arsiv=Non
             fikir_yaz(v["pazar_menu"], v["ozet_menu"])
         except Exception as e:   # ilk yazılan sayfa kalır; site hiçbir zaman bu yüzden durmaz
             print(f"::warning::Öneri sayfası yenilenemedi, ilk hâli kalıyor: {type(e).__name__}: {e}")
+    if env.globals["gizlilik"] and (v["pazar_menu"], v["ozet_menu"]) != menuler:   # gizlenen sekme burada da kalmasın
+        try:
+            gizlilik_yaz(v["pazar_menu"], v["ozet_menu"])
+        except Exception as e:   # ilk yazılan sayfa kalır; site hiçbir zaman bu yüzden durmaz
+            print(f"::warning::Gizlilik sayfası yenilenemedi, ilk hâli kalıyor: {type(e).__name__}: {e}")
     (cikti / "index.html").write_text(env.get_template("sayfa.html").render(**v, kok=""), encoding="utf-8")
     (cikti / "rehber").mkdir(exist_ok=True)
     (cikti / "rehber" / "index.html").write_text(env.get_template("rehber.html").render(**v, kok="../"),
@@ -455,6 +483,8 @@ def uret(cikti, gecmis, simdi=None, euro=None, pazar=None, kati=False, arsiv=Non
     satirlar = [(v["url"], gun, "daily"), (v["url"] + "rehber/", gun, "weekly")]
     if env.globals["fikir_kutusu"]:
         satirlar.append((v["url"] + "fikir/", "2026-12-16", "monthly"))
+    if env.globals["gizlilik"]:
+        satirlar.append((v["url"] + "gizlilik/", GIZLILIK_ISO, "yearly"))
     if v["rehber_pdf"] and v["rehber_pdf"]["durum"] == "hazir":   # "gümüş rehberi pdf" aramaları da bulsun
         satirlar.append((v["url"] + rehber_pdf.SITE_ADRES, gun, "monthly"))
     satirlar += [(adres, son, "daily" if "/hesap/" in adres or adres.endswith("/gecmis/") else "weekly")

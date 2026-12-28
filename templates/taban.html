@@ -172,7 +172,7 @@ details { scroll-margin-top: 90px; }
 .yasal li { color: var(--soluk); }
 footer { border-top: 1px solid var(--cizgi); margin-top: 34px; padding: 20px 0 40px; color: var(--soluk); font-size: 14px; }
 footer p { margin: 6px 0; }
-footer .iletisim { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--cizgi); }
+footer .iletisim { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--cizgi); scroll-margin-top: 130px; }
 footer .iletisim h2 { margin: 0 0 6px; font-size: 15px; color: var(--yazi); }
 footer .iletisim a { color: var(--yazi); }
 /* İlk temasta tanıtım ve Instagram daveti (templates/tanitim.html): az ve öz, sayfa başına bir kez */
@@ -209,6 +209,7 @@ footer .iletisim a { color: var(--yazi); }
       <li><a href="{{ kok }}hesap/">Hesapla</a></li>
       <li><a href="{{ kok }}gecmis/">Geçmiş</a></li>
       <li><a href="{{ kok }}rehber/">Rehber</a></li>
+      {% if gizlilik and kunye %}<li><a href="#iletisim">İletişim</a></li>{% endif %}
     </ul></div>
   </nav>
 </header>
@@ -227,6 +228,7 @@ footer .iletisim a { color: var(--yazi); }
       <li><a href="{{ kok }}gecmis/">Geçmiş fiyatlar</a></li>
       <li><a href="{{ kok }}rehber/">Gümüş rehberi</a></li>
       <li><a href="{{ instagram }}">Instagram</a></li>
+      {% if gizlilik %}<li><a href="{{ kok }}gizlilik/">Gizlilik</a></li>{% endif %}
       {% if fikir_kutusu %}<li><a href="{{ kok }}fikir/">💡 Bir fikrim var</a></li>{% endif %}
     </ul></nav>
     {% if kunye %}
@@ -235,7 +237,8 @@ footer .iletisim a { color: var(--yazi); }
       <p>İçerik sağlayıcı: {{ kunye.ad }} · {{ kunye.yer }}</p>
       <p>E-posta: <a href="mailto:{{ kunye.eposta }}">{{ kunye.eposta }}</a>{% if kunye.telefon %} · Telefon: {{ kunye.telefon }}{% endif %} · Instagram: <a href="{{ instagram }}">{{ hesap }}</a></p>
       <p>Yer sağlayıcı: {{ kunye.yer_saglayici }}</p>
-      <p>E-posta ya da mesajla yazarsanız iletişim bilgileriniz yalnızca size yanıt vermek için kullanılır.</p>
+      {% if gizlilik %}<p>Yazdıklarınızı size yanıt vermek, önerinizi ya da şikâyetinizi değerlendirmek için kullanırız. Ayrıntı: <a href="{{ kok }}gizlilik/">Gizlilik</a></p>
+      {% else %}<p>E-posta ya da mesajla yazarsanız iletişim bilgileriniz yalnızca size yanıt vermek için kullanılır.</p>{% endif %}
     </section>
     {% endif %}
     <p><b style="color: var(--yazi)">{{ hesap }}</b> · Gram gümüş fiyatı{% if program %}, {{ program.fiyat_ozet }}{% endif %}.</p>

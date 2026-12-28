@@ -1,0 +1,76 @@
+{#- © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE -#}
+{#- Gizlilik sayfası (#78): gunlukgumus.com/gizlilik/. Metin değişecekse önce önizleme ve Rıdvan'ın onayı; değişince
+    bot/sayfa.py → GIZLILIK_TARIHI de değişir. Şirket ve yardımcı adları yalnız bu sayfada yazılır. -#}
+{% extends "taban.html" %}
+{% block bas %}
+<title>Gizlilik · {{ hesap }}</title>
+<meta name="description" content="Günlük Gümüş'te hangi kişisel bilginin neden işlendiği, ne kadar saklandığı ve haklarınız.">
+<link rel="canonical" href="{{ url }}gizlilik/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Gizlilik · Günlük Gümüş">
+<meta property="og:description" content="Hangi kişisel bilginin neden işlendiği, ne kadar saklandığı ve haklarınız.">
+<meta property="og:url" content="{{ url }}gizlilik/">
+<meta property="og:image" content="{{ url }}og.png?v={{ surum }}">
+{% endblock %}
+{% block stil %}
+.gizlilik { padding: 24px 0 0; }
+.gizlilik h2 { font-size: 21px; margin-bottom: 6px; }
+.gizlilik p { margin: 8px 0 0; }
+{% endblock %}
+{% block icerik %}
+  <section aria-labelledby="baslik">
+    <h1 id="baslik" style="font-size: 30px">Gizlilik</h1>
+    <p style="margin: 12px 0 0">Hangi bilginizi neden kullandığımızı burada açıkça yazıyoruz. Bu sayfa, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. maddesindeki aydınlatma metnidir.</p>
+  </section>
+
+  <section class="gizlilik" aria-labelledby="g-kim">
+    <h2 id="g-kim">Veri sorumlusu</h2>
+    <p>{{ kunye.ad }} · {{ kunye.yer }}<br>E-posta: <a href="mailto:{{ kunye.eposta }}">{{ kunye.eposta }}</a></p>
+  </section>
+
+  <section class="gizlilik" aria-labelledby="g-site">
+    <h2 id="g-site">Siteyi gezerken</h2>
+    <p>Sitede üyelik, çerez, reklam ya da ziyaretçi ölçümü yok. Hesap makinesine yazdığınız sayılar cihazınızdan çıkmaz.</p>
+    <p>Site GitHub Pages'te (GitHub, Inc., ABD) barınır. GitHub, güvenlik için ziyaretçilerin IP adresini kaydeder. Bu kayıtlar yurt dışındaki sunucularda durur; biz onları görmeyiz.</p>
+    <p class="soluk">Hukuki sebep: sitenin güvenli yayınlanmasındaki meşru menfaatimiz (KVKK madde 5/2-f).</p>
+  </section>
+
+  <section class="gizlilik" aria-labelledby="g-eposta">
+    <h2 id="g-eposta">Bize e-posta yazarsanız</h2>
+    <p>E-posta adresinizi ve yazdıklarınızı size yanıt vermek, önerinizi ya da şikâyetinizi değerlendirmek için kullanırız.</p>
+    <p>E-postalar Google'ın Gmail hizmetinde durur. Anthropic'in yapay zekâ yardımcısı (Claude) bunları okur, türüne ayırır ve kısaca özetler; kararı ve cevabı biz veririz. Özete adınız, telefonunuz ve e-posta adresiniz yazılmaz.</p>
+    <p>Google ve Anthropic ABD merkezlidir; e-postanız ve özeti yurt dışındaki sunucularda da işlenir. Lütfen sağlık, kimlik ya da kart bilgisi yazmayın.</p>
+    <p>Yazışmaları gerektiği sürece saklarız. Silinmesini isterseniz, kanunen saklamamız gerekmiyorsa sileriz. İşi biten özetler yaklaşık iki ay içinde silinir.</p>
+    <p class="soluk">Hukuki sebep: size yanıt vermekteki meşru menfaatimiz (madde 5/2-f); yasal başvurularda hukuki yükümlülüğümüz (madde 5/2-ç).</p>
+  </section>
+
+  <section class="gizlilik" aria-labelledby="g-instagram">
+    <h2 id="g-instagram">Instagram'dan yazarsanız</h2>
+    <p>Yorum ve mesajlarınız Instagram'da (Meta) durur; orada Instagram'ın kendi gizlilik kuralları geçer. Mesajınızı yalnız size yanıt vermek için kullanırız. Kimin takip ettiğini kaydetmeyiz, yalnız toplam sayıları tutarız.</p>
+    <p class="soluk">Hukuki sebep: size yanıt vermekteki meşru menfaatimiz (madde 5/2-f).</p>
+  </section>
+
+  <section class="gizlilik" aria-labelledby="g-paylasim">
+    <h2 id="g-paylasim">Kimlerle paylaşılır</h2>
+    <p>Bilgilerinizi satmayız ve reklam için kimseye vermeyiz. Yukarıda adı geçen hizmet sağlayıcılar dışında, yalnız kanun zorunlu kılarsa yetkili kurumlara veririz.</p>
+  </section>
+
+  <section class="gizlilik" aria-labelledby="g-hak">
+    <h2 id="g-hak">Haklarınız</h2>
+    <p>KVKK'nın 11. maddesine göre bize başvurarak:</p>
+    <ul class="duz">
+      <li>bilgilerinizin işlenip işlenmediğini, neden işlendiğini ve amacına uygun kullanılıp kullanılmadığını öğrenebilir,</li>
+      <li>yurt içinde ya da yurt dışında kime aktarıldığını sorabilir,</li>
+      <li>eksik ya da yanlışsa düzeltilmesini, şartları oluştuğunda silinmesini ve bunun aktarılan kişilere bildirilmesini isteyebilir,</li>
+      <li>yalnız otomatik sistemlerle yapılan bir incelemenin aleyhinize sonucuna itiraz edebilir,</li>
+      <li>kanuna aykırı işleme yüzünden zarara uğradıysanız zararınızın giderilmesini isteyebilirsiniz.</li>
+    </ul>
+  </section>
+
+  <section class="gizlilik" aria-labelledby="g-basvuru">
+    <h2 id="g-basvuru">Nasıl başvurulur</h2>
+    <p><a href="mailto:{{ kunye.eposta }}">{{ kunye.eposta }}</a> adresine adınızı ve isteğinizi yazmanız yeterli. En geç 30 gün içinde, kural olarak ücretsiz yanıt veririz. Yanıtımızı yetersiz bulursanız ya da süresinde yanıt alamazsanız Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsiniz.</p>
+    <p class="soluk">Son güncelleme: {{ gizlilik_tarihi }}</p>
+  </section>
+{% endblock %}

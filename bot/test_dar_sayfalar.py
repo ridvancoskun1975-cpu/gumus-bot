@@ -127,6 +127,8 @@ def main():
         kontrol((cikti / "googleade97aa5989bb9eb.html").exists(), "Search Console doğrulama dosyası yok")
         # İlk temasta tanıtım kartı her sayfada, az ve öz, sayfa başına tek davet (Rıdvan, 15 Ekim 2026)
         for f in dosyalar:
+            if str(f).startswith("gizlilik"):   # yasal sayfa: tanıtım kartı yok (#78)
+                continue
             html = (cikti / f).read_text(encoding="utf-8")
             kontrol(html.count('class="davet"') == 1 and html.count(">Instagram'da takip et<") == 1,
                     f"tanıtım kartı yok ya da birden çok: {f}")

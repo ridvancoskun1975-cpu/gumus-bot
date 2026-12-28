@@ -203,4 +203,46 @@ import yorum_topla  # noqa: E402
 kontrol("öneri kutusu, yorum okuma ve öneri postu aynı durumda",
         FIKIR_CANLI == yorum_topla.YORUM_TOPLA == fikir_postu.FIKIR_POSTU)
 
+# Gizlilik sayfası (#78): sayfa, her sayfada bağlantısı, üst menüde İletişim; hata ve kapalı hâl siteyi durdurmaz
+giz = (cikti / "gizlilik" / "index.html").read_text(encoding="utf-8")
+GIZ = 'gizlilik/">Gizlilik</a>'
+kontrol("gizlilik sayfasında künye, haklar, başvuru ve tarih var",
+        sayfa.KUNYE["ad"] in giz and giz.count("mailto:" + sayfa.KUNYE["eposta"]) >= 3 and "11. maddesine göre" in giz
+        and "En geç 30 gün içinde" in giz and f"Son güncelleme: {sayfa.GIZLILIK_TARIHI}" in giz)
+_gt_gun = _dt.fromisoformat(sayfa.GIZLILIK_ISO)
+kontrol("gizlilik tarihi iki biçimde aynı gün",
+        sayfa.GIZLILIK_TARIHI == f"{_gt_gun.day} {bot.AYLAR[_gt_gun.month - 1]} {_gt_gun.year}")
+kontrol("gizlilik bağlantısı her sayfanın altında iki kez (Sayfalar, İletişim)",
+        all(s.count(GIZ) == 2 for s in (ana, hesap, rehber_s, bulunamadi, giz)))
+kontrol("üst menüde İletişim sekmesi, altında künye",
+        all('<li><a href="#iletisim">İletişim</a></li>' in s and 'id="iletisim"' in s for s in (ana, hesap, rehber_s, giz)))
+kontrol("şirket ve yardımcı adı yalnız gizlilik sayfasında",
+        "Claude" in giz and not any("Claude" in s or "Anthropic" in s for s in (ana, hesap, rehber_s, bulunamadi)))
+kontrol("gizlilik sayfası site haritasında",
+        f"<loc>{url}gizlilik/</loc><lastmod>{sayfa.GIZLILIK_ISO}</lastmod>" in (cikti / "sitemap.xml").read_text(encoding="utf-8"))
+
+
+def _gizlilik_uret(acik=True, bozuk=False):
+    d, eski = Path(tempfile.mkdtemp()), sayfa.GIZLILIK
+    _gt = _j2.Environment.get_template
+
+    def getir(self, ad, *a, **k):
+        if bozuk and ad == "gizlilik.html":
+            raise RuntimeError("deneme")
+        return _gt(self, ad, *a, **k)
+    sayfa.GIZLILIK, _j2.Environment.get_template = acik, getir
+    try:
+        sayfa.uret(d, gecmis, pazar=None, kati=True)
+    finally:
+        sayfa.GIZLILIK, _j2.Environment.get_template = eski, _gt
+    return d
+
+
+for _ad, _ayar in (("kapalıyken", {"acik": False}), ("üretilemezse", {"bozuk": True})):
+    _gd = _gizlilik_uret(**_ayar)
+    kontrol(f"gizlilik {_ad} site üretilir, sayfa ve bağlantı yok, eski iletişim cümlesi durur",
+            not (_gd / "gizlilik").exists() and "gizlilik/" not in (_gd / "sitemap.xml").read_text(encoding="utf-8")
+            and all("gizlilik/" not in f.read_text(encoding="utf-8") and "yalnızca size yanıt vermek" in f.read_text(encoding="utf-8")
+                    for f in _gd.rglob("*.html") if f.name != sayfa.GOOGLE_DOGRULAMA))
+
 print(f"\ntest_sayfa: {gecen} sınama geçti")
