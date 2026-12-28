@@ -1,5 +1,5 @@
 {#- © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE -#}
-{% from "makrolar.html" import degisim, ag_etiketi, manset %}<!doctype html>
+{% from "makrolar.html" import degisim, ag_etiketi, manset, takip_dugmesi %}<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -109,7 +109,8 @@
   })();</script>
   {% endif %}
   <div class="alt" style="border-top: 2px solid var(--cizgi); padding-top: 28px">
-    <b style="font-size: 37px"><span style="position: relative"><span style="position: absolute; right: 100%; top: .3em; margin-right: .2em; font-size: .62em; line-height: 1">©</span>{{ hesap }}</span></b>
+    {#- #79: çağrı hesap adının üstündeki boşlukta durur, yükseklik değişmez -#}
+    <b style="font-size: 37px; position: relative">{% if takip %}{{ takip_dugmesi(30, "position: absolute; left: 0; bottom: calc(100% + 2px); padding: 4px 16px 5px; border-radius: 10px") }}{% endif %}<span style="position: relative"><span style="position: absolute; right: 100%; top: .3em; margin-right: .2em; font-size: .62em; line-height: 1">©</span>{{ hesap }}</span></b>
     <div class="alt-sag soluk" style="font-size: 24px">
       <span>Bilgi amaçlıdır, yatırım tavsiyesi değildir.</span>
       <span>Metal fiyatları: {{ kaynak_metal }}</span>

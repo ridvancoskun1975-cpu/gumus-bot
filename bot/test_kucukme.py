@@ -188,6 +188,7 @@ def aksam_verisi(gram, once, gun_ici, kart):
         v["gunun_notu"] = insan.gecmis_karti(v, seri, "post", GUN, zorla="gecmis", ons=main.bugunku_ons(f))
     elif kart == "hesap":
         v["gunun_notu"] = insan.hesap_karti(v, seri, "post", GUN, zorla="hesap")
+    v["takip"] = main.TAKIP_CAGRISI   # #79: canlıdaki gibi takip çağrısıyla
     v.update(main.kozmetik_alanlari(v, "post"))   # kozmetik dokunuşlar (bot/kozmetik.py) ayarlarındaki hâliyle
     return v
 
@@ -223,7 +224,7 @@ with sync_playwright() as p:
         v = main.veri_hazirla(f, "@gunlukgumus", tur)
         v["parite_cumle"] = main.gorsel_parite_cumlesi(v, tur)
         v.update(main.goril_alanlari(v, tur, True))
-        v.update({"gunun_notu": None, "goril_balon": None})
+        v.update({"gunun_notu": None, "goril_balon": None, "takip": main.TAKIP_CAGRISI})
         v.update(main.kozmetik_alanlari(v, tur))
         sablon = "ozel" if v.get("ozel") else tur
         o = olc(sayfa, sablon, v)
@@ -243,6 +244,7 @@ with sync_playwright() as p:
                 if tur == "hafta":
                     v["pazar_hatirlatma"] = main.PAZAR_HATIRLATMA
                 v.update(main.goril_alanlari(v, tur, True))
+                v["takip"] = main.TAKIP_CAGRISI
                 o = olc(sayfa, tur, v)
                 ad = f"{tur} kısmi={kismi} ×{carpan}:"
                 esit(ad + " taşma yok", o["sh"] <= o["ch"] + 1, str(o))

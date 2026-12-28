@@ -1,5 +1,5 @@
 {#- © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE -#}
-{% from "makrolar.html" import degisim, ag_etiketi, manset, gun_basligi, goril_balonu %}<!doctype html>
+{% from "makrolar.html" import degisim, ag_etiketi, manset, gun_basligi, goril_balonu, takip_seridi %}<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -13,7 +13,7 @@
     Instagram'ın hesap adı satırına hafifçe yaklaşır (Rıdvan önizlemede gördü). -#}
 <div class="sahne" style="position: relative; width: 1080px; height: 1920px; padding: 0">
   <div class="isik" aria-hidden="true"></div>
-  <div class="cerceve" style="position: absolute; left: 96px; top: 220px; width: 814px; height: 1280px; display: flex;
+  <div class="cerceve" style="position: absolute; left: 96px; top: 220px; width: 814px; height: {{ 1367 if takip else 1280 }}px; display: flex;
        flex-direction: column; justify-content: space-between; transform: scale(1.03); transform-origin: 0 0">
   <div class="ust">
     <div class="ust-sol" style="gap: 20px">
@@ -70,6 +70,7 @@
     </div>
   </div>
 
+  {% if takip %}{{ takip_seridi() }}{% endif %}
   <div class="alt">
     <b style="font-size: 36px"><span style="position: relative"><span style="position: absolute; right: 100%; top: .3em; margin-right: .2em; font-size: .62em; line-height: 1">©</span>{{ hesap }}</span></b>
     <div class="alt-sag soluk" style="font-size: 24px; max-width: 520px">

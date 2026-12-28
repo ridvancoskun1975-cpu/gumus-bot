@@ -232,6 +232,7 @@ jobs:
       hikaye: ${{ needs.kontrol.outputs.hikaye }}
       kitap: ${{ steps.kitap_koy.outputs.var }}   # true: sitede kitap tanıtımı var (bot/kitap_tanitim.py)
       fikir: ${{ steps.fikir_koy.outputs.var }}   # true: sitede öneri postu var (bot/fikir_postu.py)
+      kiyas: ${{ steps.kiyas_koy.outputs.var }}   # true: sitede kıyas Reels'i var (bot/kiyas.py)
     steps:
       - uses: actions/checkout@v5
 
@@ -360,6 +361,26 @@ jobs:
         continue-on-error: true
         timeout-minutes: 2
         run: python bot/fikir_postu.py hazirla --cikti fikir-postu --tur hafta
+
+      # Yıl sonu kıyas Reels'i (bot/kiyas.py; #79, Rıdvan 28 Aralık 2026 "Hepsi uygun"): yalnız günü olan cumartesi (2 Ocak
+      # 2027) hedef saati BEKLERKEN üretilir, başka gün hemen biter. Fiyat kayıtları özel gumus-kayit'ten iner. Bu ve
+      # aşağıdaki "Kıyas Reels'i · …" adımlarının hatası haftalık özeti etkilemez.
+      - name: Kıyas Reels'i · üret
+        if: needs.kontrol.outputs.tur == 'hafta' && (github.event_name == 'schedule' || inputs.deneme == false)
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          KAYIT_PAT: ${{ secrets.KAYIT_PAT }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python bot/kiyas.py bugun-mu || exit 0
+          mkdir -p kiyas-veri
+          python bot/kiyas.py indirilecekler | while IFS=$'\t' read -r yol yerel; do
+            curl -fsS --max-time 45 -H "Authorization: Bearer $KAYIT_PAT" -H "Accept: application/vnd.github.raw" \
+              "https://api.github.com/repos/ridvancoskun1975-cpu/gumus-kayit/contents/$yol" -o "kiyas-veri/$yerel" \
+              || { rm -f "kiyas-veri/$yerel"; echo "::warning::Kıyas Reels'i: $yol indirilemedi."; }
+          done
+          python bot/kiyas.py hazirla --cikti kiyas --veri kiyas-veri
 
       # Takipçi teşekkür balonu (#74; bot/insan.py → tesekkur_indir): akşam özetinde takipçi sayısı ve gösterilmiş
       # eşikler özel gumus-kayit'ten (takipci.md, insan/tesekkur.json) veri/tesekkur.json'a iner. Sayı günlüğe yazılmaz.
@@ -642,6 +663,15 @@ jobs:
           cp fikir-postu/* site/
           echo "var=true" >> "$GITHUB_OUTPUT"
 
+      - name: Kıyas Reels'i · siteye koy
+        id: kiyas_koy
+        if: steps.uret.outputs.devam == 'true' && hashFiles('kiyas/kiyas.json') != ''
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          cp kiyas/* site/
+          echo "var=true" >> "$GITHUB_OUTPUT"
+
       - name: Önizleme olarak sakla
         if: steps.uret.outputs.devam == 'true'
         uses: actions/upload-artifact@v6
@@ -828,6 +858,35 @@ jobs:
         with:
           name: fikir-gorunen-${{ github.run_attempt }}-${{ steps.fikir_n.outputs.n }}
           path: ${{ runner.temp }}/fikir-gorunen.txt
+          retention-days: 3
+
+      # Yıl sonu kıyas Reels'i (bot/kiyas.py): haftalık özet GİTTİKTEN sonra tek Reels, hikâyesiz; günlük sınıra sayılır
+      # (öneri postunun "fikir-gorunen-…" eseriyle; ikisi aynı gün çalışmaz), yer yoksa ya da sayı okunamazsa gitmez.
+      - name: Kıyas Reels'i · paylaş
+        if: needs.uret.outputs.kiyas == 'true' && needs.uret.outputs.fikir != 'true' && (steps.paylas.outcome == 'success' || steps.paylas2.outcome == 'success')
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          KIYAS_GORUNEN_DOSYA: ${{ runner.temp }}/kiyas-gorunen.txt
+        run: python bot/kiyas.py yayinla --cikti site --url "${{ steps.yayin.outputs.page_url }}" --gorunen "$RUNNER_TEMP/gorunen.txt"
+
+      - name: Kıyas Reels'i · içerik sayısı
+        id: kiyas_n
+        if: always() && needs.uret.outputs.kiyas == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: echo "n=$(tr -dc '0-9' < "$RUNNER_TEMP/kiyas-gorunen.txt" 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+
+      - name: Kıyas Reels'i · içerik sayısını sakla
+        if: always() && steps.kiyas_n.outputs.n != ''
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v6
+        with:
+          name: fikir-gorunen-${{ github.run_attempt }}-${{ steps.kiyas_n.outputs.n }}
+          path: ${{ runner.temp }}/kiyas-gorunen.txt
           retention-days: 3
 
       # Ayrıntılı pazar sayfası (Rıdvan, 16 Kasım 2026 "2- uygun"): paylaşım bittikten sonra her vadeye ayrıntılı
