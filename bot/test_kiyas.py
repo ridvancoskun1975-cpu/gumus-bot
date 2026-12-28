@@ -204,7 +204,7 @@ for ad, kw, n in (("çıkmadı", {}, 0), ("hata döndü ama çıktı", {"cikti":
     esit((paylas(s), s.olay.count("yayımla"), "xxx" in s.gunluk, "paylaşılamadı" in s.gunluk), (n, 1, False, True), f"yayın hatası, {ad}")
 for ad, kw, bekle in (("hazırlık bir kez düştü: ikinci denemede gider", {"hazirlik_hatasi": 1}, (1, 2, 1)),
                       ("hazırlık iki kez düştü: gitmez", {"hazirlik_hatasi": 2}, (0, 2, 0)),
-                      ("geçici engel: ikinci denemede gider", {"hata": main.ErisimEngeli("x"), "kez": 1}, (1, 2, 2)),
+                      ("yayın isteği gittiyse engelde de yinelenmez", {"hata": main.ErisimEngeli("x"), "kez": 1}, (0, 1, 1)),
                       ("engel dese de çıkmış: ikinci kez paylaşmaz", {"hata": main.ErisimEngeli("x"), "cikti": True}, (1, 1, 1)),
                       ("engel, sonra okunamıyor: sayılır, yinelemez", {"hata": main.ErisimEngeli("x"), "sonra_okunamaz": True}, (1, 1, 1))):
     s = Sahne(**kw)
@@ -214,6 +214,10 @@ k.YENIDEN_SINIR_SN, eski = -1, k.YENIDEN_SINIR_SN
 s = Sahne(hazirlik_hatasi=1)
 esit((paylas(s), len(s.olay)), (0, 1), "ilk deneme uzun sürdüyse ikincisi yok")
 k.YENIDEN_SINIR_SN = eski
+k.YAYIN_SINIR_SN, eski = -1, k.YAYIN_SINIR_SN
+s = Sahne()
+esit((paylas(s), s.olay.count("yayımla")), (0, 0), "çok geç kaldıysa yayın isteği gönderilmez")
+k.YAYIN_SINIR_SN = eski
 esit(paylas(Sahne(), cikti=tempfile.mkdtemp()), 0, "içerik yoksa 0")
 
 

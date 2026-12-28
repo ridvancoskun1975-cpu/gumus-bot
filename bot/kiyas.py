@@ -39,7 +39,8 @@ SURE_SN = 12
 SON_SAAT = saat(18, 0)
 GEC_DK = 60                                    # haftalık özet hedefinden bu kadar geç bittiyse gitmez
 ARA_SN = int(os.environ.get("KIYAS_ARA_SN", "20"))
-YENIDEN_SN = int(os.environ.get("KIYAS_YENIDEN_SN", "240"))   # geçici engelde ikinci denemeden önce
+YENIDEN_SN = int(os.environ.get("KIYAS_YENIDEN_SN", "240"))   # hazırlık düşerse ikinci denemeden önce
+YAYIN_SINIR_SN = 20 * 60                       # bundan geç yayın isteği gönderilmez (adımın sınırı 25 dk)
 YENIDEN_SINIR_SN = 7 * 60                      # ilk deneme bundan uzun sürdüyse ikincisi yok (adımın sınırı 25 dk)
 OKUMA_ARA_SN = int(os.environ.get("KIYAS_OKUMA_ARA_SN", "10"))
 META = "kiyas.json"
@@ -243,7 +244,7 @@ def yayinla(cikti, taban_url, gorunen_dosya, simdi=None):
     bas = time.monotonic()
     time.sleep(ARA_SN)
     atildi = False   # yayın isteği gitti: sonuç okunamazsa çıkmış sayılır (günlük sayı eksik kalmasın)
-    for deneme in range(2):   # ikinci deneme yalnız yayın isteği hiç gitmediyse ya da geçici engelde
+    for deneme in range(2):   # ikinci deneme yalnız yayın isteği hiç gitmediyse (çift Reels olmasın)
         var = _bugun_var_mi(simdi, imza)
         if var is None:
             return 1 if atildi else 0
@@ -256,6 +257,9 @@ def yayinla(cikti, taban_url, gorunen_dosya, simdi=None):
             main._url_hazir_mi(url, sure_sn=120)
             kid = main.hesap_bilgisi()["user_id"]
             k = main._reels_konteyneri(kid, url, meta, taban)
+            if time.monotonic() - bas > YAYIN_SINIR_SN:   # adım yayın isteği sırasında kesilmesin
+                print("::warning::Kıyas Reels'i: Instagram çok yavaş; paylaşılmadı.")
+                return 0
             atildi = True
             sonuc = main._istek("POST", f"{kid}/media_publish", creation_id=k["id"])
             print(f"Paylaşıldı: kıyas Reels'i (medya id {sonuc.get('id')})")
@@ -263,10 +267,13 @@ def yayinla(cikti, taban_url, gorunen_dosya, simdi=None):
         except Exception as e:
             # Hata metni yazılmaz: bağlantı hatasının metninde erişim anahtarı geçebilir, günlük herkese açık
             print(f"::warning::Kıyas Reels'i paylaşılamadı ({type(e).__name__}).")
-            if deneme or (atildi and not isinstance(e, main.ErisimEngeli)) or time.monotonic() - bas > YENIDEN_SINIR_SN:
+            if deneme or atildi or time.monotonic() - bas > YENIDEN_SINIR_SN:
                 break
             time.sleep(YENIDEN_SN)
-    return 1 if atildi and _bugun_var_mi(simdi, imza) is not False else 0
+    if not atildi:
+        return 0
+    time.sleep(2 * ARA_SN)   # çıkmış Reels listede birkaç saniye geç görünebilir
+    return 0 if _bugun_var_mi(simdi, imza) is False else 1
 
 
 def main_():
