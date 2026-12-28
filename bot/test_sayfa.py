@@ -211,7 +211,7 @@ kontrol("gizlilik sayfasında künye, haklar, başvuru ve tarih var",
         and "En geç 30 gün içinde" in giz and f"Son güncelleme: {sayfa.GIZLILIK_TARIHI}" in giz)
 kontrol("gizlilik kısa açılır: ayrıntı kapalı dört başlıkta, özet ve veri sorumlusu dışarıda",
         giz.count("<details id=\"g-") == 4 and "<details open" not in giz
-        and "yurt dışındaki sunucularda durur" in giz.split("<details")[0] and "yapay zekâ" in giz.split("<details")[0]
+        and "yurt dışındaki sunucularda durur" in giz.split("<details")[0]
         and "Veri sorumlusu: " + sayfa.KUNYE["ad"] in giz.split("</details>")[-1])
 _gt_gun = _dt.fromisoformat(sayfa.GIZLILIK_ISO)
 kontrol("gizlilik tarihi iki biçimde aynı gün",
@@ -220,8 +220,9 @@ kontrol("gizlilik bağlantısı her sayfanın altında iki kez (Sayfalar, İleti
         all(s.count(GIZ) == 2 for s in (ana, hesap, rehber_s, bulunamadi, giz)))
 kontrol("üst menüde İletişim sekmesi, altında künye",
         all('<li><a href="#iletisim">İletişim</a></li>' in s and 'id="iletisim"' in s for s in (ana, hesap, rehber_s, giz)))
-kontrol("şirket ve yardımcı adı yalnız gizlilik sayfasında",
-        "Claude" in giz and not any("Claude" in s or "Anthropic" in s for s in (ana, hesap, rehber_s, bulunamadi)))
+kontrol("gizlilikte hizmet sağlayıcılar yazılı, model adı hiçbir sayfada yok",
+        all(a in giz for a in ("GitHub", "Google", "Meta"))
+        and not any("Claude" in s or "Anthropic" in s for s in (ana, hesap, rehber_s, bulunamadi, giz)))
 kontrol("öneri kutusu canlıda açılırsa gizlilik metni onu da anlatır",
         not FIKIR_CANLI or "öneri kutusu" in giz.lower())
 kontrol("gizlilik sayfası site haritasında",

@@ -1,6 +1,6 @@
 {#- © 2026 Günlük Gümüş (gunlukgumus.com) · Tüm hakları saklıdır / All rights reserved. İzinsiz kopyalanamaz ve kullanılamaz; ayrıntı: LICENSE -#}
 {#- Gizlilik sayfası (#78): gunlukgumus.com/gizlilik/. Metin değişecekse önce önizleme ve Rıdvan'ın onayı; değişince
-    bot/sayfa.py → GIZLILIK_TARIHI de değişir. Şirket ve yardımcı adları yalnız bu sayfada yazılır.
+    bot/sayfa.py → GIZLILIK_TARIHI de değişir. Hizmet sağlayıcı adları yalnız burada yazılır.
     Üstte kısa özet, ayrıntı dokununca açılan başlıklarda (Rıdvan, 28 Aralık 2026: "açılan bir şey tıklayınca"). -#}
 {% extends "taban.html" %}
 {% block bas %}
@@ -26,7 +26,6 @@
     <ul class="duz gizlilik-ozet">
       <li>Sitede üyelik, çerez, reklam ya da ziyaretçi ölçümü yok.</li>
       <li>Bize yazdıklarınızı yalnız size yanıt vermek, önerinizi ya da şikâyetinizi değerlendirmek için kullanırız.</li>
-      <li>E-postaları yapay zekâ yardımcımız okuyup özetler; cevabı biz veririz.</li>
       <li>Bilgilerinizi satmayız. Bir kısmı yurt dışındaki sunucularda durur.</li>
     </ul>
     <p class="soluk" style="margin: 0 0 12px">Ayrıntı için başlığa dokunun.</p>
@@ -43,9 +42,9 @@
     <details id="g-yazma">
       <summary><span><b>Bize yazarsanız</b></span></summary>
       <div class="bolum">
-        <p><b>E-posta:</b> Adresinizi ve yazdıklarınızı alırız; Google'ın Gmail hizmetinde durur. Anthropic'in yapay zekâ yardımcısı (Claude) okur, türüne ayırır, özetini iş listemize yazar. Özette adınız, telefonunuz ve e-posta adresiniz olmaz. Google ve Anthropic ABD merkezlidir; bilgiler yurt dışındaki sunucularda da işlenir.</p>
+        <p><b>E-posta:</b> Adresinizi ve yazdıklarınızı alırız; Google'ın Gmail hizmetinde, yani yurt dışındaki sunucularda da durur.</p>
         <p><b>Instagram:</b> Yorum ve mesajlarınız Meta'nın yurt dışındaki sunucularında durur; Instagram'ın kendi gizlilik kuralları geçer. Kimin takip ettiğini kaydetmeyiz.</p>
-        <p><b>Saklama:</b> Yazışmalar gerektiği sürece, işi biten özetler en çok 70 gün durur. Silinmesini isterseniz, kanunen saklamamız gerekmiyorsa sileriz.</p>
+        <p><b>Saklama:</b> Yazışmaları gerektiği sürece saklarız. Silinmesini isterseniz, kanunen saklamamız gerekmiyorsa sileriz.</p>
         <p>Lütfen sağlık ve kart bilgisi yazmayın; kimlik bilginizi yalnız yasal başvuruda yazın.</p>
         <p class="soluk">Bilgileri yazdığınız e-posta, mesaj ve yorumlardan, kısmen otomatik yollarla alırız. Hukuki sebep: size yanıt vermekteki meşru menfaatimiz (KVKK madde 5/2-f); yasal başvurularda hukuki yükümlülüğümüz (madde 5/2-ç).</p>
       </div>
@@ -54,7 +53,7 @@
     <details id="g-paylasim">
       <summary><span><b>Kimlerle paylaşılır</b></span></summary>
       <div class="bolum">
-        <p>Yalnız burada adı geçen hizmet sağlayıcılarla (GitHub, Google, Anthropic, Meta) ve kanun zorunlu kılarsa yetkili kurumlarla. Reklam için kimseye vermeyiz.</p>
+        <p>Yalnız burada adı geçen hizmet sağlayıcılarla (GitHub, Google, Meta) ve kanun zorunlu kılarsa yetkili kurumlarla. Reklam için kimseye vermeyiz.</p>
       </div>
     </details>
 
