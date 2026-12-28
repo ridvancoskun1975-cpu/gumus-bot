@@ -158,11 +158,11 @@
   ayrıntılı tarif et ve her adımı kontrol edip onay iste (Rıdvan, 4 Kasım 2026: "bana böyle detaylı tarif et ve tam
   yaptığımı kontrol et. onay iste").
 - Sitede ve açıklamalarda model ya da şirket adı yazılmaz.
-  Hizmet sağlayıcı adları (GitHub, Google, Meta) yalnız gizlilik sayfasında ve altbilgideki künyede yazılır.
+  (Bu dört kural: Rıdvan, 16 Ekim 2026 "CLAUDE.md'ye ekle".)
 - **Gizlilik sayfası** (#78; Rıdvan 28 Aralık 2026 "Yazılar uygun yayınla."; README → "Gizlilik sayfası"): kısa özet + dokununca açılan başlıklar;
   uzatma. Metin değişecekse önce önizleme ve onay, `sayfa.GIZLILIK_TARIHI` ve `GIZLILIK_ISO` da değişir. Kişisel bilgi alan yeni bir
   özellik (form, kutu, ölçüm) bu sayfa güncellenmeden açılmaz.
-  (Bu dört kural: Rıdvan, 16 Ekim 2026 "CLAUDE.md'ye ekle".)
+  Hizmet sağlayıcı adları (GitHub, Google, Meta) yalnız gizlilik sayfasında ve altbilgideki künyede yazılır.
 - Goril maskotu (README → "Goril maskotu", `bot/goril.py`): hafta içi sabah Reels'i (19 Ekim 2026'dan; Rıdvan 16 Ekim
   22:25 "sabaha şimdi koy"), akşam özeti, cumartesi haftalık özeti ve aylık özette (Rıdvan, 18 Ekim 2026: aylıkta %5'te
   sevinir; haftalık ve aylıkta dönemde eşik ilk kez aşılır ya da dönem 1 aylık en yüksekte kapanırsa kutlar). Pazar yorumuna hiçbir zaman goril
