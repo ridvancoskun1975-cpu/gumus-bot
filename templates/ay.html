@@ -98,7 +98,7 @@
     </g>
     {% endfor %}
     {% for e in gr.etiketler %}
-    <text x="{{ e.x }}" y="{{ gr.yuk - 9 }}" text-anchor="{{ e.yan }}" class="grafik-etiket">{{ e.metin }}</text>
+    <text x="{{ e.x }}" y="{{ e.y }}" text-anchor="{{ e.yan }}" class="grafik-etiket">{{ e.metin }}</text>
     {% endfor %}
   </svg>
 

@@ -1423,10 +1423,12 @@ def aylik_veri_hazirla(f, hesap):
         x, yy = noktalar[i]
         ustte = ad != "en düşük"
         isaretler.append({"i": i, "x": x, "y": yy, "deger": deger, "oran": oran(i),
-                          "ty": yy - 26 if ustte else yy + 44,
+                          # Ay sonuna yakın en düşük değer "31 Aralık" yazısına değiyordu (30 Aralık 2026, gerçek Aralık
+                          # verisi): değer 6 px yukarıda, tarihler 4 px aşağıda (y); grafik ve yazı boyları aynı.
+                          "ty": yy - 26 if ustte else yy + 38,
                           "tx": min(max(x, 82), gen - 82)})
-    etiketler = [{"x": noktalar[0][0], "metin": f"{gunler[0].day} {AYLAR[ay.month - 1]}", "yan": "start"},
-                 {"x": noktalar[-1][0], "metin": f"{gunler[-1].day} {AYLAR[ay.month - 1]}", "yan": "end"}]
+    etiketler = [{"x": noktalar[0][0], "y": yuk - 5, "metin": f"{gunler[0].day} {AYLAR[ay.month - 1]}", "yan": "start"},
+                 {"x": noktalar[-1][0], "y": yuk - 5, "metin": f"{gunler[-1].day} {AYLAR[ay.month - 1]}", "yan": "end"}]
     onceki_y = None if f["kismi"] else y(f["gram_once"])
     v["grafik"] = {"gen": gen, "yuk": yuk, "isaretler": isaretler, "etiketler": etiketler,
                    "cizgi": " ".join(f"{x},{yy}" for x, yy in noktalar),
