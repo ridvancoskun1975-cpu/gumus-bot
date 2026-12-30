@@ -54,7 +54,7 @@ FIKIR_UCU = "https://fikir.kiaraworks.com"
 # Gizlilik sayfası (#78): gizlilik/ ve her sayfanın altındaki bağlantısı. Metin templates/gizlilik.html; değişince tarih de
 # değişir. Metin değişecekse önce önizleme ve onay. Kapatma: False (sayfa ve bağlantıları kalkar).
 GIZLILIK = True
-GIZLILIK_TARIHI, GIZLILIK_ISO = "28 Aralık 2026", "2026-12-28"
+GIZLILIK_TARIHI, GIZLILIK_ISO = "31 Aralık 2026", "2026-12-31"
 
 # Künye (5651 sayılı Kanun md. 3, Yönetmelik md. 5: içerik sağlayıcının tanıtıcı bilgileri ana sayfadan ulaşılan
 # "İletişim" başlığı altında; yasal inceleme 25 Ekim 2026, 6. madde). Rıdvan, 26 Ekim 2026: "şimdiden ekleyelim",
