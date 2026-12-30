@@ -172,7 +172,7 @@ def cakismasiz(gr_, e_):
         if main._kesisim(k, (m["x"] - r, m["y"] - r, m["x"] + r, m["y"] + r)):
             return f"nokta {m['deger']}"
     for t in gr_["etiketler"]:
-        if main._kesisim(k, main._yazi_kutusu(t["x"], gr_["yuk"] - 9, t["metin"], t["yan"], 26, main.GRAFIK_ETIKET_EM)):
+        if main._kesisim(k, main._yazi_kutusu(t["x"], t["y"], t["metin"], t["yan"], 26, main.GRAFIK_ETIKET_EM)):
             return f"tarih {t['metin']}"
     nok = [tuple(map(float, p.split(","))) for p in gr_["cizgi"].split()]
     if any(main._kutu_dogru_kesisim(k, a_, b_, main.GRAFIK_CIZGI_KALINLIK) for a_, b_ in zip(nok, nok[1:])):
@@ -229,6 +229,40 @@ tum_k = main.onceki_etiketi_yerlestir(gr["onceki_etiket"]["metin"], gr["onceki_y
 ilk = next(a_ for a_ in tum_k if a_["cakisma"] == 0)
 kontrol(ilk["konum"] == gr["onceki_etiket"]["konum"] and tum_k[0]["cakisma"] > 0,
         "Kasım 2026: ilk çakışmasız aday seçilir, sağ üst çakışıyor", [(a_["konum"], a_["cakisma"]) for a_ in tum_k])
+
+# 6b) #80 (Rıdvan, 30 Aralık 2026 "uygun, depoya yaz"): en düşük değer ayın son günlerindeyse altındaki tarih yazısına
+#     ("31 Aralık") değmez. Gerçek Aralık 2026 kayıtları (30 Aralık'a kadar); 31 Aralık için üç örnek kapanış.
+ARALIK = [70.68, 72.26, 75.63, 75.85, 73.59, 73.91, 75.41, 73.12, 71.28, 69.13, 70.82, 68.68, 70.99, 70.71, 69.67, 68.37,
+          68.58, 70.63, 70.44, 69.31, 68.84, 67.26]
+ARALIK_GUN = [1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 28, 29, 30]
+
+
+def tarihe_degen(gr_, eski=False):
+    """Değer yazısıyla tarih yazısının kesiştiği ilk çift (yoksa None); eski=True: #80 öncesi yerler."""
+    for m in gr_["isaretler"]:
+        ty = m["ty"] + (6 if eski and m["ty"] > m["y"] else 0)
+        k = main._yazi_kutusu(m["tx"], ty, m["deger"], "middle", 28, main.GRAFIK_DEGER_EM)
+        for t in gr_["etiketler"]:
+            y_ = gr_["yuk"] - 9 if eski else t["y"]
+            if main._kesisim(k, main._yazi_kutusu(t["x"], y_, t["metin"], t["yan"], 26, main.GRAFIK_ETIKET_EM)):
+                return m["deger"], t["metin"]
+    return None
+
+
+for son_ in (68.5, 66.4, 64.2):                      # 30 Aralık en düşük · 31 Aralık en düşük · manşetli düşüş
+    f_ = kasim(yil=False)
+    f_.update({"ay": "2026-12-01", "baz_tarih": "2026-11-30", "gram_once": 70.157, "gram": son_,
+               "gunluk": [{"tarih": f"2026-12-{g:02d}", "gram": x} for g, x in zip(ARALIK_GUN + [31], ARALIK + [son_])]})
+    v_ = main.aylik_veri_hazirla(f_, "@gunlukgumus")
+    gr_ = v_["grafik"]
+    kontrol(tarihe_degen(gr_) is None and gr_["onceki_etiket"]["cakisma"] == 0,
+            f"Aralık 2026, son değer {son_}: en düşük değer tarihe değmiyor", (tarihe_degen(gr_), gr_["onceki_etiket"]))
+    kontrol(tarihe_degen(gr_, eski=True) is not None, f"sınama ölçüsü eski hatayı görüyor ({son_})", gr_["isaretler"])
+    h_ = ciz(v_)
+    kontrol(all(f'x="{t["x"]}" y="{t["y"]}"' in h_ for t in gr_["etiketler"]) and all(t["y"] < gr_["yuk"] for t in gr_["etiketler"]),
+            f"şablon tarihleri hesaplanan yere yazar ({son_})")
+for ad, f_ in senaryolar.items():
+    kontrol(tarihe_degen(main.aylik_veri_hazirla(f_, "@gunlukgumus")["grafik"]) is None, f"{ad}: değer tarihe değmiyor")
 
 # 7) #60 haftalık özet (Rıdvan, 1 Aralık 2026 20:31 "Haftalık özeti de aynı şekilde düzelt"): "geçen hafta · 67,08",
 #    aynı yerleştirme işleviyle; ölçüler templates/hafta.html (etiket 32 px, değer 30 px, gün adları yuk + 36,
