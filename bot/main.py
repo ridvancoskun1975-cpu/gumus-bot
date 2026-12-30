@@ -1770,10 +1770,10 @@ VIDEO_FPS = 30
 # hâlin ekranda kalmasıdır. Akşam, haftalık ve aylık özet özel gün görseline dönse de kendi süresinde kalır.
 # Takip çağrısı (#79; Rıdvan, 28 Aralık 2026: "Reklam vermeden de takipçiyi arttıracak bir şeyler düşünmen lazım.";
 # önizlemelere "Hepsi uygun"): fiyat videolarında "Takip edin" (makrolar.html → takip_seridi, takip_dugmesi). Özel gün
-# görselinde (ozel.html) yok. Haftalık ve aylık özetteki kısa düğme hazır; Rıdvan önizlemesini onaylayınca
-# TAKIP_TURLERI'ne "hafta" ve "ay" eklenir. Kapatma: TAKIP_CAGRISI = False.
+# görselinde (ozel.html) yok. Haftalık ve aylık özette kısa düğme (Rıdvan, 30 Aralık 2026: "Uygun").
+# Kapatma: TAKIP_CAGRISI = False; yalnız bu iki özette kapatma: "hafta" ve "ay" TAKIP_TURLERI'nden çıkar.
 TAKIP_CAGRISI = True
-TAKIP_TURLERI = ("reels", "post")
+TAKIP_TURLERI = ("reels", "post", "hafta", "ay")
 VIDEO_SURESI = {"reels": 7, "post": 13, "ozel": 10, "hafta": 13, "ay": 13}
 
 
